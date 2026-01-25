@@ -171,11 +171,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 커밋 메시지 형식
 ```
-Phase N: {컴포넌트명} - {작업 요약}
+[type](scope) subject
 ```
 
 예시:
 ```
-Phase 1: spring-app - Actuator 및 Prometheus 메트릭 설정
-Phase 3: monitor-agent - collectors, filters 모듈 구현
+[feat](user-service) Phase 1 - 인증 API 구현
+[fix](gateway-service) JWT 토큰 검증 오류 수정
+[test](restaurant-service) 검색 API 통합 테스트 추가
 ```
+
+상세 규칙: `.claude/skills/git-commit-convention/SKILL.md` 참조
