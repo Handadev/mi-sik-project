@@ -2,23 +2,23 @@
 
 ## 1. 서비스 개요
 
-| 항목 | 내용 |
-|------|------|
-| 서비스명 | review-service |
-| 역할 | 리뷰 시스템 - 리뷰 CRUD, 평점 집계, 이미지 업로드 |
-| 아키텍처 | Spring WebFlux (Reactive) |
-| 포트 | 8083 (기본) |
+| 항목   | 내용                               |
+|------|----------------------------------|
+| 서비스명 | review-service                   |
+| 역할   | 리뷰 시스템 - 리뷰 CRUD, 평점 집계, 이미지 업로드 |
+| 아키텍처 | Spring WebFlux (Reactive)        |
+| 포트   | 8083 (기본)                        |
 
 ## 2. 기술 스택
 
-| 기술 | 버전 | 용도 |
-|------|------|------|
-| Java | 21+ | 메인 언어 |
-| Spring Boot | 4.0.2 | 애플리케이션 프레임워크 |
-| Spring WebFlux | - | Reactive 웹 프레임워크 |
-| Spring Data R2DBC | - | MariaDB Reactive 연동 |
-| gRPC | - | 서비스 간 통신 (서버 역할) |
-| Project Reactor | - | Mono/Flux |
+| 기술                | 버전    | 용도                  |
+|-------------------|-------|---------------------|
+| Java              | 21+   | 메인 언어               |
+| Spring Boot       | 4.0.2 | 애플리케이션 프레임워크        |
+| Spring WebFlux    | -     | Reactive 웹 프레임워크    |
+| Spring Data R2DBC | -     | MariaDB Reactive 연동 |
+| gRPC              | -     | 서비스 간 통신 (서버 역할)    |
+| Project Reactor   | -     | Mono/Flux           |
 
 ## 3. 디렉토리 구조
 
@@ -57,17 +57,17 @@ review-service/
 
 ## 4. 주요 API
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| GET | /api/v1/reviews | 리뷰 목록 |
-| POST | /api/v1/reviews | 리뷰 작성 |
-| GET | /api/v1/reviews/{id} | 리뷰 상세 |
-| PUT | /api/v1/reviews/{id} | 리뷰 수정 |
-| DELETE | /api/v1/reviews/{id} | 리뷰 삭제 |
-| POST | /api/v1/reviews/{id}/like | 좋아요 |
-| DELETE | /api/v1/reviews/{id}/like | 좋아요 취소 |
-| POST | /api/v1/reviews/{id}/report | 신고 |
-| GET | /api/v1/restaurants/{restaurantId}/reviews | 레스토랑 리뷰 목록 |
+| Method | Endpoint                                   | 설명         |
+|--------|--------------------------------------------|------------|
+| GET    | /api/v1/reviews                            | 리뷰 목록      |
+| POST   | /api/v1/reviews                            | 리뷰 작성      |
+| GET    | /api/v1/reviews/{id}                       | 리뷰 상세      |
+| PUT    | /api/v1/reviews/{id}                       | 리뷰 수정      |
+| DELETE | /api/v1/reviews/{id}                       | 리뷰 삭제      |
+| POST   | /api/v1/reviews/{id}/like                  | 좋아요        |
+| DELETE | /api/v1/reviews/{id}/like                  | 좋아요 취소     |
+| POST   | /api/v1/reviews/{id}/report                | 신고         |
+| GET    | /api/v1/restaurants/{restaurantId}/reviews | 레스토랑 리뷰 목록 |
 
 ## 5. 데이터베이스 스키마 (MariaDB)
 
@@ -169,17 +169,17 @@ public Mono<Double> calculateAverageRating(String restaurantId) {
 
 ### 7.1 지원 형식
 
-| 항목 | 값 |
-|------|-----|
-| 허용 확장자 | jpg, jpeg, png, webp |
-| 최대 파일 크기 | 5MB |
-| 리뷰당 최대 이미지 | 5개 |
+| 항목         | 값                    |
+|------------|----------------------|
+| 허용 확장자     | jpg, jpeg, png, webp |
+| 최대 파일 크기   | 5MB                  |
+| 리뷰당 최대 이미지 | 5개                   |
 
 ### 7.2 저장 위치
 
-| 환경 | 저장소 |
-|------|--------|
-| 개발 | 로컬 파일 시스템 |
+| 환경 | 저장소                          |
+|----|------------------------------|
+| 개발 | 로컬 파일 시스템                    |
 | 운영 | AWS S3 또는 NCP Object Storage |
 
 ## 8. 서비스 간 통신 (gRPC 서버)
@@ -194,6 +194,7 @@ service ReviewService {
 ```
 
 **gRPC 클라이언트 (연동 서비스)**
+
 - admin-statistics-agent-service
 
 ## 9. 테스트 규칙
@@ -211,11 +212,11 @@ service ReviewService {
 
 ### 9.2 테스트 도구
 
-| 도구 | 용도 |
-|------|------|
-| JUnit 5 | 단위 테스트 |
-| WebTestClient | 통합 테스트 |
-| StepVerifier | Reactive 스트림 테스트 |
+| 도구             | 용도               |
+|----------------|------------------|
+| JUnit 5        | 단위 테스트           |
+| WebTestClient  | 통합 테스트           |
+| StepVerifier   | Reactive 스트림 테스트 |
 | Testcontainers | MariaDB 테스트 컨테이너 |
 
 ## 10. 개발 시 주의사항
@@ -228,19 +229,19 @@ service ReviewService {
 
 ## 11. 환경 변수
 
-| 변수명 | 설명 |
-|--------|------|
-| `MARIADB_URL` | MariaDB R2DBC URL |
-| `MARIADB_USERNAME` | DB 사용자명 |
-| `MARIADB_PASSWORD` | DB 비밀번호 |
-| `STORAGE_TYPE` | local 또는 s3 |
-| `S3_BUCKET` | S3 버킷명 (운영 환경) |
-| `S3_REGION` | S3 리전 |
+| 변수명                | 설명                |
+|--------------------|-------------------|
+| `MARIADB_URL`      | MariaDB R2DBC URL |
+| `MARIADB_USERNAME` | DB 사용자명           |
+| `MARIADB_PASSWORD` | DB 비밀번호           |
+| `STORAGE_TYPE`     | local 또는 s3       |
+| `S3_BUCKET`        | S3 버킷명 (운영 환경)    |
+| `S3_REGION`        | S3 리전             |
 
 ## 12. 참조 문서
 
-| 문서 | 경로 |
-|------|------|
-| API 설계 | `docs/prd/05-api.md` - 5.4 |
-| 데이터 모델 | `docs/prd/04-data-model.md` - 4.1 |
+| 문서       | 경로                                    |
+|----------|---------------------------------------|
+| API 설계   | `docs/prd/05-api.md` - 5.4            |
+| 데이터 모델   | `docs/prd/04-data-model.md` - 4.1     |
 | 시스템 아키텍처 | `docs/prd/03-architecture.md` - 3.3.4 |

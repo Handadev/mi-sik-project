@@ -2,24 +2,24 @@
 
 ## 1. 서비스 개요
 
-| 항목 | 내용 |
-|------|------|
-| 서비스명 | gateway-service |
-| 역할 | API 게이트웨이 - 요청 라우팅, 인증, Rate Limiting |
-| 아키텍처 | Spring Cloud Gateway (WebFlux 기반) |
-| 포트 | 8080 (기본) |
+| 항목   | 내용                                    |
+|------|---------------------------------------|
+| 서비스명 | gateway-service                       |
+| 역할   | API 게이트웨이 - 요청 라우팅, 인증, Rate Limiting |
+| 아키텍처 | Spring Cloud Gateway (WebFlux 기반)     |
+| 포트   | 8080 (기본)                             |
 
 ## 2. 기술 스택
 
-| 기술 | 버전 | 용도 |
-|------|------|------|
-| Java | 21+ | 메인 언어 |
-| Spring Boot | 4.0.2 | 애플리케이션 프레임워크 |
-| Spring Cloud Gateway | - | Reactive API Gateway |
-| Spring Security Reactive | - | JWT 인증 필터 |
-| Spring WebFlux | - | Reactive 웹 프레임워크 |
-| Resilience4j | - | Rate Limiting, 서킷 브레이커 |
-| Project Reactor | - | Mono/Flux |
+| 기술                       | 버전    | 용도                     |
+|--------------------------|-------|------------------------|
+| Java                     | 21+   | 메인 언어                  |
+| Spring Boot              | 4.0.2 | 애플리케이션 프레임워크           |
+| Spring Cloud Gateway     | -     | Reactive API Gateway   |
+| Spring Security Reactive | -     | JWT 인증 필터              |
+| Spring WebFlux           | -     | Reactive 웹 프레임워크       |
+| Resilience4j             | -     | Rate Limiting, 서킷 브레이커 |
+| Project Reactor          | -     | Mono/Flux              |
 
 ## 3. 디렉토리 구조
 
@@ -47,16 +47,16 @@ gateway-service/
 
 ### 4.1 라우팅 설정
 
-| 경로 패턴 | 대상 서비스 | 설명 |
-|----------|------------|------|
-| `/api/v1/auth/**` | user-service | 사용자 인증 |
-| `/api/v1/users/**` | user-service | 사용자 관리 |
-| `/api/v1/restaurants/**` | restaurant-service | 맛집 조회 |
-| `/api/v1/reviews/**` | review-service | 리뷰 관리 |
-| `/api/v1/admin/auth/**` | admin-service | 관리자 인증 |
-| `/api/v1/admin/**` | admin-service | 관리자 기능 |
-| `/api/v1/ai-stats/**` | admin-statistics-agent-service | AI 통계 |
-| `/api/v1/statistics/**` | admin-statistics-agent-service | 기본 통계 |
+| 경로 패턴                    | 대상 서비스                         | 설명     |
+|--------------------------|--------------------------------|--------|
+| `/api/v1/auth/**`        | user-service                   | 사용자 인증 |
+| `/api/v1/users/**`       | user-service                   | 사용자 관리 |
+| `/api/v1/restaurants/**` | restaurant-service             | 맛집 조회  |
+| `/api/v1/reviews/**`     | review-service                 | 리뷰 관리  |
+| `/api/v1/admin/auth/**`  | admin-service                  | 관리자 인증 |
+| `/api/v1/admin/**`       | admin-service                  | 관리자 기능 |
+| `/api/v1/ai-stats/**`    | admin-statistics-agent-service | AI 통계  |
+| `/api/v1/statistics/**`  | admin-statistics-agent-service | 기본 통계  |
 
 ### 4.2 JWT 인증 필터
 
@@ -70,6 +70,7 @@ gateway-service/
 ```
 
 **인증 제외 경로**
+
 - `/api/v1/auth/signup`
 - `/api/v1/auth/login`
 - `/api/v1/auth/oauth/**`
@@ -81,20 +82,20 @@ gateway-service/
 
 ### 4.3 Rate Limiting
 
-| 대상 | 제한 | 기준 |
-|------|------|------|
-| 비인증 사용자 | 60회/분 | IP 기반 |
-| 인증 사용자 | 120회/분 | 사용자 ID |
-| 관리자 AI 통계 | 10회/분 | 관리자 ID |
+| 대상        | 제한     | 기준     |
+|-----------|--------|--------|
+| 비인증 사용자   | 60회/분  | IP 기반  |
+| 인증 사용자    | 120회/분 | 사용자 ID |
+| 관리자 AI 통계 | 10회/분  | 관리자 ID |
 
 ### 4.4 CORS 설정
 
-| 항목 | 설정 |
-|------|------|
-| 허용 Origin | me-sik-front-service, admin-front-service 도메인 |
-| 허용 Methods | GET, POST, PUT, DELETE, OPTIONS |
-| 허용 Headers | Authorization, Content-Type |
-| Credentials | true |
+| 항목          | 설정                                            |
+|-------------|-----------------------------------------------|
+| 허용 Origin   | me-sik-front-service, admin-front-service 도메인 |
+| 허용 Methods  | GET, POST, PUT, DELETE, OPTIONS               |
+| 허용 Headers  | Authorization, Content-Type                   |
+| Credentials | true                                          |
 
 ## 5. 보안 요구사항
 
@@ -118,11 +119,11 @@ gateway-service/
 
 ### 6.1 테스트 도구
 
-| 도구 | 용도 |
-|------|------|
-| JUnit 5 | 단위 테스트 |
-| WebTestClient | 통합 테스트 |
-| StepVerifier | Reactive 스트림 테스트 |
+| 도구            | 용도               |
+|---------------|------------------|
+| JUnit 5       | 단위 테스트           |
+| WebTestClient | 통합 테스트           |
+| StepVerifier  | Reactive 스트림 테스트 |
 
 ### 6.2 테스트 항목
 
@@ -143,19 +144,19 @@ gateway-service/
 
 ## 8. 환경 변수
 
-| 변수명 | 설명 | 기본값 |
-|--------|------|--------|
-| `JWT_PUBLIC_KEY` | JWT 검증용 공개키 | - |
-| `USER_SERVICE_URL` | user-service URL | http://localhost:8081 |
-| `RESTAURANT_SERVICE_URL` | restaurant-service URL | http://localhost:8082 |
-| `REVIEW_SERVICE_URL` | review-service URL | http://localhost:8083 |
-| `ADMIN_SERVICE_URL` | admin-service URL | http://localhost:8084 |
-| `STATS_SERVICE_URL` | admin-statistics-agent-service URL | http://localhost:8085 |
+| 변수명                      | 설명                                 | 기본값                   |
+|--------------------------|------------------------------------|-----------------------|
+| `JWT_PUBLIC_KEY`         | JWT 검증용 공개키                        | -                     |
+| `USER_SERVICE_URL`       | user-service URL                   | http://localhost:8081 |
+| `RESTAURANT_SERVICE_URL` | restaurant-service URL             | http://localhost:8082 |
+| `REVIEW_SERVICE_URL`     | review-service URL                 | http://localhost:8083 |
+| `ADMIN_SERVICE_URL`      | admin-service URL                  | http://localhost:8084 |
+| `STATS_SERVICE_URL`      | admin-statistics-agent-service URL | http://localhost:8085 |
 
 ## 9. 참조 문서
 
-| 문서 | 경로 |
-|------|------|
-| API 설계 | `docs/prd/05-api.md` |
-| 보안 요구사항 | `docs/prd/08-requirements.md` |
+| 문서       | 경로                            |
+|----------|-------------------------------|
+| API 설계   | `docs/prd/05-api.md`          |
+| 보안 요구사항  | `docs/prd/08-requirements.md` |
 | 시스템 아키텍처 | `docs/prd/03-architecture.md` |

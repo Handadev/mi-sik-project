@@ -2,28 +2,28 @@
 
 ## 1. 서비스 개요
 
-| 항목 | 내용 |
-|------|------|
-| 서비스명 | crawling-service |
-| 역할 | 크롤링 + 데이터 처리 - Playwright 크롤링, 중복 감지, 데이터 병합 |
-| 아키텍처 | Spring MVC (동기식) |
-| 포트 | 8086 (기본) |
+| 항목   | 내용                                           |
+|------|----------------------------------------------|
+| 서비스명 | crawling-service                             |
+| 역할   | 크롤링 + 데이터 처리 - Playwright 크롤링, 중복 감지, 데이터 병합 |
+| 아키텍처 | Spring MVC (동기식)                             |
+| 포트   | 8086 (기본)                                    |
 
 > **Note**: Playwright의 동기적 API 특성과 배치 작업의 순차적 처리 요구사항으로 Spring MVC 방식을 사용합니다.
 
 ## 2. 기술 스택
 
-| 기술 | 버전 | 용도 |
-|------|------|------|
-| Java | 21+ | 메인 언어 |
-| Spring Boot | 4.0.2 | 애플리케이션 프레임워크 |
-| Spring Web MVC | - | 동기식 웹 프레임워크 |
-| Spring Data MongoDB | - | MongoDB 연동 |
-| Spring Data Redis | - | Redis Geospatial 연동 |
-| Spring Batch | - | 배치 작업 스케줄링 |
-| Playwright (Java) | - | 웹 크롤링 |
-| java-string-similarity | - | JaroWinkler, NormalizedLevenshtein |
-| Uber H3 | - | 지리공간 Hexagonal 인덱싱 |
+| 기술                     | 버전    | 용도                                 |
+|------------------------|-------|------------------------------------|
+| Java                   | 21+   | 메인 언어                              |
+| Spring Boot            | 4.0.2 | 애플리케이션 프레임워크                       |
+| Spring Web MVC         | -     | 동기식 웹 프레임워크                        |
+| Spring Data MongoDB    | -     | MongoDB 연동                         |
+| Spring Data Redis      | -     | Redis Geospatial 연동                |
+| Spring Batch           | -     | 배치 작업 스케줄링                         |
+| Playwright (Java)      | -     | 웹 크롤링                              |
+| java-string-similarity | -     | JaroWinkler, NormalizedLevenshtein |
+| Uber H3                | -     | 지리공간 Hexagonal 인덱싱                 |
 
 ## 3. 디렉토리 구조
 
@@ -76,30 +76,30 @@ crawling-service/
 
 ### 4.1 크롤링 API
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| POST | /api/v1/crawl/blueribbon | 블루리본 크롤링 시작 |
-| POST | /api/v1/crawl/siksin | 식신 크롤링 시작 |
-| POST | /api/v1/crawl/michelin | 미슐랭 크롤링 시작 |
-| GET | /api/v1/crawl/status | 크롤링 상태 조회 |
+| Method | Endpoint                 | 설명          |
+|--------|--------------------------|-------------|
+| POST   | /api/v1/crawl/blueribbon | 블루리본 크롤링 시작 |
+| POST   | /api/v1/crawl/siksin     | 식신 크롤링 시작   |
+| POST   | /api/v1/crawl/michelin   | 미슐랭 크롤링 시작  |
+| GET    | /api/v1/crawl/status     | 크롤링 상태 조회   |
 
 ### 4.2 데이터 동기화 API
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| POST | /api/v1/data-set/set-blueribbon | 블루리본 temp → 본 컬렉션 동기화 |
-| POST | /api/v1/data-set/set-siksin | 식신 temp → 본 컬렉션 동기화 |
-| POST | /api/v1/data-set/set-michelin | 미슐랭 temp → 본 컬렉션 동기화 |
-| POST | /api/v1/data-set/blueribbon/set-restaurant | 블루리본 → Restaurant 변환 |
-| POST | /api/v1/data-set/siksin/set-restaurant | 식신 → Restaurant 변환 |
-| POST | /api/v1/data-set/michelin/set-restaurant | 미슐랭 → Restaurant 변환 |
-| POST | /api/v1/data-set/set-geo | Redis Geospatial 갱신 |
+| Method | Endpoint                                   | 설명                    |
+|--------|--------------------------------------------|-----------------------|
+| POST   | /api/v1/data-set/set-blueribbon            | 블루리본 temp → 본 컬렉션 동기화 |
+| POST   | /api/v1/data-set/set-siksin                | 식신 temp → 본 컬렉션 동기화   |
+| POST   | /api/v1/data-set/set-michelin              | 미슐랭 temp → 본 컬렉션 동기화  |
+| POST   | /api/v1/data-set/blueribbon/set-restaurant | 블루리본 → Restaurant 변환  |
+| POST   | /api/v1/data-set/siksin/set-restaurant     | 식신 → Restaurant 변환    |
+| POST   | /api/v1/data-set/michelin/set-restaurant   | 미슐랭 → Restaurant 변환   |
+| POST   | /api/v1/data-set/set-geo                   | Redis Geospatial 갱신   |
 
 ### 4.3 수동 병합 API
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| POST | /api/v1/merge-data/merge-restaurant-data | 레스토랑 수동 병합 |
+| Method | Endpoint                                 | 설명         |
+|--------|------------------------------------------|------------|
+| POST   | /api/v1/merge-data/merge-restaurant-data | 레스토랑 수동 병합 |
 
 ```json
 // 수동 병합 요청
@@ -111,11 +111,11 @@ crawling-service/
 
 ## 5. 크롤링 대상 플랫폼
 
-| 플랫폼 | 특징 | 컬렉션명 | 우선순위 |
-|--------|------|----------|----------|
-| 블루리본 | 한국 맛집 전문, 상세 정보 풍부 | blueRibbon_temp → blueRibbon | 높음 |
-| 식신 | 국내 맛집 플랫폼, 지역별 맛집 정보 | sikSin_temp → sikSin | 높음 |
-| 미슐랭 가이드 | 글로벌 권위, 평점 신뢰도 높음 | michelin_temp → michelin | 높음 |
+| 플랫폼     | 특징                   | 컬렉션명                         | 우선순위 |
+|---------|----------------------|------------------------------|------|
+| 블루리본    | 한국 맛집 전문, 상세 정보 풍부   | blueRibbon_temp → blueRibbon | 높음   |
+| 식신      | 국내 맛집 플랫폼, 지역별 맛집 정보 | sikSin_temp → sikSin         | 높음   |
+| 미슐랭 가이드 | 글로벌 권위, 평점 신뢰도 높음    | michelin_temp → michelin     | 높음   |
 
 ## 6. 데이터 처리 파이프라인
 
@@ -184,23 +184,23 @@ public class AddressNormalizer {
 
 **정규화 예시**
 
-| 원본 주소 | 정규화 결과 |
-|----------|------------|
+| 원본 주소                        | 정규화 결과            |
+|------------------------------|-------------------|
 | 서울특별시 강서구 방화대로 94 메이필드호텔 봉래헌 | 서울특별시 강서구 방화대로 94 |
-| 서울 강남구 도산대로72길 16 지하1층 | 서울 강남구 도산대로72길 16 |
+| 서울 강남구 도산대로72길 16 지하1층       | 서울 강남구 도산대로72길 16 |
 
 ## 7. 데이터 병합 전략 (Null-fill)
 
-| 필드 | 병합 전략 |
-|------|----------|
-| cpId | 각 CP ID 개별 저장 (최대 3개) |
-| score | CP별 점수 개별 저장 |
-| menu | CP별 메뉴 정보 개별 저장 |
-| site | CP별 사이트 URL 개별 저장 |
-| name/address | 먼저 값이 있는 CP 데이터 사용 |
-| phone | null이면 다른 CP 데이터로 채움 |
-| foodTypes | 모든 CP의 음식 종류 합집합 |
-| parkingYn | null이면 다른 CP 데이터로 채움 |
+| 필드           | 병합 전략                 |
+|--------------|-----------------------|
+| cpId         | 각 CP ID 개별 저장 (최대 3개) |
+| score        | CP별 점수 개별 저장          |
+| menu         | CP별 메뉴 정보 개별 저장       |
+| site         | CP별 사이트 URL 개별 저장     |
+| name/address | 먼저 값이 있는 CP 데이터 사용    |
+| phone        | null이면 다른 CP 데이터로 채움  |
+| foodTypes    | 모든 CP의 음식 종류 합집합      |
+| parkingYn    | null이면 다른 CP 데이터로 채움  |
 
 ## 8. Playwright 설정
 
@@ -220,19 +220,19 @@ try (Playwright playwright = Playwright.create()) {
 }
 ```
 
-| 항목 | 설정 |
-|------|------|
-| 브라우저 | Chromium (헤드리스) |
-| 자동 대기 | 요소 로딩 자동 대기 |
-| 타임아웃 | 30초 (페이지 로드) |
+| 항목    | 설정              |
+|-------|-----------------|
+| 브라우저  | Chromium (헤드리스) |
+| 자동 대기 | 요소 로딩 자동 대기     |
+| 타임아웃  | 30초 (페이지 로드)    |
 
 ## 9. 배치 스케줄링 (Spring Batch)
 
-| 작업 | 주기 | 설명 |
-|------|------|------|
-| 크롤링 | 주 1회 | 플랫폼별 순차 크롤링 |
-| 데이터 동기화 | 크롤링 후 | 자동 트리거 |
-| Redis Geo 갱신 | 동기화 후 | 자동 트리거 |
+| 작업           | 주기    | 설명          |
+|--------------|-------|-------------|
+| 크롤링          | 주 1회  | 플랫폼별 순차 크롤링 |
+| 데이터 동기화      | 크롤링 후 | 자동 트리거      |
+| Redis Geo 갱신 | 동기화 후 | 자동 트리거      |
 
 ## 10. 테스트 규칙
 
@@ -247,10 +247,10 @@ try (Playwright playwright = Playwright.create()) {
 
 ### 10.2 테스트 도구
 
-| 도구 | 용도 |
-|------|------|
-| JUnit 5 | 단위 테스트 |
-| MockMvc | 통합 테스트 |
+| 도구             | 용도                      |
+|----------------|-------------------------|
+| JUnit 5        | 단위 테스트                  |
+| MockMvc        | 통합 테스트                  |
 | Testcontainers | MongoDB, Redis 테스트 컨테이너 |
 
 ## 11. 개발 시 주의사항
@@ -263,18 +263,18 @@ try (Playwright playwright = Playwright.create()) {
 
 ## 12. 환경 변수
 
-| 변수명 | 설명 |
-|--------|------|
-| `MONGODB_URI` | MongoDB 연결 URI |
-| `MONGODB_DATABASE` | 데이터베이스명 |
-| `REDIS_HOST` | Redis 호스트 |
-| `REDIS_PORT` | Redis 포트 |
-| `CRAWL_DELAY_MS` | 크롤링 요청 간 딜레이 (ms) |
+| 변수명                | 설명                |
+|--------------------|-------------------|
+| `MONGODB_URI`      | MongoDB 연결 URI    |
+| `MONGODB_DATABASE` | 데이터베이스명           |
+| `REDIS_HOST`       | Redis 호스트         |
+| `REDIS_PORT`       | Redis 포트          |
+| `CRAWL_DELAY_MS`   | 크롤링 요청 간 딜레이 (ms) |
 
 ## 13. 참조 문서
 
-| 문서 | 경로 |
-|------|------|
+| 문서       | 경로                                    |
+|----------|---------------------------------------|
 | 시스템 아키텍처 | `docs/prd/03-architecture.md` - 3.3.7 |
-| 데이터 모델 | `docs/prd/04-data-model.md` - 4.2 |
-| 개발 단계 | `docs/prd/07-phases.md` - Phase 5 |
+| 데이터 모델   | `docs/prd/04-data-model.md` - 4.2     |
+| 개발 단계    | `docs/prd/07-phases.md` - Phase 5     |

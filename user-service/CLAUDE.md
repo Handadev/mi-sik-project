@@ -2,24 +2,24 @@
 
 ## 1. 서비스 개요
 
-| 항목 | 내용 |
-|------|------|
-| 서비스명 | user-service |
-| 역할 | 사용자 인증/관리 - 회원가입, 로그인, 프로필, 즐겨찾기 |
-| 아키텍처 | Spring WebFlux (Reactive) |
-| 포트 | 8081 (기본) |
+| 항목   | 내용                               |
+|------|----------------------------------|
+| 서비스명 | user-service                     |
+| 역할   | 사용자 인증/관리 - 회원가입, 로그인, 프로필, 즐겨찾기 |
+| 아키텍처 | Spring WebFlux (Reactive)        |
+| 포트   | 8081 (기본)                        |
 
 ## 2. 기술 스택
 
-| 기술 | 버전 | 용도 |
-|------|------|------|
-| Java | 21+ | 메인 언어 |
-| Spring Boot | 4.0.2 | 애플리케이션 프레임워크 |
-| Spring WebFlux | - | Reactive 웹 프레임워크 |
-| Spring Security Reactive | - | 인증/인가 |
-| Spring Data R2DBC | - | MariaDB Reactive 연동 |
-| Project Reactor | - | Mono/Flux |
-| gRPC | - | 서비스 간 통신 |
+| 기술                       | 버전    | 용도                  |
+|--------------------------|-------|---------------------|
+| Java                     | 21+   | 메인 언어               |
+| Spring Boot              | 4.0.2 | 애플리케이션 프레임워크        |
+| Spring WebFlux           | -     | Reactive 웹 프레임워크    |
+| Spring Security Reactive | -     | 인증/인가               |
+| Spring Data R2DBC        | -     | MariaDB Reactive 연동 |
+| Project Reactor          | -     | Mono/Flux           |
+| gRPC                     | -     | 서비스 간 통신            |
 
 ## 3. 디렉토리 구조
 
@@ -59,27 +59,27 @@ user-service/
 
 ### 4.1 인증 API
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| POST | /api/v1/auth/signup | 회원가입 |
-| POST | /api/v1/auth/login | 로그인 |
-| POST | /api/v1/auth/logout | 로그아웃 |
-| POST | /api/v1/auth/refresh | 토큰 갱신 |
-| POST | /api/v1/auth/oauth/google | Google 소셜 로그인 |
-| POST | /api/v1/auth/password/reset | 비밀번호 재설정 |
+| Method | Endpoint                    | 설명            |
+|--------|-----------------------------|---------------|
+| POST   | /api/v1/auth/signup         | 회원가입          |
+| POST   | /api/v1/auth/login          | 로그인           |
+| POST   | /api/v1/auth/logout         | 로그아웃          |
+| POST   | /api/v1/auth/refresh        | 토큰 갱신         |
+| POST   | /api/v1/auth/oauth/google   | Google 소셜 로그인 |
+| POST   | /api/v1/auth/password/reset | 비밀번호 재설정      |
 
 ### 4.2 사용자 API
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| GET | /api/v1/users/me | 내 정보 조회 |
-| PUT | /api/v1/users/me | 내 정보 수정 |
-| DELETE | /api/v1/users/me | 회원 탈퇴 |
-| GET | /api/v1/users/{userId} | 사용자 조회 |
-| GET | /api/v1/users/me/favorites | 즐겨찾기 목록 |
-| POST | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 추가 |
+| Method | Endpoint                                  | 설명      |
+|--------|-------------------------------------------|---------|
+| GET    | /api/v1/users/me                          | 내 정보 조회 |
+| PUT    | /api/v1/users/me                          | 내 정보 수정 |
+| DELETE | /api/v1/users/me                          | 회원 탈퇴   |
+| GET    | /api/v1/users/{userId}                    | 사용자 조회  |
+| GET    | /api/v1/users/me/favorites                | 즐겨찾기 목록 |
+| POST   | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 추가 |
 | DELETE | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 삭제 |
-| GET | /api/v1/users/me/reviews | 내 리뷰 목록 |
+| GET    | /api/v1/users/me/reviews                  | 내 리뷰 목록 |
 
 ## 5. 데이터베이스 스키마 (MariaDB)
 
@@ -139,29 +139,29 @@ CREATE TABLE favorites (
 
 ### 6.1 Access Token
 
-| 항목 | 설정 |
-|------|------|
-| 만료 시간 | 15분 |
-| 알고리즘 | RS256 (비대칭키) |
+| 항목      | 설정                            |
+|---------|-------------------------------|
+| 만료 시간   | 15분                           |
+| 알고리즘    | RS256 (비대칭키)                  |
 | Payload | userId, email, role, iat, exp |
-| 저장 위치 | 프론트엔드 메모리 |
+| 저장 위치   | 프론트엔드 메모리                     |
 
 ### 6.2 Refresh Token
 
-| 항목 | 설정 |
-|------|------|
-| 만료 시간 | 7일 |
+| 항목    | 설정                                         |
+|-------|--------------------------------------------|
+| 만료 시간 | 7일                                         |
 | 저장 위치 | httpOnly + Secure + SameSite=Strict Cookie |
-| DB 저장 | refresh_tokens 테이블 |
-| 정책 | Token Rotation (갱신 시 새 토큰 발급) |
+| DB 저장 | refresh_tokens 테이블                         |
+| 정책    | Token Rotation (갱신 시 새 토큰 발급)              |
 
 ### 6.3 토큰 무효화
 
-| 상황 | 처리 |
-|------|------|
-| 로그아웃 | Refresh Token DB에서 삭제 |
-| 비밀번호 변경 | 모든 Refresh Token 무효화 |
-| 계정 정지/삭제 | 모든 Refresh Token 무효화 |
+| 상황       | 처리                    |
+|----------|-----------------------|
+| 로그아웃     | Refresh Token DB에서 삭제 |
+| 비밀번호 변경  | 모든 Refresh Token 무효화  |
+| 계정 정지/삭제 | 모든 Refresh Token 무효화  |
 
 ## 7. 서비스 간 통신 (gRPC)
 
@@ -175,11 +175,11 @@ service UserService {
 
 ## 8. 보안 요구사항
 
-| 항목 | 구현 |
-|------|------|
-| 비밀번호 암호화 | BCrypt (cost factor: 12) |
-| 이메일 검증 | 회원가입 시 이메일 인증 링크 발송 |
-| 요청 검증 | Bean Validation (@Valid, @Email, @Size) |
+| 항목       | 구현                                      |
+|----------|-----------------------------------------|
+| 비밀번호 암호화 | BCrypt (cost factor: 12)                |
+| 이메일 검증   | 회원가입 시 이메일 인증 링크 발송                     |
+| 요청 검증    | Bean Validation (@Valid, @Email, @Size) |
 
 ## 9. 테스트 규칙
 
@@ -196,11 +196,11 @@ service UserService {
 
 ### 9.2 테스트 도구
 
-| 도구 | 용도 |
-|------|------|
-| JUnit 5 | 단위 테스트 |
-| WebTestClient | 통합 테스트 |
-| StepVerifier | Reactive 스트림 테스트 |
+| 도구             | 용도               |
+|----------------|------------------|
+| JUnit 5        | 단위 테스트           |
+| WebTestClient  | 통합 테스트           |
+| StepVerifier   | Reactive 스트림 테스트 |
 | Testcontainers | MariaDB 테스트 컨테이너 |
 
 ## 10. 개발 시 주의사항
@@ -212,20 +212,20 @@ service UserService {
 
 ## 11. 환경 변수
 
-| 변수명 | 설명 |
-|--------|------|
-| `JWT_PRIVATE_KEY` | JWT 서명용 개인키 |
-| `JWT_PUBLIC_KEY` | JWT 검증용 공개키 |
-| `GOOGLE_CLIENT_ID` | Google OAuth 클라이언트 ID |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth 시크릿 |
-| `MARIADB_URL` | MariaDB R2DBC URL |
-| `MARIADB_USERNAME` | DB 사용자명 |
-| `MARIADB_PASSWORD` | DB 비밀번호 |
+| 변수명                    | 설명                    |
+|------------------------|-----------------------|
+| `JWT_PRIVATE_KEY`      | JWT 서명용 개인키           |
+| `JWT_PUBLIC_KEY`       | JWT 검증용 공개키           |
+| `GOOGLE_CLIENT_ID`     | Google OAuth 클라이언트 ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth 시크릿      |
+| `MARIADB_URL`          | MariaDB R2DBC URL     |
+| `MARIADB_USERNAME`     | DB 사용자명               |
+| `MARIADB_PASSWORD`     | DB 비밀번호               |
 
 ## 12. 참조 문서
 
-| 문서 | 경로 |
-|------|------|
-| API 설계 | `docs/prd/05-api.md` - 5.1, 5.2 |
-| 데이터 모델 | `docs/prd/04-data-model.md` - 4.1 |
+| 문서      | 경로                                  |
+|---------|-------------------------------------|
+| API 설계  | `docs/prd/05-api.md` - 5.1, 5.2     |
+| 데이터 모델  | `docs/prd/04-data-model.md` - 4.1   |
 | 보안 요구사항 | `docs/prd/08-requirements.md` - 8.2 |

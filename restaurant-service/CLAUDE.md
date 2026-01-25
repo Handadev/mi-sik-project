@@ -2,24 +2,24 @@
 
 ## 1. 서비스 개요
 
-| 항목 | 내용 |
-|------|------|
-| 서비스명 | restaurant-service |
-| 역할 | 맛집 조회/검색 - 위치 기반 검색, 필터링, 상세 조회 |
-| 아키텍처 | Spring WebFlux (Reactive) |
-| 포트 | 8082 (기본) |
+| 항목   | 내용                              |
+|------|---------------------------------|
+| 서비스명 | restaurant-service              |
+| 역할   | 맛집 조회/검색 - 위치 기반 검색, 필터링, 상세 조회 |
+| 아키텍처 | Spring WebFlux (Reactive)       |
+| 포트   | 8082 (기본)                       |
 
 ## 2. 기술 스택
 
-| 기술 | 버전 | 용도 |
-|------|------|------|
-| Java | 21+ | 메인 언어 |
-| Spring Boot | 4.0.2 | 애플리케이션 프레임워크 |
-| Spring WebFlux | - | Reactive 웹 프레임워크 |
-| Spring Data MongoDB Reactive | - | MongoDB Reactive 연동 |
-| Uber H3 | - | 지리공간 인덱싱 |
-| gRPC | - | 서비스 간 통신 (서버 역할) |
-| Project Reactor | - | Mono/Flux |
+| 기술                           | 버전    | 용도                  |
+|------------------------------|-------|---------------------|
+| Java                         | 21+   | 메인 언어               |
+| Spring Boot                  | 4.0.2 | 애플리케이션 프레임워크        |
+| Spring WebFlux               | -     | Reactive 웹 프레임워크    |
+| Spring Data MongoDB Reactive | -     | MongoDB Reactive 연동 |
+| Uber H3                      | -     | 지리공간 인덱싱            |
+| gRPC                         | -     | 서비스 간 통신 (서버 역할)    |
+| Project Reactor              | -     | Mono/Flux           |
 
 ## 3. 디렉토리 구조
 
@@ -54,15 +54,15 @@ restaurant-service/
 
 ## 4. 주요 API
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| GET | /api/v1/restaurants | 레스토랑 목록 (필터/정렬) |
-| GET | /api/v1/restaurants/{id} | 레스토랑 상세 |
-| GET | /api/v1/restaurants/nearby | 주변 레스토랑 (위치 기반) |
-| GET | /api/v1/restaurants/search | 키워드 검색 |
-| GET | /api/v1/restaurants/{id}/menus | 메뉴 목록 |
-| GET | /api/v1/restaurants/categories | 카테고리 목록 |
-| GET | /api/v1/restaurants/popular | 인기 레스토랑 |
+| Method | Endpoint                       | 설명              |
+|--------|--------------------------------|-----------------|
+| GET    | /api/v1/restaurants            | 레스토랑 목록 (필터/정렬) |
+| GET    | /api/v1/restaurants/{id}       | 레스토랑 상세         |
+| GET    | /api/v1/restaurants/nearby     | 주변 레스토랑 (위치 기반) |
+| GET    | /api/v1/restaurants/search     | 키워드 검색          |
+| GET    | /api/v1/restaurants/{id}/menus | 메뉴 목록           |
+| GET    | /api/v1/restaurants/categories | 카테고리 목록         |
+| GET    | /api/v1/restaurants/popular    | 인기 레스토랑         |
 
 ### 4.1 위치 기반 검색 쿼리 파라미터
 
@@ -161,12 +161,12 @@ db.restaurant.createIndex({ "foodTypes": 1 })
 
 ## 6. H3 인덱싱
 
-| 해상도 | 셀 크기 | 용도 |
-|--------|---------|------|
-| 5 | ~5km | 줌 아웃 (도시 전체) |
-| 6 | ~1km | 중간 줌 레벨 |
-| 7 | ~200m | 줌 인 (동네) |
-| 8 | ~40m | 최대 줌 (상세) |
+| 해상도 | 셀 크기  | 용도           |
+|-----|-------|--------------|
+| 5   | ~5km  | 줌 아웃 (도시 전체) |
+| 6   | ~1km  | 중간 줌 레벨      |
+| 7   | ~200m | 줌 인 (동네)     |
+| 8   | ~40m  | 최대 줌 (상세)    |
 
 ### 6.1 H3 인덱스 활용
 
@@ -191,6 +191,7 @@ service RestaurantService {
 ```
 
 **gRPC 클라이언트 (연동 서비스)**
+
 - admin-statistics-agent-service
 
 ## 8. 테스트 규칙
@@ -206,11 +207,11 @@ service RestaurantService {
 
 ### 8.2 테스트 도구
 
-| 도구 | 용도 |
-|------|------|
-| JUnit 5 | 단위 테스트 |
-| WebTestClient | 통합 테스트 |
-| StepVerifier | Reactive 스트림 테스트 |
+| 도구             | 용도               |
+|----------------|------------------|
+| JUnit 5        | 단위 테스트           |
+| WebTestClient  | 통합 테스트           |
+| StepVerifier   | Reactive 스트림 테스트 |
 | Testcontainers | MongoDB 테스트 컨테이너 |
 
 ## 9. 개발 시 주의사항
@@ -223,17 +224,17 @@ service RestaurantService {
 
 ## 10. 환경 변수
 
-| 변수명 | 설명 |
-|--------|------|
-| `MONGODB_URI` | MongoDB 연결 URI |
-| `MONGODB_DATABASE` | 데이터베이스명 |
-| `VALKEY_HOST` | Valkey(Redis) 호스트 |
-| `VALKEY_PORT` | Valkey 포트 |
+| 변수명                | 설명                |
+|--------------------|-------------------|
+| `MONGODB_URI`      | MongoDB 연결 URI    |
+| `MONGODB_DATABASE` | 데이터베이스명           |
+| `VALKEY_HOST`      | Valkey(Redis) 호스트 |
+| `VALKEY_PORT`      | Valkey 포트         |
 
 ## 11. 참조 문서
 
-| 문서 | 경로 |
-|------|------|
-| API 설계 | `docs/prd/05-api.md` - 5.3 |
-| 데이터 모델 | `docs/prd/04-data-model.md` - 4.2 |
+| 문서       | 경로                                    |
+|----------|---------------------------------------|
+| API 설계   | `docs/prd/05-api.md` - 5.3            |
+| 데이터 모델   | `docs/prd/04-data-model.md` - 4.2     |
 | 시스템 아키텍처 | `docs/prd/03-architecture.md` - 3.3.3 |
