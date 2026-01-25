@@ -22,3 +22,4 @@
 | 1.10.0 | 2025-01-25 | Claude | 08-requirements.md 보안 섹션 대폭 강화: JWT Access/Refresh Token 정책 상세화 (만료시간, 저장위치, 갱신흐름, 무효화정책), 백엔드 보안 (SQL/NoSQL Injection, Rate Limiting, CORS, Bean Validation), 프론트엔드 보안 (XSS/CSRF 방지, CSP, next-auth 설정), 관리자 추가 보안, 데이터 보안 추가 |
 | 1.10.1 | 2025-01-25 | Claude | docs/prd/CLAUDE.md 추가: PRD 문서 관리 규칙 및 변경이력 업데이트 가이드라인 명시. 루트 CLAUDE.md에 docs/prd 참조 추가 |
 | 1.10.2 | 2025-01-25 | Claude | 08-requirements.md 관리자 보안: "세션 타임아웃" → "비활성 타임아웃(JWT 기반)"으로 용어 수정. 관리자도 JWT 정책 사용하며 30분 비활성 시 Refresh Token 갱신 거부 방식으로 자동 로그아웃 구현 상세 추가 |
+| 1.11.0 | 2025-01-25 | Claude | 서비스 명칭 통일: front-service → me-sik-front-service, crawler-service → crawling-service (02-tech-stack.md, 03-architecture.md, 06-frontend.md, 07-phases.md 수정). 9개 서비스 컴포넌트별 CLAUDE.md 파일 생성 (gateway-service, user-service, restaurant-service, review-service, admin-service, admin-statistics-agent-service, crawling-service, me-sik-front-service, admin-front-service) |

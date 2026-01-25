@@ -47,7 +47,7 @@
 | grpc-spring-boot-starter | Spring gRPC 통합 |
 | Project Reactor | Reactive Streams 구현체 (Mono/Flux) |
 
-### 2.2.2 crawler-service 전용 (MVC 기반)
+### 2.2.2 crawling-service 전용 (MVC 기반)
 | 기술 | 용도 |
 |------|------|
 | Spring Web MVC | 동기식 웹 프레임워크 |
@@ -58,7 +58,7 @@
 | java-string-similarity | 문자열 유사도 비교 (JaroWinkler, NormalizedLevenshtein) |
 | Uber H3 | 지리공간 Hexagonal 인덱싱 |
 
-> **Note**: crawler-service는 Playwright 크롤링부터 데이터 변환, 중복 감지, 병합까지 모든 데이터 수집/처리 기능을 담당합니다. Playwright의 동기적 API 특성과 배치 작업의 순차적 처리 요구사항으로 Spring MVC 방식을 사용합니다.
+> **Note**: crawling-service는 Playwright 크롤링부터 데이터 변환, 중복 감지, 병합까지 모든 데이터 수집/처리 기능을 담당합니다. Playwright의 동기적 API 특성과 배치 작업의 순차적 처리 요구사항으로 Spring MVC 방식을 사용합니다.
 
 ## 2.3 데이터베이스
 | DB | 용도 | 저장 데이터 |

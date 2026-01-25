@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  front-service (사용자)  │  admin-front-service (관리자)        │
+│ me-sik-front-service (사용자) │ admin-front-service (관리자)     │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -36,7 +36,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
         │                     │                     │
         ▼                     ▼                     ▼
 ┌──────────────┐  ┌────────────────┐  ┌──────────────┐
-│admin-service │  │admin-stats-agt │  │crawler-svc   │
+│admin-service │  │admin-stats-agt │  │crawling-svc  │
 └──────────────┘  └────────────────┘  └──────────────┘
                               │
                               ▼

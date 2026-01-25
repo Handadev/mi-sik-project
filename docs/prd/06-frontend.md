@@ -2,9 +2,9 @@
 
 ## 6.1 페이지 구조
 
-### 6.1.1 front-service (사용자 웹)
+### 6.1.1 me-sik-front-service (사용자 웹)
 ```
-front-service/
+me-sik-front-service/
 ├── app/
 │   ├── (auth)/
 │   │   ├── login/page.tsx           # 로그인

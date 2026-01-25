@@ -10,7 +10,7 @@
 | 1.3 | DB 스키마 설계 및 초기화 | 백엔드 |
 | 1.4 | Proto 파일 정의 및 공통 모듈 구성 | 백엔드 |
 | 1.5 | gRPC 서버/클라이언트 기본 설정 | 백엔드 |
-| 1.6 | front-service Next.js 프로젝트 초기 설정 | 프론트엔드 |
+| 1.6 | me-sik-front-service Next.js 프로젝트 초기 설정 | 프론트엔드 |
 | 1.7 | admin-front-service Next.js 프로젝트 초기 설정 | 프론트엔드 |
 | 1.8 | Gateway 서비스 기본 구현 | 백엔드 |
 | 1.9 | CI/CD 파이프라인 구축 | 인프라 |
@@ -52,11 +52,11 @@
 | 4.6 | 즐겨찾기 기능 | 풀스택 |
 
 ## Phase 5: 크롤링 및 데이터 수집
-**목표**: Playwright 기반 외부 데이터 수집 + 데이터 처리/병합 (단일 crawler-service, Spring MVC 기반)
+**목표**: Playwright 기반 외부 데이터 수집 + 데이터 처리/병합 (단일 crawling-service, Spring MVC 기반)
 
 | Task | 설명 | 담당 |
 |------|------|------|
-| 5.1 | crawler-service 기본 구조 구현 (Spring MVC) | 백엔드 |
+| 5.1 | crawling-service 기본 구조 구현 (Spring MVC) | 백엔드 |
 | 5.2 | Playwright 환경 설정 (헤드리스 브라우저) | 백엔드 |
 | 5.3 | 크롤링 대상 사이트 분석 및 셀렉터 정의 | 백엔드 |
 | 5.4 | 플랫폼별 크롤러 구현 (블루리본, 식신, 미슐랭) | 백엔드 |

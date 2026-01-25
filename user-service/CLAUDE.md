@@ -1,0 +1,231 @@
+# user-service CLAUDE.md
+
+## 1. 서비스 개요
+
+| 항목 | 내용 |
+|------|------|
+| 서비스명 | user-service |
+| 역할 | 사용자 인증/관리 - 회원가입, 로그인, 프로필, 즐겨찾기 |
+| 아키텍처 | Spring WebFlux (Reactive) |
+| 포트 | 8081 (기본) |
+
+## 2. 기술 스택
+
+| 기술 | 버전 | 용도 |
+|------|------|------|
+| Java | 21+ | 메인 언어 |
+| Spring Boot | 4.0.2 | 애플리케이션 프레임워크 |
+| Spring WebFlux | - | Reactive 웹 프레임워크 |
+| Spring Security Reactive | - | 인증/인가 |
+| Spring Data R2DBC | - | MariaDB Reactive 연동 |
+| Project Reactor | - | Mono/Flux |
+| gRPC | - | 서비스 간 통신 |
+
+## 3. 디렉토리 구조
+
+```
+user-service/
+├── src/main/java/com/matzip/user/
+│   ├── UserApplication.java
+│   ├── controller/
+│   │   ├── AuthController.java         # 인증 API
+│   │   └── UserController.java         # 사용자 API
+│   ├── service/
+│   │   ├── AuthService.java            # 인증 로직
+│   │   ├── UserService.java            # 사용자 관리
+│   │   ├── JwtService.java             # JWT 생성/검증
+│   │   └── OAuthService.java           # Google OAuth
+│   ├── repository/
+│   │   ├── UserRepository.java
+│   │   ├── RefreshTokenRepository.java
+│   │   └── FavoriteRepository.java
+│   ├── domain/
+│   │   ├── User.java
+│   │   ├── RefreshToken.java
+│   │   └── Favorite.java
+│   ├── dto/
+│   │   ├── request/
+│   │   └── response/
+│   ├── grpc/
+│   │   └── UserGrpcService.java        # gRPC 서버
+│   └── config/
+│       └── SecurityConfig.java
+├── src/main/resources/
+│   └── application.yml
+└── src/test/java/
+```
+
+## 4. 주요 API
+
+### 4.1 인증 API
+
+| Method | Endpoint | 설명 |
+|--------|----------|------|
+| POST | /api/v1/auth/signup | 회원가입 |
+| POST | /api/v1/auth/login | 로그인 |
+| POST | /api/v1/auth/logout | 로그아웃 |
+| POST | /api/v1/auth/refresh | 토큰 갱신 |
+| POST | /api/v1/auth/oauth/google | Google 소셜 로그인 |
+| POST | /api/v1/auth/password/reset | 비밀번호 재설정 |
+
+### 4.2 사용자 API
+
+| Method | Endpoint | 설명 |
+|--------|----------|------|
+| GET | /api/v1/users/me | 내 정보 조회 |
+| PUT | /api/v1/users/me | 내 정보 수정 |
+| DELETE | /api/v1/users/me | 회원 탈퇴 |
+| GET | /api/v1/users/{userId} | 사용자 조회 |
+| GET | /api/v1/users/me/favorites | 즐겨찾기 목록 |
+| POST | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 추가 |
+| DELETE | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 삭제 |
+| GET | /api/v1/users/me/reviews | 내 리뷰 목록 |
+
+## 5. 데이터베이스 스키마 (MariaDB)
+
+### 5.1 users 테이블
+
+```sql
+CREATE TABLE users (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password VARCHAR(255),
+    nickname VARCHAR(50) NOT NULL,
+    profile_image_url VARCHAR(500),
+    provider ENUM('LOCAL', 'GOOGLE') DEFAULT 'LOCAL',
+    provider_id VARCHAR(255),
+    status ENUM('ACTIVE', 'SUSPENDED', 'DELETED') DEFAULT 'ACTIVE',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_email (email),
+    INDEX idx_provider (provider, provider_id)
+);
+```
+
+### 5.2 refresh_tokens 테이블
+
+```sql
+CREATE TABLE refresh_tokens (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    token VARCHAR(500) NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    UNIQUE KEY uk_token (token),
+    INDEX idx_user (user_id),
+    INDEX idx_expires (expires_at)
+);
+```
+
+### 5.3 favorites 테이블
+
+```sql
+CREATE TABLE favorites (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    restaurant_id VARCHAR(50) NOT NULL,  -- MongoDB ObjectId 참조
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    UNIQUE KEY uk_user_restaurant (user_id, restaurant_id),
+    INDEX idx_user (user_id)
+);
+```
+
+## 6. JWT 정책
+
+### 6.1 Access Token
+
+| 항목 | 설정 |
+|------|------|
+| 만료 시간 | 15분 |
+| 알고리즘 | RS256 (비대칭키) |
+| Payload | userId, email, role, iat, exp |
+| 저장 위치 | 프론트엔드 메모리 |
+
+### 6.2 Refresh Token
+
+| 항목 | 설정 |
+|------|------|
+| 만료 시간 | 7일 |
+| 저장 위치 | httpOnly + Secure + SameSite=Strict Cookie |
+| DB 저장 | refresh_tokens 테이블 |
+| 정책 | Token Rotation (갱신 시 새 토큰 발급) |
+
+### 6.3 토큰 무효화
+
+| 상황 | 처리 |
+|------|------|
+| 로그아웃 | Refresh Token DB에서 삭제 |
+| 비밀번호 변경 | 모든 Refresh Token 무효화 |
+| 계정 정지/삭제 | 모든 Refresh Token 무효화 |
+
+## 7. 서비스 간 통신 (gRPC)
+
+```protobuf
+service UserService {
+  rpc GetUserById(UserIdRequest) returns (UserResponse);
+  rpc GetUsersByIds(UserIdsRequest) returns (UsersResponse);
+  rpc ValidateUser(ValidateUserRequest) returns (ValidateUserResponse);
+}
+```
+
+## 8. 보안 요구사항
+
+| 항목 | 구현 |
+|------|------|
+| 비밀번호 암호화 | BCrypt (cost factor: 12) |
+| 이메일 검증 | 회원가입 시 이메일 인증 링크 발송 |
+| 요청 검증 | Bean Validation (@Valid, @Email, @Size) |
+
+## 9. 테스트 규칙
+
+### 9.1 테스트 항목
+
+- [ ] 회원가입 - 유효한 데이터로 가입 성공
+- [ ] 회원가입 - 중복 이메일 시 409 Conflict
+- [ ] 로그인 - 올바른 자격증명으로 토큰 발급
+- [ ] 로그인 - 잘못된 비밀번호로 401 Unauthorized
+- [ ] 토큰 갱신 - 유효한 Refresh Token으로 새 Access Token 발급
+- [ ] 토큰 갱신 - 만료된 Refresh Token으로 401 Unauthorized
+- [ ] Google OAuth - 새 사용자 자동 가입
+- [ ] 즐겨찾기 추가/삭제 동작 검증
+
+### 9.2 테스트 도구
+
+| 도구 | 용도 |
+|------|------|
+| JUnit 5 | 단위 테스트 |
+| WebTestClient | 통합 테스트 |
+| StepVerifier | Reactive 스트림 테스트 |
+| Testcontainers | MariaDB 테스트 컨테이너 |
+
+## 10. 개발 시 주의사항
+
+1. **WebFlux 기반**: 블로킹 코드 사용 금지 (block() 호출 금지)
+2. **R2DBC 사용**: JPA가 아닌 R2DBC 레포지토리 사용
+3. **비밀번호 정책**: 최소 8자, 영문/숫자/특수문자 조합 권장
+4. **민감정보 로깅**: 비밀번호, 토큰 로깅 금지
+
+## 11. 환경 변수
+
+| 변수명 | 설명 |
+|--------|------|
+| `JWT_PRIVATE_KEY` | JWT 서명용 개인키 |
+| `JWT_PUBLIC_KEY` | JWT 검증용 공개키 |
+| `GOOGLE_CLIENT_ID` | Google OAuth 클라이언트 ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth 시크릿 |
+| `MARIADB_URL` | MariaDB R2DBC URL |
+| `MARIADB_USERNAME` | DB 사용자명 |
+| `MARIADB_PASSWORD` | DB 비밀번호 |
+
+## 12. 참조 문서
+
+| 문서 | 경로 |
+|------|------|
+| API 설계 | `docs/prd/05-api.md` - 5.1, 5.2 |
+| 데이터 모델 | `docs/prd/04-data-model.md` - 4.1 |
+| 보안 요구사항 | `docs/prd/08-requirements.md` - 8.2 |

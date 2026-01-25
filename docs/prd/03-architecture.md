@@ -7,7 +7,7 @@
 │                              Client Layer                                │
 │                                                                          │
 │  ┌────────────────────────────┐  ┌────────────────────────────────┐    │
-│  │      front-service         │  │    admin-front-service         │    │
+│  │    me-sik-front-service     │  │    admin-front-service         │    │
 │  │      (사용자 웹)            │  │    (관리자 웹)                  │    │
 │  │                            │  │                                │    │
 │  │  - SSR/SSG 페이지 렌더링    │  │  - 관리자 대시보드              │    │
@@ -53,7 +53,7 @@
 │  └──────────────┘  └────────────────────────────────┘                  │
 │                                                                          │
 │  ┌──────────────────────────────────────────────────────┐              │
-│  │              crawler-service (MVC)                   │              │
+│  │             crawling-service (MVC)                   │              │
 │  │                                                      │              │
 │  │  - Playwright 크롤링 (블루리본, 식신, 미슐랭)         │              │
 │  │  - 데이터 변환/정제 (CP별 Converter)                 │              │
@@ -427,7 +427,7 @@ UserActivityResult getUserActivityStats(
 | 프론트 렌더링 | 0.2초 | React 최적화 |
 | **총합** | **2-4초** | 로딩 스피너 표시 |
 
-### 3.3.7 crawler-service (크롤링 + 데이터 처리)
+### 3.3.7 crawling-service (크롤링 + 데이터 처리)
 | 기능 | 설명 |
 |------|------|
 | 크롤링 | Playwright 기반 외부 플랫폼 맛집 정보 수집 |
@@ -437,7 +437,7 @@ UserActivityResult getUserActivityStats(
 | 데이터 병합 | Null-fill 방식으로 필드 병합 |
 | 스케줄링 | Spring Batch 기반 배치 작업 스케줄링 |
 
-> **Note**: crawler-service는 Spring MVC 기반으로, 크롤링부터 데이터 처리/병합까지 모든 기능을 단일 서비스에서 처리합니다.
+> **Note**: crawling-service는 Spring MVC 기반으로, 크롤링부터 데이터 처리/병합까지 모든 기능을 단일 서비스에서 처리합니다.
 
 **크롤링 대상 플랫폼**
 | 플랫폼 | 특징 | 컬렉션명 | 우선순위 |
@@ -449,7 +449,7 @@ UserActivityResult getUserActivityStats(
 **데이터 처리 파이프라인**
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                 crawler-service 데이터 처리 파이프라인                    │
+│                crawling-service 데이터 처리 파이프라인                    │
 │                                                                          │
 │  ┌─────────────────────────────────────────────────────────────────┐    │
 │  │ 1️⃣ Playwright 크롤링                                            │    │
@@ -609,7 +609,7 @@ public class AddressNormalizer {
 | 서울 강남구 도산대로72길 16 지하1층 | 서울 강남구 도산대로72길 16 |
 | 부산 해운대구 마린시티2로 38 1층 무니 | 부산 해운대구 마린시티2로 38 |
 
-**Playwright 적용 (crawler-service)**
+**Playwright 적용 (crawling-service)**
 | 항목 | 설명 |
 |------|------|
 | 브라우저 지원 | Chromium, Firefox, WebKit |
@@ -638,7 +638,7 @@ try (Playwright playwright = Playwright.create()) {
 }
 ```
 
-### 3.3.8 front-service (사용자 프론트엔드)
+### 3.3.8 me-sik-front-service (사용자 프론트엔드)
 | 기능 | 설명 |
 |------|------|
 | 지도 뷰 | 위치 기반 맛집 지도 표시 |
