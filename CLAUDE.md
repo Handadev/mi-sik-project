@@ -182,3 +182,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```
 
 상세 규칙: `.claude/skills/git-commit-convention/SKILL.md` 참조
+
+---
+
+## Stitch MCP (UI 디자인 생성)
+
+Google Stitch MCP를 사용하여 AI 기반 UI 디자인을 생성할 수 있습니다.
+
+### 토큰 만료 오류 발생 시
+
+Stitch MCP 사용 중 다음과 같은 인증 오류가 발생하면:
+- `Unauthenticated`
+- `401 Unauthorized`
+- `Token expired`
+
+**즉시 토큰 갱신 스크립트를 실행하세요:**
+
+```bash
+./scripts/refresh-stitch-token.sh
+```
+
+스크립트 실행 후 Claude Code를 재시작해야 합니다.
+
+### 사용 가능한 도구
+
+| 도구 | 설명 |
+|------|------|
+| `create_project` | 새 UI 프로젝트 생성 |
+| `list_projects` | 프로젝트 목록 조회 |
+| `generate_screen_from_text` | 텍스트 프롬프트로 디자인 생성 |
