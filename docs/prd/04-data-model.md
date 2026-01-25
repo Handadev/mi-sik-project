@@ -10,9 +10,9 @@ CREATE TABLE users (
     password VARCHAR(255),
     nickname VARCHAR(50) NOT NULL,
     profile_image_url VARCHAR(500),
-    provider ENUM('LOCAL', 'GOOGLE') DEFAULT 'LOCAL',
+    provider VARCHAR(20) DEFAULT 'LOCAL',           -- Java Enum: AuthProvider
     provider_id VARCHAR(255),
-    status ENUM('ACTIVE', 'SUSPENDED', 'DELETED') DEFAULT 'ACTIVE',
+    status VARCHAR(20) DEFAULT 'ACTIVE',            -- Java Enum: UserStatus
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -33,8 +33,8 @@ CREATE TABLE admins (
     email_verified BOOLEAN DEFAULT FALSE,
     email_verify_token VARCHAR(255),
     email_verify_expires_at TIMESTAMP,
-    role ENUM('SUPER_ADMIN', 'ADMIN', 'VIEWER') DEFAULT 'ADMIN',
-    status ENUM('ACTIVE', 'SUSPENDED', 'DELETED') DEFAULT 'ACTIVE',
+    role VARCHAR(20) DEFAULT 'ADMIN',               -- Java Enum: AdminRole
+    status VARCHAR(20) DEFAULT 'ACTIVE',            -- Java Enum: AdminStatus
     last_login_at TIMESTAMP,
     login_fail_count INT DEFAULT 0,      -- 로그인 실패 횟수 (5회 초과 시 잠금)
     locked_until TIMESTAMP,              -- 계정 잠금 해제 시간
@@ -54,7 +54,7 @@ CREATE TABLE admin_login_history (
     login_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ip_address VARCHAR(45),              -- IPv6 지원
     user_agent VARCHAR(500),
-    login_result ENUM('SUCCESS', 'FAIL_PASSWORD', 'FAIL_OTP', 'LOCKED') NOT NULL,
+    login_result VARCHAR(20) NOT NULL,              -- Java Enum: LoginResult
 
     FOREIGN KEY (admin_id) REFERENCES admins(id),
     INDEX idx_admin (admin_id),
@@ -72,7 +72,7 @@ CREATE TABLE reviews (
     content TEXT,
     visit_date DATE,
     like_count INT DEFAULT 0,
-    status ENUM('ACTIVE', 'HIDDEN', 'DELETED') DEFAULT 'ACTIVE',
+    status VARCHAR(20) DEFAULT 'ACTIVE',            -- Java Enum: ReviewStatus
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -129,11 +129,11 @@ CREATE TABLE review_likes (
 CREATE TABLE reports (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     reporter_id BIGINT NOT NULL,
-    target_type ENUM('REVIEW', 'USER') NOT NULL,
+    target_type VARCHAR(20) NOT NULL,               -- Java Enum: ReportTargetType
     target_id BIGINT NOT NULL,
-    reason ENUM('SPAM', 'INAPPROPRIATE', 'FALSE_INFO', 'OTHER') NOT NULL,
+    reason VARCHAR(20) NOT NULL,                    -- Java Enum: ReportReason
     description TEXT,
-    status ENUM('PENDING', 'RESOLVED', 'DISMISSED') DEFAULT 'PENDING',
+    status VARCHAR(20) DEFAULT 'PENDING',           -- Java Enum: ReportStatus
     admin_note TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     resolved_at TIMESTAMP,
@@ -158,6 +158,103 @@ CREATE TABLE refresh_tokens (
     INDEX idx_user (user_id),
     INDEX idx_expires (expires_at)
 );
+```
+
+## 4.1.1 Java Enum 정의
+
+> **중요**: 모든 상태/타입 값은 DB의 ENUM 타입이 아닌 **Java Enum**으로 관리합니다.
+> DB에는 VARCHAR로 저장하고, 애플리케이션에서 Enum으로 변환하여 사용합니다.
+
+### user-service Enums
+
+```java
+// 인증 제공자
+public enum AuthProvider {
+    LOCAL,           // 이메일 가입
+    GOOGLE,          // Google OAuth 전용
+    LOCAL_GOOGLE     // 이메일 가입 후 Google 연동
+}
+
+// 사용자 상태
+public enum UserStatus {
+    ACTIVE,          // 활성
+    SUSPENDED,       // 정지
+    DELETED          // 탈퇴
+}
+```
+
+### admin-service Enums
+
+```java
+// 관리자 역할
+public enum AdminRole {
+    SUPER_ADMIN,     // 최고 관리자
+    ADMIN,           // 일반 관리자
+    VIEWER           // 조회 전용
+}
+
+// 관리자 상태
+public enum AdminStatus {
+    ACTIVE,          // 활성
+    SUSPENDED,       // 정지
+    DELETED          // 탈퇴
+}
+
+// 로그인 결과
+public enum LoginResult {
+    SUCCESS,         // 성공
+    FAIL_PASSWORD,   // 비밀번호 오류
+    FAIL_OTP,        // OTP 오류
+    LOCKED           // 계정 잠금
+}
+```
+
+### review-service Enums
+
+```java
+// 리뷰 상태
+public enum ReviewStatus {
+    ACTIVE,          // 공개
+    HIDDEN,          // 숨김 (관리자 처리)
+    DELETED          // 삭제
+}
+
+// 신고 대상 타입
+public enum ReportTargetType {
+    REVIEW,          // 리뷰 신고
+    USER             // 사용자 신고
+}
+
+// 신고 사유
+public enum ReportReason {
+    SPAM,            // 스팸/광고
+    INAPPROPRIATE,   // 부적절한 내용
+    FALSE_INFO,      // 허위 정보
+    OTHER            // 기타
+}
+
+// 신고 처리 상태
+public enum ReportStatus {
+    PENDING,         // 대기 중
+    RESOLVED,        // 처리 완료
+    DISMISSED        // 기각
+}
+```
+
+### R2DBC Enum 변환 설정
+
+```java
+// application.yml 또는 Converter 등록
+@Configuration
+public class R2dbcConfig extends AbstractR2dbcConfiguration {
+    @Override
+    protected List<Object> getCustomConverters() {
+        return List.of(
+            new EnumToStringConverter(),
+            new StringToEnumConverter()
+        );
+    }
+}
 ```
 
 ## 4.2 MongoDB (비정형 데이터)

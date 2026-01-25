@@ -23,3 +23,5 @@
 | 1.10.1 | 2025-01-25 | Claude | docs/prd/CLAUDE.md 추가: PRD 문서 관리 규칙 및 변경이력 업데이트 가이드라인 명시. 루트 CLAUDE.md에 docs/prd 참조 추가 |
 | 1.10.2 | 2025-01-25 | Claude | 08-requirements.md 관리자 보안: "세션 타임아웃" → "비활성 타임아웃(JWT 기반)"으로 용어 수정. 관리자도 JWT 정책 사용하며 30분 비활성 시 Refresh Token 갱신 거부 방식으로 자동 로그아웃 구현 상세 추가 |
 | 1.11.0 | 2025-01-25 | Claude | 서비스 명칭 통일: front-service → me-sik-front-service, crawler-service → crawling-service (02-tech-stack.md, 03-architecture.md, 06-frontend.md, 07-phases.md 수정). 9개 서비스 컴포넌트별 CLAUDE.md 파일 생성 (gateway-service, user-service, restaurant-service, review-service, admin-service, admin-statistics-agent-service, crawling-service, me-sik-front-service, admin-front-service) |
+| 1.11.1 | 2025-01-25 | Claude | user-service/CLAUDE.md: 기존 회원 Google 계정 연동 기능 명시 (프로덕션 환경 OAuth 승인 후 활성화). 계정 연동/해제 API 추가, 구현 요구사항 상세화 |
+| 1.12.0 | 2025-01-25 | Claude | 전체 프로젝트 Enum 관리 방식 변경: DB ENUM 타입 → VARCHAR + Java Enum. 04-data-model.md, user-service, review-service, admin-service CLAUDE.md 스키마 수정 및 Java Enum 정의 섹션 추가. R2DBC Converter 가이드 포함 |

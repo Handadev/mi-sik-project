@@ -105,8 +105,8 @@ CREATE TABLE admins (
     email_verified BOOLEAN DEFAULT FALSE,
     email_verify_token VARCHAR(255),
     email_verify_expires_at TIMESTAMP,
-    role ENUM('SUPER_ADMIN', 'ADMIN', 'VIEWER') DEFAULT 'ADMIN',
-    status ENUM('ACTIVE', 'SUSPENDED', 'DELETED') DEFAULT 'ACTIVE',
+    role VARCHAR(20) DEFAULT 'ADMIN',               -- Java Enum: AdminRole
+    status VARCHAR(20) DEFAULT 'ACTIVE',            -- Java Enum: AdminStatus
     last_login_at TIMESTAMP,
     login_fail_count INT DEFAULT 0,      -- 로그인 실패 횟수
     locked_until TIMESTAMP,              -- 계정 잠금 해제 시간
@@ -127,7 +127,7 @@ CREATE TABLE admin_login_history (
     login_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ip_address VARCHAR(45),              -- IPv6 지원
     user_agent VARCHAR(500),
-    login_result ENUM('SUCCESS', 'FAIL_PASSWORD', 'FAIL_OTP', 'LOCKED') NOT NULL,
+    login_result VARCHAR(20) NOT NULL,              -- Java Enum: LoginResult
 
     FOREIGN KEY (admin_id) REFERENCES admins(id),
     INDEX idx_admin (admin_id),
@@ -151,6 +151,34 @@ CREATE TABLE admin_refresh_tokens (
     INDEX idx_admin (admin_id)
 );
 ```
+
+### 5.4 Java Enum 정의
+
+```java
+// 관리자 역할
+public enum AdminRole {
+    SUPER_ADMIN,     // 최고 관리자
+    ADMIN,           // 일반 관리자
+    VIEWER           // 조회 전용
+}
+
+// 관리자 상태
+public enum AdminStatus {
+    ACTIVE,          // 활성
+    SUSPENDED,       // 정지
+    DELETED          // 탈퇴
+}
+
+// 로그인 결과
+public enum LoginResult {
+    SUCCESS,         // 성공
+    FAIL_PASSWORD,   // 비밀번호 오류
+    FAIL_OTP,        // OTP 오류
+    LOCKED           // 계정 잠금
+}
+```
+
+> **참고**: DB에는 VARCHAR로 저장되며, R2DBC Converter를 통해 Java Enum으로 자동 변환됩니다.
 
 ## 6. 관리자 인증 흐름
 

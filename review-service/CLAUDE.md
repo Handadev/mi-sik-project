@@ -82,7 +82,7 @@ CREATE TABLE reviews (
     content TEXT,
     visit_date DATE,
     like_count INT DEFAULT 0,
-    status ENUM('ACTIVE', 'HIDDEN', 'DELETED') DEFAULT 'ACTIVE',
+    status VARCHAR(20) DEFAULT 'ACTIVE',            -- Java Enum: ReviewStatus
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -128,11 +128,11 @@ CREATE TABLE review_likes (
 CREATE TABLE reports (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     reporter_id BIGINT NOT NULL,
-    target_type ENUM('REVIEW', 'USER') NOT NULL,
+    target_type VARCHAR(20) NOT NULL,               -- Java Enum: ReportTargetType
     target_id BIGINT NOT NULL,
-    reason ENUM('SPAM', 'INAPPROPRIATE', 'FALSE_INFO', 'OTHER') NOT NULL,
+    reason VARCHAR(20) NOT NULL,                    -- Java Enum: ReportReason
     description TEXT,
-    status ENUM('PENDING', 'RESOLVED', 'DISMISSED') DEFAULT 'PENDING',
+    status VARCHAR(20) DEFAULT 'PENDING',           -- Java Enum: ReportStatus
     admin_note TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     resolved_at TIMESTAMP,
@@ -142,6 +142,40 @@ CREATE TABLE reports (
     INDEX idx_target (target_type, target_id)
 );
 ```
+
+### 5.5 Java Enum 정의
+
+```java
+// 리뷰 상태
+public enum ReviewStatus {
+    ACTIVE,          // 공개
+    HIDDEN,          // 숨김 (관리자 처리)
+    DELETED          // 삭제
+}
+
+// 신고 대상 타입
+public enum ReportTargetType {
+    REVIEW,          // 리뷰 신고
+    USER             // 사용자 신고
+}
+
+// 신고 사유
+public enum ReportReason {
+    SPAM,            // 스팸/광고
+    INAPPROPRIATE,   // 부적절한 내용
+    FALSE_INFO,      // 허위 정보
+    OTHER            // 기타
+}
+
+// 신고 처리 상태
+public enum ReportStatus {
+    PENDING,         // 대기 중
+    RESOLVED,        // 처리 완료
+    DISMISSED        // 기각
+}
+```
+
+> **참고**: DB에는 VARCHAR로 저장되며, R2DBC Converter를 통해 Java Enum으로 자동 변환됩니다.
 
 ## 6. 평점 집계 로직
 

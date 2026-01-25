@@ -70,16 +70,20 @@ user-service/
 
 ### 4.2 사용자 API
 
-| Method | Endpoint                                  | 설명      |
-|--------|-------------------------------------------|---------|
-| GET    | /api/v1/users/me                          | 내 정보 조회 |
-| PUT    | /api/v1/users/me                          | 내 정보 수정 |
-| DELETE | /api/v1/users/me                          | 회원 탈퇴   |
-| GET    | /api/v1/users/{userId}                    | 사용자 조회  |
-| GET    | /api/v1/users/me/favorites                | 즐겨찾기 목록 |
-| POST   | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 추가 |
-| DELETE | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 삭제 |
-| GET    | /api/v1/users/me/reviews                  | 내 리뷰 목록 |
+| Method | Endpoint                                  | 설명                     |
+|--------|-------------------------------------------|------------------------|
+| GET    | /api/v1/users/me                          | 내 정보 조회                |
+| PUT    | /api/v1/users/me                          | 내 정보 수정                |
+| DELETE | /api/v1/users/me                          | 회원 탈퇴                  |
+| GET    | /api/v1/users/{userId}                    | 사용자 조회                 |
+| POST   | /api/v1/users/me/oauth/google             | 기존 회원 Google 계정 연동 ⚠️ |
+| DELETE | /api/v1/users/me/oauth/google             | Google 계정 연동 해제 ⚠️    |
+| GET    | /api/v1/users/me/favorites                | 즐겨찾기 목록                |
+| POST   | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 추가                |
+| DELETE | /api/v1/users/me/favorites/{restaurantId} | 즐겨찾기 삭제                |
+| GET    | /api/v1/users/me/reviews                  | 내 리뷰 목록                |
+
+> ⚠️ **프로덕션 환경 의존**: Google OAuth 프로덕션 승인 후 활성화
 
 ## 5. 데이터베이스 스키마 (MariaDB)
 
@@ -92,9 +96,9 @@ CREATE TABLE users (
     password VARCHAR(255),
     nickname VARCHAR(50) NOT NULL,
     profile_image_url VARCHAR(500),
-    provider ENUM('LOCAL', 'GOOGLE') DEFAULT 'LOCAL',
+    provider VARCHAR(20) DEFAULT 'LOCAL',           -- Java Enum: AuthProvider
     provider_id VARCHAR(255),
-    status ENUM('ACTIVE', 'SUSPENDED', 'DELETED') DEFAULT 'ACTIVE',
+    status VARCHAR(20) DEFAULT 'ACTIVE',            -- Java Enum: UserStatus
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -102,6 +106,26 @@ CREATE TABLE users (
     INDEX idx_provider (provider, provider_id)
 );
 ```
+
+### 5.4 Java Enum 정의
+
+```java
+// 인증 제공자
+public enum AuthProvider {
+    LOCAL,           // 이메일 가입
+    GOOGLE,          // Google OAuth 전용
+    LOCAL_GOOGLE     // 이메일 가입 후 Google 연동
+}
+
+// 사용자 상태
+public enum UserStatus {
+    ACTIVE,          // 활성
+    SUSPENDED,       // 정지
+    DELETED          // 탈퇴
+}
+```
+
+> **참고**: DB에는 VARCHAR로 저장되며, R2DBC Converter를 통해 Java Enum으로 자동 변환됩니다.
 
 ### 5.2 refresh_tokens 테이블
 
@@ -209,6 +233,37 @@ service UserService {
 2. **R2DBC 사용**: JPA가 아닌 R2DBC 레포지토리 사용
 3. **비밀번호 정책**: 최소 8자, 영문/숫자/특수문자 조합 권장
 4. **민감정보 로깅**: 비밀번호, 토큰 로깅 금지
+
+## 10.1 프로덕션 환경 의존 기능
+
+### Google 계정 연동 (기존 회원용)
+
+| 항목     | 내용                                              |
+|--------|--------------------------------------------------|
+| 활성화 조건 | Google OAuth 프로덕션 환경 승인 완료 후                    |
+| 대상     | 이메일(LOCAL)로 가입한 기존 회원                          |
+| 목적     | 기존 회원이 Google 계정을 연동하여 소셜 로그인 사용 가능           |
+
+**구현 요구사항:**
+1. **계정 연동 API** (`POST /api/v1/users/me/oauth/google`)
+   - 로그인된 사용자가 Google OAuth 인증 후 계정 연동
+   - 이미 다른 계정에 연동된 Google 계정이면 409 Conflict
+   - 성공 시 `users.provider`를 `GOOGLE`으로 업데이트, `provider_id` 저장
+
+2. **연동 해제 API** (`DELETE /api/v1/users/me/oauth/google`)
+   - 비밀번호가 설정되어 있는 경우에만 해제 가능 (로그인 수단 보장)
+   - 해제 시 `provider`를 `LOCAL`로 복원, `provider_id` null 처리
+
+3. **데이터 모델 변경**
+   - `users.provider`: `ENUM('LOCAL', 'GOOGLE', 'LOCAL_GOOGLE')` 확장 고려
+   - `LOCAL_GOOGLE`: 이메일 가입 후 Google 연동한 계정 (두 방식 모두 로그인 가능)
+
+4. **로그인 동작**
+   - 연동된 계정은 이메일/비밀번호 또는 Google OAuth 모두 로그인 가능
+   - Google 전용 계정(비밀번호 없음)은 Google OAuth로만 로그인
+
+> ⚠️ **개발 환경에서는 Google OAuth Test 모드로 개발/테스트 가능**
+> 프로덕션 배포 전 Google Cloud Console에서 OAuth 동의 화면 승인 필요
 
 ## 11. 환경 변수
 
