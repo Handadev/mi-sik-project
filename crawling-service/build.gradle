@@ -4,7 +4,7 @@ plugins {
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
-group = 'org'
+group = 'org.mesik'
 version = '0.0.1-SNAPSHOT'
 description = 'crawling-service'
 
@@ -19,8 +19,40 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter'
+    // Spring Web MVC (동기식)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // MongoDB (동기)
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+
+    // Redis (Geospatial)
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+    // Spring Batch (스케줄링)
+    implementation 'org.springframework.boot:spring-boot-starter-batch'
+
+    // Playwright (크롤링)
+    implementation 'com.microsoft.playwright:playwright:1.49.0'
+
+    // H3 Uber (지리공간 인덱싱)
+    implementation 'com.uber:h3:4.1.1'
+
+    // 문자열 유사도
+    implementation 'info.debatty:java-string-similarity:2.0.0'
+
+    // Validation
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // Actuator
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // Lombok
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.batch:spring-batch-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

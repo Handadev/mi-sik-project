@@ -1,0 +1,35 @@
+server:
+  port: ${RESTAURANT_SERVICE_PORT:8082}
+
+spring:
+  application:
+    name: restaurant-service
+
+  data:
+    mongodb:
+      uri: mongodb://${MONGODB_USERNAME:handa}:${MONGODB_PASSWORD:handaDev!1}@${MONGODB_HOST:localhost}:${MONGODB_PORT:27017}/${MONGODB_DATABASE:matzip}?authSource=admin
+      auto-index-creation: true
+
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
+
+grpc:
+  server:
+    port: ${RESTAURANT_GRPC_PORT:9092}
+
+logging:
+  level:
+    root: INFO
+    org.mesik: DEBUG
+    org.springframework.data.mongodb: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

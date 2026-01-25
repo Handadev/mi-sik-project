@@ -1,0 +1,40 @@
+server:
+  port: ${CRAWLING_SERVICE_PORT:8086}
+
+spring:
+  application:
+    name: crawling-service
+
+  data:
+    mongodb:
+      uri: mongodb://${MONGODB_USERNAME:handa}:${MONGODB_PASSWORD:handaDev!1}@${MONGODB_HOST:localhost}:${MONGODB_PORT:27017}/${MONGODB_DATABASE:matzip}?authSource=admin
+      auto-index-creation: true
+
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
+
+crawling:
+  schedule:
+    blue-ribbon: "0 0 2 * * *"   # 매일 02:00
+    sik-sin: "0 0 3 * * *"      # 매일 03:00
+    michelin: "0 0 4 * * *"     # 매일 04:00
+  retry:
+    max-attempts: 3
+    delay-ms: 1000
+
+logging:
+  level:
+    root: INFO
+    org.mesik: DEBUG
+    org.springframework.data.mongodb: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

@@ -1,0 +1,40 @@
+server:
+  port: ${REVIEW_SERVICE_PORT:8083}
+
+spring:
+  application:
+    name: review-service
+
+  r2dbc:
+    url: r2dbc:mariadb://${MARIADB_HOST:localhost}:${MARIADB_PORT:3306}/matzip_review
+    username: ${MARIADB_USERNAME:root}
+    password: ${MARIADB_PASSWORD:handaDev!1}
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
+
+grpc:
+  server:
+    port: ${REVIEW_GRPC_PORT:9093}
+
+logging:
+  level:
+    root: INFO
+    org.mesik: DEBUG
+    io.r2dbc: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

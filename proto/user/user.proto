@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package user;
+
+import "common/pagination.proto";
+
+option java_package = "org.mesik.user.grpc";
+option java_outer_classname = "UserProto";
+option java_multiple_files = true;
+
+// 사용자 서비스
+service UserService {
+  // 단일 사용자 조회
+  rpc GetUserById(UserIdRequest) returns (UserResponse);
+
+  // 복수 사용자 조회
+  rpc GetUsersByIds(UserIdsRequest) returns (UsersResponse);
+
+  // 사용자 유효성 검증
+  rpc ValidateUser(ValidateUserRequest) returns (ValidateUserResponse);
+
+  // 사용자 존재 여부 확인
+  rpc ExistsUser(UserIdRequest) returns (ExistsUserResponse);
+}
+
+// 사용자 ID 요청
+message UserIdRequest {
+  int64 user_id = 1;
+}
+
+// 복수 사용자 ID 요청
+message UserIdsRequest {
+  repeated int64 user_ids = 1;
+}
+
+// 사용자 유효성 검증 요청
+message ValidateUserRequest {
+  int64 user_id = 1;
+}
+
+// 사용자 응답
+message UserResponse {
+  int64 id = 1;
+  string email = 2;
+  string nickname = 3;
+  string profile_image_url = 4;
+  string provider = 5;
+  string status = 6;
+  common.Timestamp created_at = 7;
+}
+
+// 복수 사용자 응답
+message UsersResponse {
+  repeated UserResponse users = 1;
+}
+
+// 사용자 유효성 검증 응답
+message ValidateUserResponse {
+  bool valid = 1;
+  string status = 2;
+}
+
+// 사용자 존재 여부 응답
+message ExistsUserResponse {
+  bool exists = 1;
+}

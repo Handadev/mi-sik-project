@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package common;
+
+option java_package = "org.mesik.common.grpc";
+option java_outer_classname = "PaginationProto";
+option java_multiple_files = true;
+
+// 페이지 요청
+message PageRequest {
+  int32 page = 1;           // 페이지 번호 (0부터 시작)
+  int32 size = 2;           // 페이지 크기
+  string sort_by = 3;       // 정렬 기준 필드
+  bool ascending = 4;       // 오름차순 여부
+}
+
+// 페이지 응답 메타데이터
+message PageInfo {
+  int32 page = 1;           // 현재 페이지
+  int32 size = 2;           // 페이지 크기
+  int64 total_elements = 3; // 전체 요소 수
+  int32 total_pages = 4;    // 전체 페이지 수
+  bool has_next = 5;        // 다음 페이지 존재 여부
+  bool has_previous = 6;    // 이전 페이지 존재 여부
+}
+
+// 타임스탬프
+message Timestamp {
+  int64 seconds = 1;
+  int32 nanos = 2;
+}
+
+// 공통 응답 상태
+message Status {
+  int32 code = 1;           // 상태 코드
+  string message = 2;       // 상태 메시지
+}

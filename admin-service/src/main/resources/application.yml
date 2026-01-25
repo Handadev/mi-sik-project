@@ -1,0 +1,47 @@
+server:
+  port: ${ADMIN_SERVICE_PORT:8084}
+
+spring:
+  application:
+    name: admin-service
+
+  r2dbc:
+    url: r2dbc:mariadb://${MARIADB_HOST:localhost}:${MARIADB_PORT:3306}/matzip_admin
+    username: ${MARIADB_USERNAME:root}
+    password: ${MARIADB_PASSWORD:handaDev!1}
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
+
+jwt:
+  private-key: ${JWT_PRIVATE_KEY:}
+  public-key: ${JWT_PUBLIC_KEY:}
+  access-token-expiry: ${JWT_ACCESS_TOKEN_EXPIRY:15m}
+  refresh-token-expiry: ${JWT_REFRESH_TOKEN_EXPIRY:7d}
+
+otp:
+  issuer: MatzipAdmin
+  time-step: 30
+  code-digits: 6
+
+logging:
+  level:
+    root: INFO
+    org.mesik: DEBUG
+    io.r2dbc: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

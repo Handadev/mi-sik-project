@@ -1,0 +1,44 @@
+server:
+  port: ${ADMIN_STATS_SERVICE_PORT:8085}
+
+spring:
+  application:
+    name: admin-statistics-agent-service
+
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
+
+grpc:
+  client:
+    user-service:
+      address: static://${USER_SERVICE_HOST:localhost}:${USER_GRPC_PORT:9091}
+      negotiation-type: plaintext
+    restaurant-service:
+      address: static://${RESTAURANT_SERVICE_HOST:localhost}:${RESTAURANT_GRPC_PORT:9092}
+      negotiation-type: plaintext
+    review-service:
+      address: static://${REVIEW_SERVICE_HOST:localhost}:${REVIEW_GRPC_PORT:9093}
+      negotiation-type: plaintext
+
+statistics:
+  cache:
+    ttl: 5m
+  ai:
+    enabled: ${AI_STATS_ENABLED:false}
+
+logging:
+  level:
+    root: INFO
+    org.mesik: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

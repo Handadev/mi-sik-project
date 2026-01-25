@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package statistics;
+
+import "common/pagination.proto";
+
+option java_package = "org.mesik.statistics.grpc";
+option java_outer_classname = "StatisticsProto";
+option java_multiple_files = true;
+
+// 통계 서비스 (admin-statistics-agent-service에서 다른 서비스들을 호출하여 집계)
+// 이 서비스는 gRPC 서버가 아닌, 클라이언트로서 다른 서비스들을 호출함
+
+// 대시보드 통계 요청/응답 (REST API용 DTO 참고용)
+message DashboardStatsRequest {
+  string period = 1;  // TODAY, WEEK, MONTH
+}
+
+message DashboardStatsResponse {
+  int64 total_users = 1;
+  int64 new_users = 2;
+  int64 total_restaurants = 3;
+  int64 total_reviews = 4;
+  int64 new_reviews = 5;
+  double average_rating = 6;
+  repeated PopularRestaurant popular_restaurants = 7;
+  repeated ProvinceStats province_stats = 8;
+}
+
+message PopularRestaurant {
+  string restaurant_id = 1;
+  string name = 2;
+  int64 view_count = 3;
+  int64 review_count = 4;
+  double average_rating = 5;
+}
+
+message ProvinceStats {
+  string province = 1;
+  int64 restaurant_count = 2;
+  int64 review_count = 3;
+}
+
+// AI 통계 분석 요청
+message AiStatsRequest {
+  string query = 1;           // 자연어 질의
+  string context = 2;         // 추가 컨텍스트
+}
+
+// AI 통계 분석 응답
+message AiStatsResponse {
+  string analysis = 1;        // AI 분석 결과
+  repeated DataPoint data_points = 2;
+  string visualization_type = 3;  // BAR, LINE, PIE
+}
+
+message DataPoint {
+  string label = 1;
+  double value = 2;
+  map<string, string> metadata = 3;
+}

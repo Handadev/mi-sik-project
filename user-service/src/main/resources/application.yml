@@ -1,0 +1,52 @@
+server:
+  port: ${USER_SERVICE_PORT:8081}
+
+spring:
+  application:
+    name: user-service
+
+  r2dbc:
+    url: r2dbc:mariadb://${MARIADB_HOST:localhost}:${MARIADB_PORT:3306}/matzip_user
+    username: ${MARIADB_USERNAME:root}
+    password: ${MARIADB_PASSWORD:handaDev!1}
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
+
+grpc:
+  server:
+    port: ${USER_GRPC_PORT:9091}
+
+jwt:
+  private-key: ${JWT_PRIVATE_KEY:}
+  public-key: ${JWT_PUBLIC_KEY:}
+  access-token-expiry: ${JWT_ACCESS_TOKEN_EXPIRY:15m}
+  refresh-token-expiry: ${JWT_REFRESH_TOKEN_EXPIRY:7d}
+
+oauth2:
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:3000/api/auth/callback/google}
+
+logging:
+  level:
+    root: INFO
+    org.mesik: DEBUG
+    io.r2dbc: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
