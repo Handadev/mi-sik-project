@@ -4,46 +4,72 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 개요
 
-claude-mat-zip은 마이크로서비스 아키텍처 기반의 맛집 추천/리뷰 서비스입니다.
+**claude-mat-zip**은 마이크로서비스 아키텍처 기반의 맛집 추천/리뷰 서비스입니다.
 
-## 프로젝트 문서
+| 항목 | 내용 |
+|------|------|
+| **서비스 유형** | 위치 기반 맛집 검색 + 리뷰 플랫폼 |
+| **아키텍처** | 마이크로서비스 (7개 서비스) |
+| **프론트엔드** | Next.js 16+, TypeScript, Tailwind CSS |
+| **백엔드** | Spring Boot 4.0.2, WebFlux, gRPC |
+| **데이터베이스** | MariaDB, MongoDB, Valkey |
+| **인증** | JWT (Access/Refresh Token), Google OAuth, OTP (관리자) |
 
-프로젝트 상세 설계(PRD)는 `docs/prd/` 디렉토리를 참조하세요.
+## 서비스 구성
 
-- **목차**: `docs/PRD.md`
-- **기술 스택**: `docs/prd/02-tech-stack.md`
-- **시스템 아키텍처**: `docs/prd/03-architecture.md`
-- **데이터 모델**: `docs/prd/04-data-model.md`
-- **API 설계**: `docs/prd/05-api.md`
-- **보안 요구사항**: `docs/prd/08-requirements.md`
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  front-service (사용자)  │  admin-front-service (관리자)        │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                      gateway-service                             │
+│            JWT 인증 · 라우팅 · Rate Limiting                      │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+        ┌─────────────────────┼─────────────────────┐
+        ▼                     ▼                     ▼
+┌──────────────┐  ┌────────────────┐  ┌──────────────┐
+│ user-service │  │restaurant-svc  │  │review-service│
+└──────────────┘  └────────────────┘  └──────────────┘
+        │                     │                     │
+        ▼                     ▼                     ▼
+┌──────────────┐  ┌────────────────┐  ┌──────────────┐
+│admin-service │  │admin-stats-agt │  │crawler-svc   │
+└──────────────┘  └────────────────┘  └──────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│         MariaDB  │  MongoDB  │  Valkey (Redis)                  │
+└─────────────────────────────────────────────────────────────────┘
+```
 
-> PRD 문서 수정 시 반드시 `docs/prd/11-changelog.md` 변경이력을 업데이트하세요.
+> **상세 설계는 `docs/prd/` 디렉토리를 참조하세요.**
+
+---
+
+## 프로젝트 문서 (중요)
+
+프로젝트의 모든 상세 설계는 **`docs/prd/`** 에 있습니다.
+
+| 문서 | 경로 | 내용 |
+|------|------|------|
+| **목차** | `docs/PRD.md` | 전체 문서 목차 |
+| 기술 스택 | `docs/prd/02-tech-stack.md` | 프론트엔드, 백엔드, DB, 인프라 |
+| 아키텍처 | `docs/prd/03-architecture.md` | 서비스 구조, gRPC, 크롤링 파이프라인 |
+| 데이터 모델 | `docs/prd/04-data-model.md` | MariaDB, MongoDB, Valkey 스키마 |
+| API 설계 | `docs/prd/05-api.md` | REST API 엔드포인트 |
+| 프론트엔드 | `docs/prd/06-frontend.md` | 페이지 구조, 컴포넌트, 성능 최적화 |
+| 개발 단계 | `docs/prd/07-phases.md` | Phase 1~8 개발 일정 |
+| **보안** | `docs/prd/08-requirements.md` | JWT 정책, 프론트/백엔드 보안, 비활성 타임아웃 |
+
+> **⚠️ 코드 작성 전 반드시 해당 문서를 확인하세요.**
+>
+> PRD 문서 수정 시 `docs/prd/11-changelog.md` 변경이력을 업데이트하세요.
 > 상세 규칙: `docs/prd/CLAUDE.md` 참조
 
-## 아키텍처
-
-### 서비스 구조
-
-| 서비스 | 역할 | 기술 스택 |
-|--------|------|-----------|
-| `gateway-service` | API 게이트웨이, 요청 라우팅 | WebFlux |
-| `user-service` | 사용자 인증/관리 | WebFlux |
-| `restaurant-service` | 레스토랑 정보 관리 | WebFlux |
-| `review-service` | 리뷰 CRUD | WebFlux |
-| `admin-service` | 관리자 기능 | WebFlux |
-| `admin-statistics-agent-service` | AI 기반 통계 분석 | WebFlux |
-| `crawler-service` | 크롤링 + 데이터 처리/병합 | MVC |
-
-### 크롤링 파이프라인
-
-```
-[crawler-service]
-    ├─ Playwright 크롤링 → MongoDB temp 컬렉션
-    ├─ 데이터 변환 (CP별 Converter)
-    ├─ 중복 감지 (Redis Geo + JaroWinkler + Levenshtein)
-    ├─ 데이터 병합 → restaurant 컬렉션
-    └─ Redis Geospatial 캐시 갱신
-```
+---
 
 ## Task 관리
 
@@ -64,6 +90,8 @@ claude-mat-zip은 마이크로서비스 아키텍처 기반의 맛집 추천/리
 
 상세 규칙: `.claude/skills/task-management/SKILL.md` 참조
 
+---
+
 ## 에이전트 활용
 
 ### qa-validator
@@ -77,6 +105,8 @@ claude-mat-zip은 마이크로서비스 아키텍처 기반의 맛집 추천/리
 - 공식 문서 검색 (Context7)
 - GitHub 코드 검색 (grep_app)
 - 구현 예제 및 베스트 프랙티스 조사
+
+---
 
 ## Git Commit 규칙
 
