@@ -1,0 +1,24 @@
+# 11. 변경 이력
+
+| 버전 | 날짜 | 작성자 | 변경 내용 |
+|------|------|--------|----------|
+| 1.0.0 | 2025-01-24 | Claude | 초기 문서 작성 |
+| 1.1.0 | 2025-01-24 | Claude | admin-front-service 추가, AI 자연어 통계 시스템 상세 설계 |
+| 1.1.1 | 2025-01-24 | Claude | 기술 스택 버전 확정 (Spring Boot 4.0.2, Next.js 16+, Naver Maps 단독 사용) |
+| 1.2.0 | 2025-01-24 | Claude | 서비스 간 통신 gRPC로 변경, Proto 파일 구조 및 예시 추가 |
+| 1.2.1 | 2025-01-24 | Claude | 소셜 로그인 Google 단독 사용으로 변경 |
+| 1.2.2 | 2025-01-24 | Claude | 프론트엔드 UI 라이브러리 shadcn/ui 추가 |
+| 1.2.3 | 2025-01-24 | Claude | crawler-service Playwright 적용 |
+| 1.3.0 | 2025-01-24 | Claude | 크롤링 데이터 중복 감지 및 병합 파이프라인 설계 추가 |
+| 1.3.1 | 2025-01-24 | Claude | 크롤링 대상 플랫폼 확정 (미슐랭, 블루리본, 식신) |
+| 1.4.0 | 2025-01-25 | Claude | 백엔드 WebFlux 기반 Reactive 스택으로 전환 (crawler-service 제외) |
+| 1.5.0 | 2025-01-25 | Claude | matZipCollector 구현 반영: 중복감지 알고리즘 변경 (Redis Geo + JaroWinkler + Levenshtein), MongoDB 스키마 업데이트 |
+| 1.5.1 | 2025-01-25 | Claude | crawler-service로 통합 (크롤링 + 데이터 처리), Spring MVC 단일 서비스로 변경 |
+| 1.5.2 | 2025-01-25 | Claude | 주소 정규화 로직 추가 (도로명+건물번호 추출), 주소 유사도 임계값 0.95→0.90 변경 |
+| 1.6.0 | 2025-01-25 | Claude | 관리자 인증 방식 변경: 소셜 로그인 → 이메일 가입 + Google OTP 2차 인증, admins/admin_login_history 테이블 추가 |
+| 1.7.0 | 2025-01-25 | Claude | 프론트엔드 성능 최적화 가이드라인 추가 (Vercel React Best Practices 기반): Bundle Size 최적화, Suspense Boundaries, 병렬 데이터 Fetching, Server Actions 인증, React.cache(), Re-render 최적화 |
+| 1.8.0 | 2025-01-25 | Claude | 웹 인터페이스 UX 가이드라인 추가 (Web Interface Guidelines 기반): 접근성(aria-label, 시맨틱 HTML), 포커스 상태, 애니메이션(prefers-reduced-motion), 이미지 크기 명시, 리스트 가상화(@tanstack/react-virtual), URL 상태 반영, 국제화(Intl API) |
+| 1.9.0 | 2025-01-25 | Claude | PRD 문서 분리 (섹션별 개별 파일로 분리) |
+| 1.10.0 | 2025-01-25 | Claude | 08-requirements.md 보안 섹션 대폭 강화: JWT Access/Refresh Token 정책 상세화 (만료시간, 저장위치, 갱신흐름, 무효화정책), 백엔드 보안 (SQL/NoSQL Injection, Rate Limiting, CORS, Bean Validation), 프론트엔드 보안 (XSS/CSRF 방지, CSP, next-auth 설정), 관리자 추가 보안, 데이터 보안 추가 |
+| 1.10.1 | 2025-01-25 | Claude | docs/prd/CLAUDE.md 추가: PRD 문서 관리 규칙 및 변경이력 업데이트 가이드라인 명시. 루트 CLAUDE.md에 docs/prd 참조 추가 |
+| 1.10.2 | 2025-01-25 | Claude | 08-requirements.md 관리자 보안: "세션 타임아웃" → "비활성 타임아웃(JWT 기반)"으로 용어 수정. 관리자도 JWT 정책 사용하며 30분 비활성 시 Refresh Token 갱신 거부 방식으로 자동 로그아웃 구현 상세 추가 |
