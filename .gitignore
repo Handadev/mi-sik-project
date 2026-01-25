@@ -1,0 +1,232 @@
+# ================================
+# Claude Mat-Zip .gitignore
+# ================================
+
+# ================================
+# OS
+# ================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# ================================
+# IDE / Editor
+# ================================
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.idea_modules/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Eclipse
+.project
+.classpath
+.settings/
+bin/
+
+# NetBeans
+nbproject/
+build/
+nbbuild/
+dist/
+nbdist/
+
+# ================================
+# Java / Spring Boot
+# ================================
+# Compiled class files
+*.class
+
+# Build output
+target/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Gradle
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+.gradletasknamecache
+
+# Maven
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# Package files
+*.jar
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+*.rar
+
+# Log files
+*.log
+logs/
+
+# Spring Boot
+spring-shell.log
+
+# ================================
+# Node.js / Next.js / TypeScript
+# ================================
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+.next/
+out/
+dist/
+build/
+
+# Next.js cache
+.cache/
+
+# Turbopack
+.turbo/
+
+# Vercel
+.vercel/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# ESLint / Prettier
+.eslintcache
+.prettiercache
+
+# Testing
+coverage/
+.nyc_output/
+
+# Storybook
+storybook-static/
+
+# ================================
+# Environment Variables
+# ================================
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+.env.production
+.env.production.local
+*.env
+
+# ================================
+# Docker
+# ================================
+# Docker Compose override
+docker-compose.override.yml
+docker-compose.local.yml
+
+# Docker volumes (로컬 개발용)
+.docker-data/
+docker-data/
+
+# ================================
+# Kubernetes
+# ================================
+# Helm
+*.tgz
+charts/*/charts/
+
+# Secrets (절대 커밋 금지)
+*-secret.yaml
+*-secrets.yaml
+secrets/
+
+# ================================
+# Database
+# ================================
+# SQLite
+*.sqlite
+*.sqlite3
+*.db
+
+# Dump files
+*.sql
+!**/migrations/*.sql
+!**/schema/*.sql
+
+# ================================
+# gRPC / Protocol Buffers
+# ================================
+# Generated code
+**/generated/
+**/src/main/java/**/grpc/
+**/src/generated/
+
+# ================================
+# Playwright (Crawler)
+# ================================
+playwright-report/
+playwright/.cache/
+test-results/
+
+# ================================
+# Monitoring
+# ================================
+# Prometheus
+prometheus-data/
+
+# Grafana
+grafana-data/
+
+# ================================
+# Claude Code
+# ================================
+.claude/settings.local.json
+
+# ================================
+# Misc
+# ================================
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Credentials / Keys (절대 커밋 금지)
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+credentials.json
+service-account.json
+
+# Test output
+test-output/
+surefire-reports/
+
+# Heap dumps
+*.hprof
+
+# JRebel
+rebel.xml
