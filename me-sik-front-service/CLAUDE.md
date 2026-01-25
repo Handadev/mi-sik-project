@@ -328,7 +328,76 @@ const ContentSecurityPolicy = `
 | `GOOGLE_CLIENT_ID` | Google OAuth 클라이언트 ID |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth 시크릿 |
 
-## 13. 참조 문서
+## 13. Skills 및 MCP 활용 (필수)
+
+프론트엔드 개발 시 다음 도구들을 **적극적으로 활용**하세요.
+
+### 13.1 vercel-react-best-practices Skill
+
+React/Next.js 코드 작성, 리뷰, 리팩토링 시 반드시 활용합니다.
+
+**적용 시점:**
+- React 컴포넌트 작성/수정
+- Next.js 페이지 및 라우팅 구현
+- 데이터 페칭 로직 구현
+- 번들 최적화 및 성능 개선
+
+**사용 방법:**
+```
+/vercel-react-best-practices
+```
+
+**주요 가이드라인:**
+- `.claude/skills/vercel-react-best-practices/rules/` 디렉토리 참조
+- Server Components vs Client Components 선택 기준
+- React.cache(), Suspense, Dynamic Imports 활용
+
+### 13.2 web-design-guidelines Skill
+
+UI 코드가 웹 인터페이스 가이드라인을 준수하는지 검토합니다.
+
+**적용 시점:**
+- UI 컴포넌트 구현 완료 후
+- 접근성(A11y) 검토 필요 시
+- UX 패턴 검토 필요 시
+
+**사용 방법:**
+```
+/web-design-guidelines
+```
+
+**검토 항목:**
+- 접근성 (aria-label, 키보드 내비게이션, 포커스 관리)
+- 반응형 디자인
+- 시맨틱 HTML
+- 사용자 경험 패턴
+
+### 13.3 Stitch MCP (UI 디자인 생성)
+
+새로운 페이지나 컴포넌트 디자인이 필요할 때 AI 기반 UI 생성 도구를 활용합니다.
+
+**적용 시점:**
+- 새 페이지 디자인 시작
+- UI 프로토타입 필요
+- 디자인 아이디어 탐색
+
+**주요 도구:**
+| 도구 | 설명 |
+|------|------|
+| `mcp__stitch__create_project` | 새 UI 프로젝트 생성 |
+| `mcp__stitch__list_projects` | 프로젝트 목록 조회 |
+| `mcp__stitch__generate_screen_from_text` | 텍스트 프롬프트로 디자인 생성 |
+
+**예시 프롬프트:**
+```
+"맛집 상세 페이지 - 이미지 슬라이더, 기본 정보, 메뉴 목록, 리뷰 섹션 포함. 모바일 퍼스트 디자인"
+```
+
+> **⚠️ 토큰 만료 시:** `./scripts/refresh-stitch-token.sh` 실행 후 Claude Code 재시작
+
+---
+
+## 14. 참조 문서
 
 | 문서 | 경로 |
 |------|------|
