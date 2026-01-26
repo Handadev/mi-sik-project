@@ -77,6 +77,61 @@ services:
       retries: 5
       start_period: 10s
 
+  # ============================================
+  # Application Services
+  # ============================================
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: matzip-user-service
+    restart: unless-stopped
+    environment:
+      # Server
+      USER_SERVICE_PORT: 8081
+      USER_GRPC_PORT: 9091
+      # Database
+      MARIADB_HOST: mariadb
+      MARIADB_PORT: 3306
+      MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
+      MARIADB_PASSWORD: ${MARIADB_ROOT_PASSWORD:-matzip123}
+      # Valkey (Redis)
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      # JWT
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      JWT_ACCESS_TOKEN_EXPIRY: ${JWT_ACCESS_TOKEN_EXPIRY:-15m}
+      JWT_REFRESH_TOKEN_EXPIRY: ${JWT_REFRESH_TOKEN_EXPIRY:-7d}
+      # OAuth (Optional)
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/api/auth/callback/google}
+      # JVM
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -XX:InitialRAMPercentage=50.0
+      TZ: Asia/Seoul
+    ports:
+      - "${USER_SERVICE_HTTP_PORT:-8081}:8081"
+      - "${USER_SERVICE_GRPC_PORT:-9091}:9091"
+    networks:
+      - matzip-network
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
 # ============================================
 # Networks
 # ============================================
