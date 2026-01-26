@@ -74,7 +74,7 @@ export const authConfig: NextAuthConfig = {
 
       // 토큰 갱신이 필요한지 확인
       if (shouldRefreshToken(token)) {
-        return await refreshAccessToken(token)
+        return refreshAccessToken(token)
       }
 
       return token
