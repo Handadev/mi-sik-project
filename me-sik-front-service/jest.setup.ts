@@ -1,5 +1,16 @@
 import '@testing-library/jest-dom'
 
+// Mock next-auth/react
+jest.mock('next-auth/react', () => ({
+  getSession: jest.fn(),
+  signIn: jest.fn(),
+  signOut: jest.fn(),
+  useSession: jest.fn(() => ({
+    data: null,
+    status: 'unauthenticated',
+  })),
+}))
+
 // Mock next/navigation
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
