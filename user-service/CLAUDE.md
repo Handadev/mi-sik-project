@@ -25,34 +25,69 @@
 
 ```
 user-service/
-├── src/main/java/com/matzip/user/
-│   ├── UserApplication.java
-│   ├── controller/
-│   │   ├── AuthController.java         # 인증 API
-│   │   └── UserController.java         # 사용자 API
-│   ├── service/
-│   │   ├── AuthService.java            # 인증 로직
-│   │   ├── UserService.java            # 사용자 관리
-│   │   ├── JwtService.java             # JWT 생성/검증
-│   │   └── OAuthService.java           # Google OAuth
-│   ├── repository/
-│   │   ├── UserRepository.java
-│   │   ├── RefreshTokenRepository.java
-│   │   └── FavoriteRepository.java
-│   ├── domain/
-│   │   ├── User.java
-│   │   ├── RefreshToken.java
-│   │   └── Favorite.java
-│   ├── dto/
-│   │   ├── request/
-│   │   └── response/
-│   ├── grpc/
-│   │   └── UserGrpcService.java        # gRPC 서버
-│   └── config/
-│       └── SecurityConfig.java
+├── src/main/java/org/mesik/
+│   ├── UserServiceApplication.java
+│   └── user/
+│       ├── controller/
+│       │   ├── AuthController.java           # 인증 API
+│       │   └── UserController.java           # 사용자 API
+│       ├── service/
+│       │   ├── AuthService.java              # 인증 로직
+│       │   ├── UserService.java              # 사용자 관리
+│       │   ├── JwtService.java               # JWT 생성/검증
+│       │   ├── OAuthService.java             # Google OAuth
+│       │   └── RefreshTokenService.java      # Refresh Token 관리
+│       ├── repository/
+│       │   ├── UserRepository.java
+│       │   └── RefreshTokenRepository.java
+│       ├── domain/
+│       │   ├── entity/
+│       │   │   ├── User.java
+│       │   │   └── RefreshToken.java
+│       │   └── enums/
+│       │       ├── AuthProvider.java
+│       │       └── UserStatus.java
+│       ├── dto/
+│       │   ├── request/
+│       │   │   ├── SignupRequest.java
+│       │   │   ├── LoginRequest.java
+│       │   │   ├── UserUpdateRequest.java
+│       │   │   ├── PasswordChangeRequest.java
+│       │   │   └── DeleteAccountRequest.java
+│       │   ├── response/
+│       │   │   ├── TokenResponse.java
+│       │   │   ├── UserResponse.java
+│       │   │   ├── AuthResponse.java
+│       │   │   ├── OAuthUrlResponse.java
+│       │   │   ├── ApiResponse.java
+│       │   │   └── ApiErrorResponse.java
+│       │   └── oauth/
+│       │       ├── GoogleTokenResponse.java
+│       │       └── GoogleUserInfo.java
+│       ├── exception/
+│       │   ├── ErrorCode.java                # 에러 코드 정의
+│       │   ├── BusinessException.java        # 비즈니스 예외
+│       │   └── GlobalExceptionHandler.java   # 전역 예외 처리
+│       └── config/
+│           ├── SecurityConfig.java
+│           ├── R2dbcConfig.java
+│           ├── JwtProperties.java
+│           ├── JwtKeyConfig.java
+│           ├── OAuthProperties.java
+│           ├── WebClientConfig.java
+│           ├── AuthProviderReadConverter.java
+│           ├── AuthProviderWriteConverter.java
+│           ├── UserStatusReadConverter.java
+│           └── UserStatusWriteConverter.java
 ├── src/main/resources/
 │   └── application.yml
-└── src/test/java/
+├── src/test/java/org/mesik/user/
+│   ├── domain/entity/
+│   ├── domain/enums/
+│   ├── dto/request/
+│   └── config/
+└── src/test/resources/
+    └── schema.sql
 ```
 
 ## 4. 주요 API
@@ -233,8 +268,44 @@ service UserService {
 2. **R2DBC 사용**: JPA가 아닌 R2DBC 레포지토리 사용
 3. **비밀번호 정책**: 최소 8자, 영문/숫자/특수문자 조합 권장
 4. **민감정보 로깅**: 비밀번호, 토큰 로깅 금지
+5. **예외 처리**: ErrorCode + BusinessException 패턴 사용 (아래 참조)
 
-## 10.1 프로덕션 환경 의존 기능
+### 10.1 예외 처리 패턴
+
+`ErrorCode` enum과 `BusinessException`을 사용하여 일관된 예외 처리를 구현합니다.
+
+```java
+// 1. ErrorCode 정의 (exception/ErrorCode.java)
+public enum ErrorCode {
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다"),
+    DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다"),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다");
+
+    private final HttpStatus status;
+    private final String message;
+}
+
+// 2. BusinessException 발생 (Service 레이어)
+return userRepository.findById(userId)
+    .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.USER_NOT_FOUND)));
+
+// 3. GlobalExceptionHandler에서 자동 처리
+// → ApiErrorResponse로 변환되어 클라이언트에 반환
+```
+
+**현재 정의된 ErrorCode:**
+
+| 코드 | HTTP 상태 | 메시지 |
+|------|----------|-------|
+| `USER_NOT_FOUND` | 404 | 사용자를 찾을 수 없습니다 |
+| `DUPLICATE_EMAIL` | 409 | 이미 사용 중인 이메일입니다 |
+| `USER_NOT_ACTIVE` | 403 | 비활성화된 계정입니다 |
+| `INVALID_CREDENTIALS` | 401 | 이메일 또는 비밀번호가 올바르지 않습니다 |
+| `INVALID_TOKEN` | 401 | 유효하지 않은 토큰입니다 |
+| `TOKEN_EXPIRED` | 401 | 토큰이 만료되었습니다 |
+| `INVALID_PASSWORD` | 400 | 현재 비밀번호가 올바르지 않습니다 |
+
+### 10.2 프로덕션 환경 의존 기능
 
 ### Google 계정 연동 (기존 회원용)
 

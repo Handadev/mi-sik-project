@@ -25,13 +25,14 @@
 
 ```
 gateway-service/
-├── src/main/java/com/matzip/gateway/
-│   ├── GatewayApplication.java
+├── src/main/java/org/mesik/gateway/
+│   ├── GatewayServiceApplication.java
 │   ├── config/
-│   │   ├── RouteConfig.java           # 라우팅 설정
 │   │   ├── SecurityConfig.java        # 보안 설정
 │   │   ├── CorsConfig.java            # CORS 설정
-│   │   └── RateLimitConfig.java       # Rate Limiting 설정
+│   │   ├── JwtProperties.java         # JWT 설정 속성
+│   │   ├── JwtKeyConfig.java          # JWT 키 설정
+│   │   └── RateLimitProperties.java   # Rate Limiting 설정 속성
 │   ├── filter/
 │   │   ├── JwtAuthenticationFilter.java    # JWT 검증 필터
 │   │   ├── LoggingFilter.java              # 요청/응답 로깅
@@ -40,7 +41,12 @@ gateway-service/
 │       └── GatewayExceptionHandler.java
 ├── src/main/resources/
 │   └── application.yml
-└── src/test/java/
+└── src/test/java/org/mesik/gateway/
+    ├── filter/
+    │   ├── JwtAuthenticationFilterTest.java
+    │   └── RateLimitingFilterTest.java
+    └── integration/
+        └── GatewayIntegrationTest.java
 ```
 
 ## 4. 주요 기능
