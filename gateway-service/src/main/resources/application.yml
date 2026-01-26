@@ -86,12 +86,12 @@ cors:
   max-age: 3600
 
 rate-limit:
-  anonymous:
-    requests-per-minute: 60
-  authenticated:
-    requests-per-minute: 120
-  admin-ai:
-    requests-per-minute: 10
+  anonymous-requests-per-minute: 60
+  authenticated-requests-per-minute: 120
+  admin-ai-requests-per-minute: 10
+  reset-interval-seconds: 60
+  exclude-paths:
+    - /actuator/**
 
 security:
   public-paths:
