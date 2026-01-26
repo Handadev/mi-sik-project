@@ -1,0 +1,82 @@
+# claude-mat-zip Docker Compose - Production Override
+# 사용법: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  # ============================================
+  # Database Services - Production Settings
+  # ============================================
+
+  mariadb:
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD is required}
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  mongodb:
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:?MONGODB_PASSWORD is required}
+    command: >
+      mongod
+      --wiredTigerCacheSizeGB 1
+      --bind_ip_all
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  valkey:
+    restart: always
+    command: >
+      valkey-server
+      --requirepass ${VALKEY_PASSWORD:?VALKEY_PASSWORD is required}
+      --maxmemory ${VALKEY_MAXMEMORY:-512mb}
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+      --tcp-backlog 511
+      --tcp-keepalive 300
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+
+# ============================================
+# Production Network Settings
+# ============================================
+
+networks:
+  matzip-network:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1500
