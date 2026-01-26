@@ -26,3 +26,4 @@
 | 1.11.1 | 2025-01-25 | Claude | user-service/CLAUDE.md: 기존 회원 Google 계정 연동 기능 명시 (프로덕션 환경 OAuth 승인 후 활성화). 계정 연동/해제 API 추가, 구현 요구사항 상세화 |
 | 1.12.0 | 2025-01-25 | Claude | 전체 프로젝트 Enum 관리 방식 변경: DB ENUM 타입 → VARCHAR + Java Enum. 04-data-model.md, user-service, review-service, admin-service CLAUDE.md 스키마 수정 및 Java Enum 정의 섹션 추가. R2DBC Converter 가이드 포함 |
 | 1.13.0 | 2026-01-26 | Claude | 05-api.md 공통 응답 규격 추가 (섹션 5.0): ApiResponse, ApiErrorResponse, PageResponse(Offset 기반), CursorPageResponse(Cursor 기반) 정의. 공통 에러 코드 표, Java 구현 예시, 사용 가이드 포함 |
+| 1.14.0 | 2026-01-26 | Claude | 07-phases.md Docker Compose 통합 환경 구성 계획 추가: Phase 1.2 세분화 (1.2.1~1.2.6: docker-compose.yml, Valkey, 환경변수, 네트워크, 프로덕션 오버라이드, 사용가이드), 각 서비스 Phase에 Dockerfile Task 추가 (1.8.1, 2.1.1, 2.4.1, 3.1.1, 4.1.1, 5.1.1, 6.1.1, 6.2.1, 7.1.1), 서비스 포트 정의 테이블 및 Docker 네트워크 구성도 추가 |

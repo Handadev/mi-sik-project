@@ -6,24 +6,65 @@
 | Task | 설명 | 담당 |
 |------|------|------|
 | 1.1 | 프로젝트 구조 생성 (모노레포) | 공통 |
-| 1.2 | Docker Compose 환경 구성 | 인프라 |
+| **1.2** | **Docker Compose 환경 구성** | **인프라** |
+| 1.2.1 | docker-compose.yml 기본 구조 작성 | 인프라 |
+| 1.2.2 | Valkey 서비스 정의 | 인프라 |
+| 1.2.3 | 환경 변수 템플릿 (.env.example) | 인프라 |
+| 1.2.4 | Docker 네트워크 설정 (matzip-network) | 인프라 |
+| 1.2.5 | 프로덕션 오버라이드 (docker-compose.prod.yml) | 인프라 |
+| 1.2.6 | Docker 사용 가이드 (README.md) | 인프라 |
 | 1.3 | DB 스키마 설계 및 초기화 | 백엔드 |
 | 1.4 | Proto 파일 정의 및 공통 모듈 구성 | 백엔드 |
 | 1.5 | gRPC 서버/클라이언트 기본 설정 | 백엔드 |
 | 1.6 | me-sik-front-service Next.js 프로젝트 초기 설정 | 프론트엔드 |
 | 1.7 | admin-front-service Next.js 프로젝트 초기 설정 | 프론트엔드 |
-| 1.8 | Gateway 서비스 기본 구현 | 백엔드 |
+| **1.8** | **Gateway 서비스 기본 구현** | **백엔드** |
+| 1.8.1 | gateway-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 1.9 | CI/CD 파이프라인 구축 | 인프라 |
+
+### 서비스 포트 정의
+
+| 서비스 | HTTP 포트 | gRPC 포트 |
+|--------|-----------|-----------|
+| gateway-service | 8080 | - |
+| user-service | 8081 | 9091 |
+| restaurant-service | 8082 | 9092 |
+| review-service | 8083 | 9093 |
+| admin-service | 8084 | - |
+| admin-statistics-agent-service | 8085 | - |
+| crawling-service | 8086 | - |
+| me-sik-front-service | 3000 | - |
+| admin-front-service | 3001 | - |
+
+### Docker 네트워크 구성
+
+```
+matzip-network (bridge)
+├── valkey (Docker 내부)
+├── gateway-service
+├── user-service ─────► host.docker.internal:3306 (MariaDB)
+├── restaurant-service ─► host.docker.internal:27017 (MongoDB)
+├── review-service ────► host.docker.internal:3306 (MariaDB)
+├── admin-service ─────► host.docker.internal:3306 (MariaDB)
+├── crawling-service ──► host.docker.internal:27017 (MongoDB)
+├── admin-statistics-agent-service
+├── me-sik-front-service
+└── admin-front-service
+```
+
+> **참고**: MariaDB, MongoDB는 Docker 외부에서 별도 실행 (host.docker.internal로 접근)
 
 ## Phase 2: 사용자 인증 시스템
 **목표**: 회원가입/로그인 기능 완성
 
 | Task | 설명 | 담당 |
 |------|------|------|
-| 2.1 | user-service 구현 | 백엔드 |
+| **2.1** | **user-service 구현** | **백엔드** |
+| 2.1.1 | user-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 2.2 | JWT 인증 구현 | 백엔드 |
 | 2.3 | OAuth 소셜 로그인 (Google) | 백엔드 |
-| 2.4 | 로그인/회원가입 UI | 프론트엔드 |
+| **2.4** | **로그인/회원가입 UI** | **프론트엔드** |
+| 2.4.1 | me-sik-front-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 2.5 | 인증 상태 관리 (next-auth) | 프론트엔드 |
 | 2.6 | 프로필 관리 기능 | 풀스택 |
 
@@ -32,7 +73,8 @@
 
 | Task | 설명 | 담당 |
 |------|------|------|
-| 3.1 | restaurant-service 구현 | 백엔드 |
+| **3.1** | **restaurant-service 구현** | **백엔드** |
+| 3.1.1 | restaurant-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 3.2 | MongoDB 레스토랑 스키마 | 백엔드 |
 | 3.3 | 위치 기반 검색 API | 백엔드 |
 | 3.4 | 지도 컴포넌트 구현 | 프론트엔드 |
@@ -44,7 +86,8 @@
 
 | Task | 설명 | 담당 |
 |------|------|------|
-| 4.1 | review-service 구현 | 백엔드 |
+| **4.1** | **review-service 구현** | **백엔드** |
+| 4.1.1 | review-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 4.2 | 이미지 업로드 (S3/로컬) | 백엔드 |
 | 4.3 | 평점 집계 로직 | 백엔드 |
 | 4.4 | 리뷰 작성/목록 UI | 프론트엔드 |
@@ -56,7 +99,8 @@
 
 | Task | 설명 | 담당 |
 |------|------|------|
-| 5.1 | crawling-service 기본 구조 구현 (Spring MVC) | 백엔드 |
+| **5.1** | **crawling-service 기본 구조 구현 (Spring MVC)** | **백엔드** |
+| 5.1.1 | crawling-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 5.2 | Playwright 환경 설정 (헤드리스 브라우저) | 백엔드 |
 | 5.3 | 크롤링 대상 사이트 분석 및 셀렉터 정의 | 백엔드 |
 | 5.4 | 플랫폼별 크롤러 구현 (블루리본, 식신, 미슐랭) | 백엔드 |
@@ -77,8 +121,10 @@
 
 | Task | 설명 | 담당 |
 |------|------|------|
-| 6.1 | admin-service 기본 구조 구현 | 백엔드 |
-| 6.2 | admin-front-service 레이아웃 및 라우팅 | 프론트엔드 |
+| **6.1** | **admin-service 기본 구조 구현** | **백엔드** |
+| 6.1.1 | admin-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
+| **6.2** | **admin-front-service 레이아웃 및 라우팅** | **프론트엔드** |
+| 6.2.1 | admin-front-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 6.3 | 관리자 회원가입 (이메일 + 비밀번호) | 백엔드 |
 | 6.4 | 이메일 인증 기능 (인증 링크 발송) | 백엔드 |
 | 6.5 | OTP 등록 API (Secret 생성, QR코드 반환) | 백엔드 |
@@ -97,7 +143,8 @@
 
 | Task | 설명 | 담당 |
 |------|------|------|
-| 7.1 | admin-statistics-agent-service 기본 구조 | 백엔드 |
+| **7.1** | **admin-statistics-agent-service 기본 구조** | **백엔드** |
+| 7.1.1 | admin-statistics-agent-service Dockerfile 작성 + docker-compose 연동 | 인프라 |
 | 7.2 | Claude API 연동 (Tool Use 설정) | 백엔드 |
 | 7.3 | 통계 Tool 구현 (getRestaurantRanking 등) | 백엔드 |
 | 7.4 | 각 서비스 연동 API (gRPC) | 백엔드 |
