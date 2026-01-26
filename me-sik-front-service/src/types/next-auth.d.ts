@@ -5,6 +5,10 @@ declare module 'next-auth' {
   interface Session {
     user: {
       id: string
+      nickname?: string
+      profileImageUrl?: string
+      provider?: 'LOCAL' | 'GOOGLE'
+      createdAt?: string
       accessToken?: string
       refreshToken?: string
     } & DefaultSession['user']
@@ -12,6 +16,10 @@ declare module 'next-auth' {
   }
 
   interface User extends DefaultUser {
+    nickname?: string
+    profileImageUrl?: string
+    provider?: 'LOCAL' | 'GOOGLE'
+    createdAt?: string
     accessToken?: string
     refreshToken?: string
   }
