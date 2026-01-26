@@ -1,0 +1,113 @@
+'use client'
+
+import { useState } from 'react'
+import dynamic from 'next/dynamic'
+import Link from 'next/link'
+import { Search } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { RestaurantList } from '@/components/restaurant'
+import MapSkeleton from '@/components/map/MapSkeleton'
+import { mockRestaurants } from '@/lib/mocks/restaurant'
+
+// 지도 컴포넌트 동적 임포트 (SSR 비활성화)
+const MapContainer = dynamic(
+  () => import('@/components/map/MapContainer'),
+  { ssr: false, loading: () => <MapSkeleton /> }
+)
+
+const CATEGORIES = [
+  '전체',
+  '한식',
+  '일식',
+  '중식',
+  '양식',
+  '치킨',
+  '카페',
+  '분식',
+]
+
+export default function HomePage() {
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('전체')
+
+  // 카테고리 필터링 (Mock)
+  const filteredRestaurants = mockRestaurants.filter((restaurant) => {
+    if (selectedCategory === '전체') return true
+    return restaurant.foodTypes.some((type) =>
+      type.toLowerCase().includes(selectedCategory.toLowerCase())
+    )
+  })
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    // TODO: 실제 검색 API 연동
+    console.log('Search:', searchQuery)
+  }
+
+  return (
+    <div className="flex h-full flex-col lg:flex-row">
+      {/* 왼쪽 패널: 검색 + 목록 */}
+      <div className="flex w-full flex-col border-r lg:w-[400px] xl:w-[450px]">
+        {/* 검색바 */}
+        <div className="border-b p-4">
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="맛집 검색..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Button type="submit">검색</Button>
+          </form>
+        </div>
+
+        {/* 카테고리 필터 */}
+        <div className="flex gap-2 overflow-x-auto border-b p-4">
+          {CATEGORIES.map((category) => (
+            <Badge
+              key={category}
+              variant={selectedCategory === category ? 'default' : 'secondary'}
+              className="cursor-pointer whitespace-nowrap"
+              onClick={() => setSelectedCategory(category)}
+            >
+              {category}
+            </Badge>
+          ))}
+        </div>
+
+        {/* 레스토랑 목록 */}
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="mb-4 text-sm text-muted-foreground">
+            {filteredRestaurants.length}개의 맛집
+          </div>
+          <RestaurantList
+            restaurants={filteredRestaurants}
+            showDistance
+          />
+        </div>
+      </div>
+
+      {/* 오른쪽 패널: 지도 */}
+      <div className="hidden flex-1 lg:block">
+        <MapContainer
+          className="h-full w-full"
+          center={{ lat: 37.5665, lng: 126.978 }}
+          zoom={14}
+        />
+      </div>
+
+      {/* 모바일: 하단 지도 버튼 */}
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 lg:hidden">
+        <Button variant="default" size="lg" className="rounded-full shadow-lg">
+          지도 보기
+        </Button>
+      </div>
+    </div>
+  )
+}
