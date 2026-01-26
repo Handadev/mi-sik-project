@@ -7,46 +7,111 @@ import org.mesik.user.dto.request.SignupRequest;
 import org.mesik.user.dto.response.ApiResponse;
 import org.mesik.user.dto.response.TokenResponse;
 import org.mesik.user.service.AuthService;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+
+import java.time.Duration;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
+    private static final String REFRESH_TOKEN_COOKIE = "refreshToken";
+    private static final String COOKIE_PATH = "/api/v1/auth";
+    private static final Duration REFRESH_TOKEN_MAX_AGE = Duration.ofDays(7);
+
     private final AuthService authService;
 
     @PostMapping("/signup")
     public Mono<ResponseEntity<ApiResponse<TokenResponse>>> signup(
-            @Valid @RequestBody SignupRequest request) {
+            @Valid @RequestBody SignupRequest request,
+            ServerWebExchange exchange) {
         return authService.signup(request)
-                .map(token -> ResponseEntity
-                        .status(HttpStatus.CREATED)
-                        .body(ApiResponse.success(token)));
+                .map(authResponse -> {
+                    setRefreshTokenCookie(exchange, authResponse.refreshToken().getToken());
+                    return ResponseEntity
+                            .status(HttpStatus.CREATED)
+                            .body(ApiResponse.success(authResponse.toTokenResponse()));
+                });
     }
 
     @PostMapping("/login")
     public Mono<ResponseEntity<ApiResponse<TokenResponse>>> login(
-            @Valid @RequestBody LoginRequest request) {
+            @Valid @RequestBody LoginRequest request,
+            ServerWebExchange exchange) {
         return authService.login(request)
-                .map(token -> ResponseEntity.ok(ApiResponse.success(token)));
+                .map(authResponse -> {
+                    setRefreshTokenCookie(exchange, authResponse.refreshToken().getToken());
+                    return ResponseEntity.ok(ApiResponse.success(authResponse.toTokenResponse()));
+                });
     }
 
     @PostMapping("/logout")
-    public Mono<ResponseEntity<ApiResponse<Void>>> logout() {
-        // Task 2.2에서 구현 예정 (Refresh Token 무효화)
-        return Mono.just(ResponseEntity.ok(ApiResponse.success(null, "로그아웃 되었습니다")));
+    public Mono<ResponseEntity<ApiResponse<Void>>> logout(ServerWebExchange exchange) {
+        String refreshToken = getRefreshTokenFromCookie(exchange.getRequest());
+        clearRefreshTokenCookie(exchange);
+
+        return authService.logout(refreshToken)
+                .then(Mono.just(ResponseEntity.ok(ApiResponse.success(null, "로그아웃 되었습니다"))));
     }
 
     @PostMapping("/refresh")
-    public Mono<ResponseEntity<ApiResponse<TokenResponse>>> refresh() {
-        // Task 2.2에서 구현 예정 (Token Rotation)
-        return Mono.just(ResponseEntity.ok(ApiResponse.success(null)));
+    public Mono<ResponseEntity<ApiResponse<TokenResponse>>> refresh(ServerWebExchange exchange) {
+        String refreshToken = getRefreshTokenFromCookie(exchange.getRequest());
+
+        return authService.refreshTokens(refreshToken)
+                .map(authResponse -> {
+                    setRefreshTokenCookie(exchange, authResponse.refreshToken().getToken());
+                    return ResponseEntity.ok(ApiResponse.success(authResponse.toTokenResponse()));
+                });
+    }
+
+    /**
+     * Refresh Token Cookie 설정
+     */
+    private void setRefreshTokenCookie(ServerWebExchange exchange, String token) {
+        ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, token)
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("Strict")
+                .path(COOKIE_PATH)
+                .maxAge(REFRESH_TOKEN_MAX_AGE)
+                .build();
+
+        exchange.getResponse().addCookie(cookie);
+    }
+
+    /**
+     * Refresh Token Cookie에서 토큰 추출
+     */
+    private String getRefreshTokenFromCookie(ServerHttpRequest request) {
+        HttpCookie cookie = request.getCookies().getFirst(REFRESH_TOKEN_COOKIE);
+        return cookie != null ? cookie.getValue() : null;
+    }
+
+    /**
+     * Refresh Token Cookie 삭제
+     */
+    private void clearRefreshTokenCookie(ServerWebExchange exchange) {
+        ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, "")
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("Strict")
+                .path(COOKIE_PATH)
+                .maxAge(0)
+                .build();
+
+        exchange.getResponse().addCookie(cookie);
     }
 }

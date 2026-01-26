@@ -16,7 +16,11 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import reactor.test.StepVerifier;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,11 +37,21 @@ class RefreshTokenRepositoryTest {
             .withInitScript("schema.sql");
 
     @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
+    static void configureProperties(DynamicPropertyRegistry registry) throws IOException {
         registry.add("spring.r2dbc.url", () ->
                 "r2dbc:mariadb://" + mariaDB.getHost() + ":" + mariaDB.getFirstMappedPort() + "/matzip_user_test");
         registry.add("spring.r2dbc.username", mariaDB::getUsername);
         registry.add("spring.r2dbc.password", mariaDB::getPassword);
+
+        // JWT 키 설정
+        Path privateKeyPath = Path.of("src/test/resources/keys/private.pem");
+        Path publicKeyPath = Path.of("src/test/resources/keys/public.pem");
+        String privateKeyContent = Files.readString(privateKeyPath);
+        String publicKeyContent = Files.readString(publicKeyPath);
+        String privateKeyBase64 = Base64.getEncoder().encodeToString(privateKeyContent.getBytes());
+        String publicKeyBase64 = Base64.getEncoder().encodeToString(publicKeyContent.getBytes());
+        registry.add("jwt.private-key", () -> privateKeyBase64);
+        registry.add("jwt.public-key", () -> publicKeyBase64);
     }
 
     @Autowired
