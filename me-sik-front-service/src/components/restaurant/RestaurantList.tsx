@@ -1,8 +1,8 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useEffect, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Search } from 'lucide-react'
+import { Search, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { RestaurantCard } from './RestaurantCard'
 import { RestaurantCardSkeleton } from './RestaurantCardSkeleton'
@@ -18,6 +18,11 @@ export interface RestaurantListProps {
   emptyMessage?: string
   onFavoriteClick?: (id: string) => void
   className?: string
+  // 무한 스크롤 옵션
+  infiniteScroll?: boolean
+  onLoadMore?: () => void
+  hasMore?: boolean
+  isFetchingMore?: boolean
 }
 
 export function RestaurantList({
@@ -27,9 +32,37 @@ export function RestaurantList({
   emptyMessage = '검색 결과가 없습니다.',
   onFavoriteClick,
   className,
+  infiniteScroll = false,
+  onLoadMore,
+  hasMore = false,
+  isFetchingMore = false,
 }: RestaurantListProps) {
   const parentRef = useRef<HTMLDivElement>(null)
+  const loadMoreRef = useRef<HTMLDivElement>(null)
   const shouldVirtualize = restaurants.length >= VIRTUALIZATION_THRESHOLD
+
+  // 무한 스크롤을 위한 Intersection Observer
+  const handleLoadMore = useCallback(() => {
+    if (hasMore && !isFetchingMore && onLoadMore) {
+      onLoadMore()
+    }
+  }, [hasMore, isFetchingMore, onLoadMore])
+
+  useEffect(() => {
+    if (!infiniteScroll || !loadMoreRef.current) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          handleLoadMore()
+        }
+      },
+      { threshold: 0.1 }
+    )
+
+    observer.observe(loadMoreRef.current)
+    return () => observer.disconnect()
+  }, [infiniteScroll, handleLoadMore])
 
   // 가상화 설정
   const virtualizer = useVirtualizer({
@@ -123,6 +156,18 @@ export function RestaurantList({
           onFavoriteClick={onFavoriteClick}
         />
       ))}
+
+      {/* 무한 스크롤 로딩 트리거 */}
+      {infiniteScroll && (
+        <div ref={loadMoreRef} className="flex justify-center py-4">
+          {isFetchingMore && (
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="로딩 중" />
+          )}
+          {!hasMore && restaurants.length > 0 && (
+            <p className="text-sm text-muted-foreground">모든 결과를 불러왔습니다.</p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

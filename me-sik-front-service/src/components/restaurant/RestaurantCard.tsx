@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { Heart, MapPin, Star, Leaf } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -35,7 +36,7 @@ export function RestaurantCard({
   onFavoriteClick,
   className,
 }: RestaurantCardProps) {
-  const { id, name, address, foodTypes, score, distance } = restaurant
+  const { id, name, address, foodTypes, score, distance, imageUrl } = restaurant
 
   const userScore = score?.sikSin?.userScore
   const blueRibbon = score?.blueRibbon
@@ -57,11 +58,21 @@ export function RestaurantCard({
         )}
       >
         <CardContent className="flex gap-4 p-4">
-        {/* 썸네일 플레이스홀더 */}
+        {/* 썸네일 이미지 */}
         <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
-          <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-            이미지
-          </div>
+          {imageUrl ? (
+            <Image
+              src={imageUrl}
+              alt={`${name} 대표 이미지`}
+              fill
+              sizes="96px"
+              className="object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+              이미지
+            </div>
+          )}
         </div>
 
         {/* 정보 영역 */}

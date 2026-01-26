@@ -86,6 +86,7 @@ export interface Restaurant {
   operatingHour: OperatingHour | null
   menu: MenuInfo | null
   distance: number | null // 미터 단위
+  imageUrl?: string | null // 대표 이미지 URL
   createdAt: string
 }
 

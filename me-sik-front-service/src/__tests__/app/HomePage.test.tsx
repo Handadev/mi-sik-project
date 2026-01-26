@@ -1,0 +1,175 @@
+import { render, screen, fireEvent } from '@testing-library/react'
+import HomePage from '@/app/(main)/page'
+
+// Mock next/dynamic
+jest.mock('next/dynamic', () => {
+  return jest.fn(() => {
+    const MockMapContainer = () => (
+      <div data-testid="map-container">Mock Map</div>
+    )
+    MockMapContainer.displayName = 'MockMapContainer'
+    return MockMapContainer
+  })
+})
+
+// Mock next/link
+jest.mock('next/link', () => {
+  return function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+    return <a href={href}>{children}</a>
+  }
+})
+
+// Mock restaurant data
+jest.mock('@/lib/mocks/restaurant', () => ({
+  mockRestaurants: [
+    {
+      id: 'mock-1',
+      name: '테스트 한식당',
+      address: '서울시 강남구',
+      coordinates: { longitude: 127.0, latitude: 37.5 },
+      phone: null,
+      foodTypes: ['한식'],
+      parkingYn: null,
+      valetYn: null,
+      province: 'SEOUL',
+      score: { sikSin: { userScore: 4.5 } },
+      operatingHour: null,
+      menu: null,
+      distance: 500,
+      createdAt: '2024-01-01',
+    },
+    {
+      id: 'mock-2',
+      name: '테스트 일식당',
+      address: '서울시 종로구',
+      coordinates: { longitude: 127.0, latitude: 37.5 },
+      phone: null,
+      foodTypes: ['일식'],
+      parkingYn: null,
+      valetYn: null,
+      province: 'SEOUL',
+      score: { sikSin: { userScore: 4.8 } },
+      operatingHour: null,
+      menu: null,
+      distance: 800,
+      createdAt: '2024-01-01',
+    },
+  ],
+}))
+
+describe('HomePage', () => {
+  describe('레이아웃 렌더링', () => {
+    it('검색바를 렌더링한다', () => {
+      render(<HomePage />)
+      expect(screen.getByPlaceholderText('맛집 검색...')).toBeInTheDocument()
+    })
+
+    it('검색 버튼을 렌더링한다', () => {
+      render(<HomePage />)
+      expect(screen.getByRole('button', { name: '검색' })).toBeInTheDocument()
+    })
+
+    it('카테고리 필터를 렌더링한다', () => {
+      render(<HomePage />)
+      expect(screen.getByText('전체')).toBeInTheDocument()
+      // 한식, 일식은 카테고리 필터와 레스토랑 카드 모두에 있을 수 있음
+      expect(screen.getAllByText('한식').length).toBeGreaterThanOrEqual(1)
+      expect(screen.getAllByText('일식').length).toBeGreaterThanOrEqual(1)
+    })
+
+    it('레스토랑 목록을 렌더링한다', () => {
+      render(<HomePage />)
+      expect(screen.getByText('테스트 한식당')).toBeInTheDocument()
+      expect(screen.getByText('테스트 일식당')).toBeInTheDocument()
+    })
+
+    it('레스토랑 개수를 표시한다', () => {
+      render(<HomePage />)
+      expect(screen.getByText('2개의 맛집')).toBeInTheDocument()
+    })
+
+    it('지도 영역을 렌더링한다 (데스크톱)', () => {
+      render(<HomePage />)
+      expect(screen.getByTestId('map-container')).toBeInTheDocument()
+    })
+
+    it('모바일 지도 보기 버튼을 렌더링한다', () => {
+      render(<HomePage />)
+      expect(screen.getByRole('button', { name: '지도 보기' })).toBeInTheDocument()
+    })
+  })
+
+  describe('검색 동작', () => {
+    it('검색어 입력이 동작한다', () => {
+      render(<HomePage />)
+      const searchInput = screen.getByPlaceholderText('맛집 검색...')
+
+      fireEvent.change(searchInput, { target: { value: '스시' } })
+      expect(searchInput).toHaveValue('스시')
+    })
+
+    it('검색 폼 제출 시 기본 동작을 막는다', () => {
+      render(<HomePage />)
+      const searchButton = screen.getByRole('button', { name: '검색' })
+
+      // 폼 제출 시 에러 없이 동작해야 함
+      expect(() => {
+        fireEvent.click(searchButton)
+      }).not.toThrow()
+    })
+  })
+
+  describe('카테고리 필터', () => {
+    it('카테고리 클릭 시 해당 카테고리가 선택된다', () => {
+      render(<HomePage />)
+      // 카테고리 필터 영역에서 한식 Badge를 찾음 (첫 번째가 필터 영역)
+      const koreanCategories = screen.getAllByText('한식')
+      const koreanCategoryFilter = koreanCategories[0]
+
+      fireEvent.click(koreanCategoryFilter)
+      // 한식 카테고리 선택 후 일식당은 표시되지 않음
+      expect(screen.queryByText('테스트 일식당')).not.toBeInTheDocument()
+      expect(screen.getByText('테스트 한식당')).toBeInTheDocument()
+    })
+
+    it('전체 카테고리 선택 시 모든 레스토랑을 표시한다', () => {
+      render(<HomePage />)
+      const koreanCategories = screen.getAllByText('한식')
+
+      // 먼저 한식 선택
+      fireEvent.click(koreanCategories[0])
+      expect(screen.queryByText('테스트 일식당')).not.toBeInTheDocument()
+
+      // 전체 선택
+      fireEvent.click(screen.getByText('전체'))
+      expect(screen.getByText('테스트 일식당')).toBeInTheDocument()
+      expect(screen.getByText('테스트 한식당')).toBeInTheDocument()
+    })
+
+    it('필터링 후 결과 개수가 업데이트된다', () => {
+      render(<HomePage />)
+      const koreanCategories = screen.getAllByText('한식')
+
+      // 초기 상태: 2개
+      expect(screen.getByText('2개의 맛집')).toBeInTheDocument()
+
+      // 한식 선택
+      fireEvent.click(koreanCategories[0])
+      expect(screen.getByText('1개의 맛집')).toBeInTheDocument()
+    })
+  })
+
+  describe('접근성', () => {
+    it('검색 입력 필드에 적절한 type 속성이 있다', () => {
+      render(<HomePage />)
+      const searchInput = screen.getByPlaceholderText('맛집 검색...')
+      expect(searchInput).toHaveAttribute('type', 'search')
+    })
+
+    it('검색 폼이 form 요소로 래핑되어 있다', () => {
+      const { container } = render(<HomePage />)
+      const form = container.querySelector('form')
+      expect(form).toBeInTheDocument()
+    })
+  })
+})

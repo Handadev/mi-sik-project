@@ -125,4 +125,21 @@ describe('RestaurantCard', () => {
       expect(screen.getByRole('article')).toHaveClass('custom-class')
     })
   })
+
+  describe('이미지 렌더링', () => {
+    it('이미지 URL이 있으면 Next.js Image를 렌더링한다', () => {
+      const restaurantWithImage = {
+        ...restaurant,
+        imageUrl: 'https://example.com/image.jpg',
+      }
+      render(<RestaurantCard restaurant={restaurantWithImage} />)
+      const img = screen.getByRole('img', { name: /대표 이미지/ })
+      expect(img).toBeInTheDocument()
+    })
+
+    it('이미지 URL이 없으면 플레이스홀더를 표시한다', () => {
+      render(<RestaurantCard restaurant={restaurant} />)
+      expect(screen.getByText('이미지')).toBeInTheDocument()
+    })
+  })
 })

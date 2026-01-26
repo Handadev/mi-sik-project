@@ -1,13 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { RestaurantList } from '@/components/restaurant'
+import { RestaurantList, RestaurantListSkeleton } from '@/components/restaurant'
 import MapSkeleton from '@/components/map/MapSkeleton'
 import { mockRestaurants } from '@/lib/mocks/restaurant'
 
@@ -86,10 +85,12 @@ export default function HomePage() {
           <div className="mb-4 text-sm text-muted-foreground">
             {filteredRestaurants.length}개의 맛집
           </div>
-          <RestaurantList
-            restaurants={filteredRestaurants}
-            showDistance
-          />
+          <Suspense fallback={<RestaurantListSkeleton count={5} />}>
+            <RestaurantList
+              restaurants={filteredRestaurants}
+              showDistance
+            />
+          </Suspense>
         </div>
       </div>
 
