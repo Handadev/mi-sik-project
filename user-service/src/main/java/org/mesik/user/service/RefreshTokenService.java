@@ -5,8 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.mesik.user.config.JwtProperties;
 import org.mesik.user.domain.entity.RefreshToken;
 import org.mesik.user.domain.entity.User;
-import org.mesik.user.exception.InvalidTokenException;
-import org.mesik.user.exception.TokenExpiredException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.mesik.user.repository.RefreshTokenRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -54,20 +54,19 @@ public class RefreshTokenService {
      *
      * @param token 토큰 문자열
      * @return 유효한 RefreshToken
-     * @throws InvalidTokenException  토큰이 존재하지 않을 때
-     * @throws TokenExpiredException  토큰이 만료되었을 때
+     * @throws BusinessException 토큰이 존재하지 않거나 만료되었을 때
      */
     public Mono<RefreshToken> validateRefreshToken(String token) {
         if (token == null || token.isBlank()) {
-            return Mono.error(new InvalidTokenException("Refresh Token이 비어있습니다"));
+            return Mono.error(new BusinessException(ErrorCode.INVALID_TOKEN, "Refresh Token이 비어있습니다"));
         }
 
         return refreshTokenRepository.findByToken(token)
-                .switchIfEmpty(Mono.error(new InvalidTokenException("유효하지 않은 Refresh Token입니다")))
+                .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.INVALID_TOKEN, "유효하지 않은 Refresh Token입니다")))
                 .flatMap(refreshToken -> {
                     if (refreshToken.isExpired()) {
                         return refreshTokenRepository.deleteByToken(token)
-                                .then(Mono.error(new TokenExpiredException("Refresh Token이 만료되었습니다")));
+                                .then(Mono.error(new BusinessException(ErrorCode.TOKEN_EXPIRED, "Refresh Token이 만료되었습니다")));
                     }
                     return Mono.just(refreshToken);
                 });
@@ -82,11 +81,11 @@ public class RefreshTokenService {
      */
     public Mono<RefreshToken> rotateRefreshToken(String oldToken) {
         return refreshTokenRepository.findByToken(oldToken)
-                .switchIfEmpty(Mono.error(new InvalidTokenException("유효하지 않은 Refresh Token입니다")))
+                .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.INVALID_TOKEN, "유효하지 않은 Refresh Token입니다")))
                 .flatMap(refreshToken -> {
                     if (refreshToken.isExpired()) {
                         return refreshTokenRepository.deleteByToken(oldToken)
-                                .then(Mono.error(new TokenExpiredException("Refresh Token이 만료되었습니다")));
+                                .then(Mono.error(new BusinessException(ErrorCode.TOKEN_EXPIRED, "Refresh Token이 만료되었습니다")));
                     }
 
                     return refreshTokenRepository.deleteByToken(oldToken)

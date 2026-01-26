@@ -7,7 +7,8 @@ import org.mesik.user.dto.request.PasswordChangeRequest;
 import org.mesik.user.dto.request.UserUpdateRequest;
 import org.mesik.user.dto.response.ApiResponse;
 import org.mesik.user.dto.response.UserResponse;
-import org.mesik.user.exception.InvalidTokenException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.mesik.user.service.JwtService;
 import org.mesik.user.service.UserService;
 import org.springframework.http.ResponseEntity;
@@ -88,7 +89,7 @@ public class UserController {
         String authHeader = request.getHeaders().getFirst(AUTHORIZATION_HEADER);
 
         if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
-            return Mono.error(new InvalidTokenException("인증 토큰이 필요합니다"));
+            return Mono.error(new BusinessException(ErrorCode.INVALID_TOKEN, "인증 토큰이 필요합니다"));
         }
 
         String token = authHeader.substring(BEARER_PREFIX.length());
@@ -97,7 +98,7 @@ public class UserController {
             Long userId = jwtService.getUserIdFromToken(token);
             return Mono.just(userId);
         } catch (Exception e) {
-            return Mono.error(new InvalidTokenException("유효하지 않은 토큰입니다"));
+            return Mono.error(new BusinessException(ErrorCode.INVALID_TOKEN, "유효하지 않은 토큰입니다"));
         }
     }
 }

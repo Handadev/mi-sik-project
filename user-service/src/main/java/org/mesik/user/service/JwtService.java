@@ -9,8 +9,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.mesik.user.config.JwtProperties;
 import org.mesik.user.domain.entity.User;
-import org.mesik.user.exception.InvalidTokenException;
-import org.mesik.user.exception.TokenExpiredException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.springframework.stereotype.Service;
 
 import java.security.interfaces.RSAPrivateKey;
@@ -55,12 +55,11 @@ public class JwtService {
      *
      * @param token JWT 토큰
      * @return 유효 여부
-     * @throws TokenExpiredException   토큰 만료 시
-     * @throws InvalidTokenException   유효하지 않은 토큰 시
+     * @throws BusinessException 토큰 만료 또는 유효하지 않은 토큰 시
      */
     public boolean validateToken(String token) {
         if (token == null || token.isBlank()) {
-            throw new InvalidTokenException("토큰이 비어있습니다");
+            throw new BusinessException(ErrorCode.INVALID_TOKEN, "토큰이 비어있습니다");
         }
 
         try {
@@ -71,10 +70,10 @@ public class JwtService {
             return true;
         } catch (ExpiredJwtException e) {
             log.debug("Token expired: {}", e.getMessage());
-            throw new TokenExpiredException();
+            throw new BusinessException(ErrorCode.TOKEN_EXPIRED);
         } catch (MalformedJwtException | SignatureException | IllegalArgumentException e) {
             log.debug("Invalid token: {}", e.getMessage());
-            throw new InvalidTokenException();
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
     }
 

@@ -9,10 +9,8 @@ import org.mesik.user.dto.oauth.GoogleUserInfo;
 import org.mesik.user.dto.request.LoginRequest;
 import org.mesik.user.dto.request.SignupRequest;
 import org.mesik.user.dto.response.AuthResponse;
-import org.mesik.user.exception.DuplicateEmailException;
-import org.mesik.user.exception.InvalidCredentialsException;
-import org.mesik.user.exception.InvalidTokenException;
-import org.mesik.user.exception.UserNotActiveException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.mesik.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,7 +36,7 @@ public class AuthService {
         return userRepository.existsByEmail(request.email())
                 .flatMap(exists -> {
                     if (exists) {
-                        return Mono.error(new DuplicateEmailException(request.email()));
+                        return Mono.error(new BusinessException(ErrorCode.DUPLICATE_EMAIL, "이미 사용 중인 이메일입니다: " + request.email()));
                     }
 
                     User user = User.builder()
@@ -61,14 +59,14 @@ public class AuthService {
      */
     public Mono<AuthResponse> login(LoginRequest request) {
         return userRepository.findByEmail(request.email())
-                .switchIfEmpty(Mono.error(new InvalidCredentialsException()))
+                .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.INVALID_CREDENTIALS)))
                 .flatMap(user -> {
                     if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-                        return Mono.error(new InvalidCredentialsException());
+                        return Mono.error(new BusinessException(ErrorCode.INVALID_CREDENTIALS));
                     }
 
                     if (user.getStatus() != UserStatus.ACTIVE) {
-                        return Mono.error(new UserNotActiveException());
+                        return Mono.error(new BusinessException(ErrorCode.USER_NOT_ACTIVE));
                     }
 
                     return generateAuthResponse(user);
@@ -82,11 +80,11 @@ public class AuthService {
         return refreshTokenService.rotateRefreshToken(refreshToken)
                 .flatMap(newRefreshToken ->
                         userRepository.findById(newRefreshToken.getUserId())
-                                .switchIfEmpty(Mono.error(new InvalidTokenException("사용자를 찾을 수 없습니다")))
+                                .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.INVALID_TOKEN, "사용자를 찾을 수 없습니다")))
                                 .flatMap(user -> {
                                     if (user.getStatus() != UserStatus.ACTIVE) {
                                         return refreshTokenService.deleteByUserId(user.getId())
-                                                .then(Mono.error(new UserNotActiveException()));
+                                                .then(Mono.error(new BusinessException(ErrorCode.USER_NOT_ACTIVE)));
                                     }
 
                                     String accessToken = jwtService.generateAccessToken(user);
@@ -119,7 +117,7 @@ public class AuthService {
                 .flatMap(this::findOrCreateGoogleUser)
                 .flatMap(user -> {
                     if (user.getStatus() != UserStatus.ACTIVE) {
-                        return Mono.error(new UserNotActiveException());
+                        return Mono.error(new BusinessException(ErrorCode.USER_NOT_ACTIVE));
                     }
                     return generateAuthResponse(user);
                 });

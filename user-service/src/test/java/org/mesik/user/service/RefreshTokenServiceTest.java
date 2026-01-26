@@ -10,8 +10,8 @@ import org.mesik.user.domain.entity.RefreshToken;
 import org.mesik.user.domain.entity.User;
 import org.mesik.user.domain.enums.AuthProvider;
 import org.mesik.user.domain.enums.UserStatus;
-import org.mesik.user.exception.InvalidTokenException;
-import org.mesik.user.exception.TokenExpiredException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.mesik.user.repository.RefreshTokenRepository;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -188,7 +188,9 @@ class RefreshTokenServiceTest {
 
             // when & then
             StepVerifier.create(refreshTokenService.validateRefreshToken("nonexistent-token"))
-                    .expectError(InvalidTokenException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_TOKEN)
                     .verify();
         }
 
@@ -211,7 +213,9 @@ class RefreshTokenServiceTest {
 
             // when & then
             StepVerifier.create(refreshTokenService.validateRefreshToken("expired-token"))
-                    .expectError(TokenExpiredException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.TOKEN_EXPIRED)
                     .verify();
 
             verify(refreshTokenRepository).deleteByToken("expired-token");
@@ -221,7 +225,9 @@ class RefreshTokenServiceTest {
         @DisplayName("null 토큰 검증 시 예외가 발생한다")
         void should_throw_exception_for_null_token() {
             StepVerifier.create(refreshTokenService.validateRefreshToken(null))
-                    .expectError(InvalidTokenException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_TOKEN)
                     .verify();
         }
 
@@ -229,7 +235,9 @@ class RefreshTokenServiceTest {
         @DisplayName("빈 토큰 검증 시 예외가 발생한다")
         void should_throw_exception_for_empty_token() {
             StepVerifier.create(refreshTokenService.validateRefreshToken(""))
-                    .expectError(InvalidTokenException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_TOKEN)
                     .verify();
         }
     }
@@ -277,7 +285,9 @@ class RefreshTokenServiceTest {
 
             // when & then
             StepVerifier.create(refreshTokenService.rotateRefreshToken("nonexistent"))
-                    .expectError(InvalidTokenException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_TOKEN)
                     .verify();
         }
 
@@ -300,7 +310,9 @@ class RefreshTokenServiceTest {
 
             // when & then
             StepVerifier.create(refreshTokenService.rotateRefreshToken("expired-token"))
-                    .expectError(TokenExpiredException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.TOKEN_EXPIRED)
                     .verify();
         }
     }

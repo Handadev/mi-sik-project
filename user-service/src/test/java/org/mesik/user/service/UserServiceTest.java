@@ -12,8 +12,8 @@ import org.mesik.user.dto.request.DeleteAccountRequest;
 import org.mesik.user.dto.request.PasswordChangeRequest;
 import org.mesik.user.dto.request.UserUpdateRequest;
 import org.mesik.user.dto.response.UserResponse;
-import org.mesik.user.exception.InvalidPasswordException;
-import org.mesik.user.exception.UserNotFoundException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.mesik.user.repository.UserRepository;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -87,19 +87,21 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("존재하지 않는 사용자 ID로 조회 시 UserNotFoundException 발생")
+        @DisplayName("존재하지 않는 사용자 ID로 조회 시 BusinessException 발생")
         void should_throw_exception_when_user_not_found() {
             // given
             when(userRepository.findById(999L)).thenReturn(Mono.empty());
 
             // when & then
             StepVerifier.create(userService.getMyProfile(999L))
-                    .expectError(UserNotFoundException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.USER_NOT_FOUND)
                     .verify();
         }
 
         @Test
-        @DisplayName("탈퇴한 사용자 조회 시 UserNotFoundException 발생")
+        @DisplayName("탈퇴한 사용자 조회 시 BusinessException 발생")
         void should_throw_exception_when_user_is_deleted() {
             // given
             User deletedUser = testUser.toBuilder()
@@ -109,7 +111,9 @@ class UserServiceTest {
 
             // when & then
             StepVerifier.create(userService.getMyProfile(1L))
-                    .expectError(UserNotFoundException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.USER_NOT_FOUND)
                     .verify();
         }
     }
@@ -164,7 +168,7 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("존재하지 않는 사용자 수정 시 UserNotFoundException 발생")
+        @DisplayName("존재하지 않는 사용자 수정 시 BusinessException 발생")
         void should_throw_exception_when_user_not_found() {
             // given
             UserUpdateRequest request = new UserUpdateRequest("새닉네임", null);
@@ -172,7 +176,9 @@ class UserServiceTest {
 
             // when & then
             StepVerifier.create(userService.updateMyProfile(999L, request))
-                    .expectError(UserNotFoundException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.USER_NOT_FOUND)
                     .verify();
         }
     }
@@ -205,7 +211,7 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("잘못된 현재 비밀번호로 변경 시 InvalidPasswordException 발생")
+        @DisplayName("잘못된 현재 비밀번호로 변경 시 BusinessException 발생")
         void should_throw_exception_when_current_password_is_wrong() {
             // given
             PasswordChangeRequest request = new PasswordChangeRequest("WrongPass1!", "NewPass1!");
@@ -215,7 +221,9 @@ class UserServiceTest {
 
             // when & then
             StepVerifier.create(userService.changePassword(1L, request))
-                    .expectError(InvalidPasswordException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_PASSWORD)
                     .verify();
 
             verify(refreshTokenService, never()).deleteByUserId(anyLong());
@@ -235,7 +243,9 @@ class UserServiceTest {
 
             // when & then
             StepVerifier.create(userService.changePassword(1L, request))
-                    .expectError(InvalidPasswordException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_PASSWORD)
                     .verify();
         }
     }
@@ -267,7 +277,7 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("잘못된 비밀번호로 탈퇴 시 InvalidPasswordException 발생")
+        @DisplayName("잘못된 비밀번호로 탈퇴 시 BusinessException 발생")
         void should_throw_exception_when_password_is_wrong() {
             // given
             DeleteAccountRequest request = new DeleteAccountRequest("WrongPass1!");
@@ -277,7 +287,9 @@ class UserServiceTest {
 
             // when & then
             StepVerifier.create(userService.deleteAccount(1L, request))
-                    .expectError(InvalidPasswordException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_PASSWORD)
                     .verify();
 
             verify(userRepository, never()).save(any(User.class));

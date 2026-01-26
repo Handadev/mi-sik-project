@@ -737,3 +737,145 @@ const DynamicChart: React.FC<{ spec: ChartSpec }> = ({ spec }) => {
   }
 };
 ```
+
+## 3.4 백엔드 공통 패턴
+
+### 3.4.1 Exception 처리 패턴
+
+모든 백엔드 서비스는 **ErrorCode + BusinessException** 패턴을 사용하여 예외를 처리합니다. 이 패턴은 일관성 있는 에러 응답과 유지보수성을 보장합니다.
+
+**패턴 구조**
+```
+exception/
+├── ErrorCode.java           # 에러 코드 Enum (HttpStatus + 메시지)
+├── BusinessException.java   # 통합 비즈니스 예외 클래스
+└── GlobalExceptionHandler.java  # 전역 예외 핸들러
+```
+
+**ErrorCode Enum**
+```java
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+
+    // Common
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다"),
+    VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "유효하지 않은 요청입니다"),
+
+    // User
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다"),
+    DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다"),
+    USER_NOT_ACTIVE(HttpStatus.FORBIDDEN, "비활성화된 계정입니다"),
+
+    // Auth
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다"),
+    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다"),
+    TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "토큰이 만료되었습니다"),
+
+    // Password
+    INVALID_PASSWORD(HttpStatus.BAD_REQUEST, "현재 비밀번호가 올바르지 않습니다");
+
+    // Restaurant (restaurant-service에서 정의)
+    // RESTAURANT_NOT_FOUND(HttpStatus.NOT_FOUND, "레스토랑을 찾을 수 없습니다"),
+
+    // Review (review-service에서 정의)
+    // REVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다"),
+    // DUPLICATE_REVIEW(HttpStatus.CONFLICT, "이미 리뷰를 작성했습니다"),
+
+    private final HttpStatus status;
+    private final String message;
+}
+```
+
+**BusinessException 클래스**
+```java
+@Getter
+public class BusinessException extends RuntimeException {
+
+    private final ErrorCode errorCode;
+
+    public BusinessException(ErrorCode errorCode) {
+        super(errorCode.getMessage());
+        this.errorCode = errorCode;
+    }
+
+    // 커스텀 메시지 지원 (동적 정보 포함 시)
+    public BusinessException(ErrorCode errorCode, String customMessage) {
+        super(customMessage);
+        this.errorCode = errorCode;
+    }
+}
+```
+
+**GlobalExceptionHandler**
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ApiErrorResponse> handleBusinessException(BusinessException e) {
+        ErrorCode errorCode = e.getErrorCode();
+        return ResponseEntity
+                .status(errorCode.getStatus())
+                .body(ApiErrorResponse.of(errorCode.name(), e.getMessage()));
+    }
+
+    @ExceptionHandler(WebExchangeBindException.class)  // WebFlux
+    public ResponseEntity<ApiErrorResponse> handleValidationException(WebExchangeBindException e) {
+        String message = e.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(error -> error.getDefaultMessage())
+                .orElse("유효하지 않은 요청입니다");
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of("VALIDATION_ERROR", message));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiErrorResponse> handleException(Exception e) {
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiErrorResponse.of("INTERNAL_ERROR", "서버 오류가 발생했습니다"));
+    }
+}
+```
+
+**사용 예시**
+```java
+// 기본 사용
+throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+
+// 커스텀 메시지 사용
+throw new BusinessException(ErrorCode.USER_NOT_FOUND, "사용자를 찾을 수 없습니다: " + userId);
+
+// Reactive (WebFlux)
+return Mono.error(new BusinessException(ErrorCode.DUPLICATE_EMAIL));
+```
+
+**장점**
+| 항목 | 설명 |
+|------|------|
+| 일관성 | 모든 서비스에서 동일한 에러 응답 형식 |
+| 유지보수 | 새 에러 추가 시 Enum 값 1줄 추가 |
+| 중앙 관리 | HttpStatus, 에러 코드, 메시지가 한 곳에 정의 |
+| 확장성 | 서비스별 ErrorCode 분리 가능 |
+
+**서비스별 ErrorCode 확장**
+
+각 서비스는 공통 ErrorCode를 기반으로 도메인별 에러 코드를 추가 정의합니다.
+
+```java
+// restaurant-service의 ErrorCode
+public enum ErrorCode {
+    // Common (복사 또는 공통 모듈 참조)
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다"),
+
+    // Restaurant Domain
+    RESTAURANT_NOT_FOUND(HttpStatus.NOT_FOUND, "레스토랑을 찾을 수 없습니다"),
+    INVALID_COORDINATES(HttpStatus.BAD_REQUEST, "유효하지 않은 좌표입니다"),
+    SEARCH_RADIUS_TOO_LARGE(HttpStatus.BAD_REQUEST, "검색 반경이 너무 큽니다");
+
+    // ...
+}
+```

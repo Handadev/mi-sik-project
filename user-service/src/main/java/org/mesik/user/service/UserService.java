@@ -8,8 +8,8 @@ import org.mesik.user.dto.request.DeleteAccountRequest;
 import org.mesik.user.dto.request.PasswordChangeRequest;
 import org.mesik.user.dto.request.UserUpdateRequest;
 import org.mesik.user.dto.response.UserResponse;
-import org.mesik.user.exception.InvalidPasswordException;
-import org.mesik.user.exception.UserNotFoundException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.mesik.user.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -63,12 +63,12 @@ public class UserService {
                 .flatMap(user -> {
                     // Google 전용 계정 (비밀번호 없음) 체크
                     if (user.getPassword() == null) {
-                        return Mono.error(new InvalidPasswordException("소셜 로그인 계정은 비밀번호를 변경할 수 없습니다"));
+                        return Mono.error(new BusinessException(ErrorCode.INVALID_PASSWORD, "소셜 로그인 계정은 비밀번호를 변경할 수 없습니다"));
                     }
 
                     // 현재 비밀번호 확인
                     if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
-                        return Mono.error(new InvalidPasswordException());
+                        return Mono.error(new BusinessException(ErrorCode.INVALID_PASSWORD));
                     }
 
                     // 새 비밀번호 암호화 및 저장
@@ -93,10 +93,10 @@ public class UserService {
                     if (user.getPassword() != null) {
                         String password = request.password();
                         if (password == null || password.isBlank()) {
-                            return Mono.error(new InvalidPasswordException("비밀번호를 입력해주세요"));
+                            return Mono.error(new BusinessException(ErrorCode.INVALID_PASSWORD, "비밀번호를 입력해주세요"));
                         }
                         if (!passwordEncoder.matches(password, user.getPassword())) {
-                            return Mono.error(new InvalidPasswordException());
+                            return Mono.error(new BusinessException(ErrorCode.INVALID_PASSWORD));
                         }
                     }
 
@@ -118,6 +118,6 @@ public class UserService {
     private Mono<User> findActiveUserById(Long userId) {
         return userRepository.findById(userId)
                 .filter(user -> user.getStatus() != UserStatus.DELETED)
-                .switchIfEmpty(Mono.error(new UserNotFoundException(userId)));
+                .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.USER_NOT_FOUND, "사용자를 찾을 수 없습니다: " + userId)));
     }
 }

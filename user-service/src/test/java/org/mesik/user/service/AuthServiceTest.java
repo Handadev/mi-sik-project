@@ -14,10 +14,8 @@ import org.mesik.user.dto.oauth.GoogleUserInfo;
 import org.mesik.user.dto.request.LoginRequest;
 import org.mesik.user.dto.request.SignupRequest;
 import org.mesik.user.dto.response.AuthResponse;
-import org.mesik.user.exception.DuplicateEmailException;
-import org.mesik.user.exception.InvalidCredentialsException;
-import org.mesik.user.exception.InvalidTokenException;
-import org.mesik.user.exception.UserNotActiveException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 import org.mesik.user.repository.UserRepository;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -121,7 +119,9 @@ class AuthServiceTest {
 
             // when & then
             StepVerifier.create(authService.signup(validRequest))
-                    .expectError(DuplicateEmailException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.DUPLICATE_EMAIL)
                     .verify();
         }
 
@@ -257,7 +257,9 @@ class AuthServiceTest {
 
             // when & then
             StepVerifier.create(authService.login(validRequest))
-                    .expectError(InvalidCredentialsException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_CREDENTIALS)
                     .verify();
         }
 
@@ -272,7 +274,9 @@ class AuthServiceTest {
 
             // when & then
             StepVerifier.create(authService.login(validRequest))
-                    .expectError(InvalidCredentialsException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_CREDENTIALS)
                     .verify();
         }
 
@@ -296,7 +300,9 @@ class AuthServiceTest {
 
             // when & then
             StepVerifier.create(authService.login(validRequest))
-                    .expectError(UserNotActiveException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.USER_NOT_ACTIVE)
                     .verify();
         }
     }
@@ -380,7 +386,9 @@ class AuthServiceTest {
 
             // when & then
             StepVerifier.create(authService.refreshTokens("old-refresh-token"))
-                    .expectError(UserNotActiveException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.USER_NOT_ACTIVE)
                     .verify();
         }
 
@@ -402,7 +410,9 @@ class AuthServiceTest {
 
             // when & then
             StepVerifier.create(authService.refreshTokens("old-refresh-token"))
-                    .expectError(InvalidTokenException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.INVALID_TOKEN)
                     .verify();
         }
     }
@@ -647,7 +657,9 @@ class AuthServiceTest {
 
             // when & then
             StepVerifier.create(authService.processGoogleOAuth("auth-code"))
-                    .expectError(UserNotActiveException.class)
+                    .expectErrorMatches(ex ->
+                            ex instanceof BusinessException &&
+                            ((BusinessException) ex).getErrorCode() == ErrorCode.USER_NOT_ACTIVE)
                     .verify();
         }
 

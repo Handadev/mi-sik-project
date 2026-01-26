@@ -10,8 +10,8 @@ import org.mesik.user.config.JwtProperties;
 import org.mesik.user.domain.entity.User;
 import org.mesik.user.domain.enums.AuthProvider;
 import org.mesik.user.domain.enums.UserStatus;
-import org.mesik.user.exception.InvalidTokenException;
-import org.mesik.user.exception.TokenExpiredException;
+import org.mesik.user.exception.BusinessException;
+import org.mesik.user.exception.ErrorCode;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -159,28 +159,32 @@ class JwtServiceTest {
             String expiredToken = expiredJwtService.generateAccessToken(testUser);
 
             assertThatThrownBy(() -> jwtService.validateToken(expiredToken))
-                    .isInstanceOf(TokenExpiredException.class);
+                    .isInstanceOf(BusinessException.class)
+                    .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.TOKEN_EXPIRED));
         }
 
         @Test
         @DisplayName("잘못된 형식의 토큰 검증 시 예외가 발생한다")
         void should_throw_exception_for_malformed_token() {
             assertThatThrownBy(() -> jwtService.validateToken("invalid.token.format"))
-                    .isInstanceOf(InvalidTokenException.class);
+                    .isInstanceOf(BusinessException.class)
+                    .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.INVALID_TOKEN));
         }
 
         @Test
         @DisplayName("null 토큰 검증 시 예외가 발생한다")
         void should_throw_exception_for_null_token() {
             assertThatThrownBy(() -> jwtService.validateToken(null))
-                    .isInstanceOf(InvalidTokenException.class);
+                    .isInstanceOf(BusinessException.class)
+                    .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.INVALID_TOKEN));
         }
 
         @Test
         @DisplayName("빈 토큰 검증 시 예외가 발생한다")
         void should_throw_exception_for_empty_token() {
             assertThatThrownBy(() -> jwtService.validateToken(""))
-                    .isInstanceOf(InvalidTokenException.class);
+                    .isInstanceOf(BusinessException.class)
+                    .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.INVALID_TOKEN));
         }
     }
 

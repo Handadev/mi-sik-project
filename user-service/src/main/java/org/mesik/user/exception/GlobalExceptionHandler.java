@@ -10,53 +10,12 @@ import org.springframework.web.bind.support.WebExchangeBindException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(DuplicateEmailException.class)
-    public ResponseEntity<ApiErrorResponse> handleDuplicateEmailException(DuplicateEmailException e) {
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ApiErrorResponse> handleBusinessException(BusinessException e) {
+        ErrorCode errorCode = e.getErrorCode();
         return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiErrorResponse.of("DUPLICATE_EMAIL", e.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidCredentialsException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidCredentialsException(InvalidCredentialsException e) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiErrorResponse.of("INVALID_CREDENTIALS", e.getMessage()));
-    }
-
-    @ExceptionHandler(TokenExpiredException.class)
-    public ResponseEntity<ApiErrorResponse> handleTokenExpiredException(TokenExpiredException e) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiErrorResponse.of("TOKEN_EXPIRED", e.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidTokenException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidTokenException(InvalidTokenException e) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiErrorResponse.of("INVALID_TOKEN", e.getMessage()));
-    }
-
-    @ExceptionHandler(UserNotActiveException.class)
-    public ResponseEntity<ApiErrorResponse> handleUserNotActiveException(UserNotActiveException e) {
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(ApiErrorResponse.of("USER_NOT_ACTIVE", e.getMessage()));
-    }
-
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleUserNotFoundException(UserNotFoundException e) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(ApiErrorResponse.of("USER_NOT_FOUND", e.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidPasswordException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidPasswordException(InvalidPasswordException e) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiErrorResponse.of("INVALID_PASSWORD", e.getMessage()));
+                .status(errorCode.getStatus())
+                .body(ApiErrorResponse.of(errorCode.name(), e.getMessage()));
     }
 
     @ExceptionHandler(WebExchangeBindException.class)
