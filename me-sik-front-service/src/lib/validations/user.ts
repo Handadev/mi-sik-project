@@ -40,4 +40,8 @@ export const accountDeleteSchema = z.object({
 
 export type ProfileEditInput = z.infer<typeof profileEditSchema>
 export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>
-export type AccountDeleteInput = z.infer<typeof accountDeleteSchema>
+// AccountDeleteInput은 refine으로 인한 타입 추론 문제로 명시적 정의
+export type AccountDeleteInput = {
+  password: string
+  confirmText: string
+}

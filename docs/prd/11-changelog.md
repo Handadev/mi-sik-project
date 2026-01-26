@@ -28,3 +28,4 @@
 | 1.13.0 | 2026-01-26 | Claude | 05-api.md 공통 응답 규격 추가 (섹션 5.0): ApiResponse, ApiErrorResponse, PageResponse(Offset 기반), CursorPageResponse(Cursor 기반) 정의. 공통 에러 코드 표, Java 구현 예시, 사용 가이드 포함 |
 | 1.14.0 | 2026-01-26 | Claude | 07-phases.md Docker Compose 통합 환경 구성 계획 추가: Phase 1.2 세분화 (1.2.1~1.2.6: docker-compose.yml, Valkey, 환경변수, 네트워크, 프로덕션 오버라이드, 사용가이드), 각 서비스 Phase에 Dockerfile Task 추가 (1.8.1, 2.1.1, 2.4.1, 3.1.1, 4.1.1, 5.1.1, 6.1.1, 6.2.1, 7.1.1), 서비스 포트 정의 테이블 및 Docker 네트워크 구성도 추가 |
 | 1.15.0 | 2026-01-26 | Claude | 03-architecture.md 백엔드 공통 패턴 섹션 추가 (3.4): ErrorCode + BusinessException 패턴 정의. 개별 Exception 클래스 대신 Enum 기반 통합 예외 처리 방식 표준화. ErrorCode Enum, BusinessException 클래스, GlobalExceptionHandler 구현 가이드 및 서비스별 확장 방법 포함 |
+| 1.16.0 | 2026-01-26 | Claude | 06-frontend.md 데스크톱 우선 반응형으로 전환: 디자인 철학 섹션 추가 (6.0), 반응형 브레이크포인트 정의, 레이아웃 구조 변경 (상단 헤더 + 사이드바), 와이어프레임 전면 재설계 (데스크톱 3단 레이아웃 + 모바일 대응), 컴포넌트 구조 업데이트 (MobileNav 추가) |

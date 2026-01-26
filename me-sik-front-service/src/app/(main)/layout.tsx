@@ -1,7 +1,9 @@
-export default function MainLayout({
+import { MainLayout } from '@/components/layout'
+
+export default function Layout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  return <main className="min-h-screen bg-background">{children}</main>
+  return <MainLayout>{children}</MainLayout>
 }
