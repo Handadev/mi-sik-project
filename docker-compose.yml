@@ -81,6 +81,52 @@ services:
   # Application Services
   # ============================================
 
+  gateway-service:
+    build:
+      context: .
+      dockerfile: gateway-service/Dockerfile
+    container_name: matzip-gateway-service
+    restart: unless-stopped
+    environment:
+      # Server
+      GATEWAY_SERVICE_PORT: 8080
+      # Service Discovery (내부 네트워크)
+      USER_SERVICE_HOST: user-service
+      USER_SERVICE_PORT: 8081
+      RESTAURANT_SERVICE_HOST: restaurant-service
+      RESTAURANT_SERVICE_PORT: 8082
+      REVIEW_SERVICE_HOST: review-service
+      REVIEW_SERVICE_PORT: 8083
+      ADMIN_SERVICE_HOST: admin-service
+      ADMIN_SERVICE_PORT: 8084
+      STATS_SERVICE_HOST: stats-service
+      STATS_SERVICE_PORT: 8085
+      # Valkey (Rate Limiting)
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      # JWT (Public Key Only)
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      # JVM
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -XX:InitialRAMPercentage=50.0
+      TZ: Asia/Seoul
+    ports:
+      - "${GATEWAY_SERVICE_PORT:-8080}:8080"
+    networks:
+      - matzip-network
+    depends_on:
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   user-service:
     build:
       context: .
