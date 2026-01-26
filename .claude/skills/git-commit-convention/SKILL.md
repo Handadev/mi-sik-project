@@ -204,14 +204,34 @@ Related to #456
 [feat](gateway-service) Phase 2 - JWT 검증 필터 적용
 ```
 
-### 커밋 시점
+### 커밋 시점 (필수 순서)
+
+> ⚠️ **CRITICAL**: 아래 순서를 반드시 따라야 합니다. qa-validator 검증 없이 커밋하면 안 됩니다.
 
 ```
-1. qa-validator 검증 통과
-2. 컴포넌트 task 파일 [x] 표시
-3. git commit 수행
-4. 루트 task에 commit ID 기록
+1. 코드 구현 완료
+2. 테스트 작성 및 통과 확인 (./gradlew test)
+3. ⭐ qa-validator 에이전트 실행 및 PASS 확인 ⭐
+4. 컴포넌트 task 파일 [-] → [x] 표시
+5. git commit 수행
+6. 루트 task에 commit ID 기록
 ```
+
+### qa-validator 호출 방법
+
+Task 도구를 사용하여 qa-validator 에이전트를 호출합니다:
+
+```
+Task 도구 사용:
+- subagent_type: "general-purpose"
+- prompt: "Task X.X에 대한 QA 검증 수행..."
+```
+
+**qa-validator 검증 항목:**
+- Task 요구사항 충족 여부
+- 테스트 존재 및 통과 확인
+- PRD 문서와 구현 일치
+- 보안 요구사항 충족
 
 ---
 
