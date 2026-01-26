@@ -25,3 +25,4 @@
 | 1.11.0 | 2025-01-25 | Claude | 서비스 명칭 통일: front-service → me-sik-front-service, crawler-service → crawling-service (02-tech-stack.md, 03-architecture.md, 06-frontend.md, 07-phases.md 수정). 9개 서비스 컴포넌트별 CLAUDE.md 파일 생성 (gateway-service, user-service, restaurant-service, review-service, admin-service, admin-statistics-agent-service, crawling-service, me-sik-front-service, admin-front-service) |
 | 1.11.1 | 2025-01-25 | Claude | user-service/CLAUDE.md: 기존 회원 Google 계정 연동 기능 명시 (프로덕션 환경 OAuth 승인 후 활성화). 계정 연동/해제 API 추가, 구현 요구사항 상세화 |
 | 1.12.0 | 2025-01-25 | Claude | 전체 프로젝트 Enum 관리 방식 변경: DB ENUM 타입 → VARCHAR + Java Enum. 04-data-model.md, user-service, review-service, admin-service CLAUDE.md 스키마 수정 및 Java Enum 정의 섹션 추가. R2DBC Converter 가이드 포함 |
+| 1.13.0 | 2026-01-26 | Claude | 05-api.md 공통 응답 규격 추가 (섹션 5.0): ApiResponse, ApiErrorResponse, PageResponse(Offset 기반), CursorPageResponse(Cursor 기반) 정의. 공통 에러 코드 표, Java 구현 예시, 사용 가이드 포함 |

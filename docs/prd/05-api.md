@@ -1,5 +1,230 @@
 # 5. API 설계
 
+## 5.0 공통 응답 규격
+
+모든 마이크로서비스는 아래 공통 응답 규격을 따릅니다.
+
+### 5.0.1 성공 응답 (ApiResponse)
+
+```json
+{
+  "success": true,
+  "data": { ... },
+  "message": "optional message"
+}
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| success | boolean | O | 요청 성공 여부 (항상 `true`) |
+| data | T (Generic) | O | 응답 데이터 (null 가능) |
+| message | string | X | 추가 메시지 (선택) |
+
+**Java 구현**
+```java
+public record ApiResponse<T>(
+    boolean success,
+    T data,
+    String message
+) {
+    public static <T> ApiResponse<T> success(T data) {
+        return new ApiResponse<>(true, data, null);
+    }
+
+    public static <T> ApiResponse<T> success(T data, String message) {
+        return new ApiResponse<>(true, data, message);
+    }
+}
+```
+
+### 5.0.2 에러 응답 (ApiErrorResponse)
+
+```json
+{
+  "success": false,
+  "code": "ERROR_CODE",
+  "message": "에러 메시지",
+  "timestamp": "2026-01-26T14:30:00"
+}
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| success | boolean | O | 요청 성공 여부 (항상 `false`) |
+| code | string | O | 에러 코드 (대문자 스네이크 케이스) |
+| message | string | O | 사용자 친화적 에러 메시지 |
+| timestamp | string | O | 에러 발생 시각 (ISO 8601) |
+
+**Java 구현**
+```java
+public record ApiErrorResponse(
+    boolean success,
+    String code,
+    String message,
+    LocalDateTime timestamp
+) {
+    public static ApiErrorResponse of(String code, String message) {
+        return new ApiErrorResponse(false, code, message, LocalDateTime.now());
+    }
+}
+```
+
+**공통 에러 코드**
+
+| HTTP Status | 에러 코드 | 설명 |
+|-------------|----------|------|
+| 400 | VALIDATION_ERROR | 요청 데이터 유효성 검사 실패 |
+| 401 | INVALID_CREDENTIALS | 인증 실패 (이메일/비밀번호 오류) |
+| 401 | TOKEN_EXPIRED | 토큰 만료 |
+| 401 | INVALID_TOKEN | 유효하지 않은 토큰 |
+| 403 | ACCESS_DENIED | 접근 권한 없음 |
+| 404 | NOT_FOUND | 리소스를 찾을 수 없음 |
+| 409 | DUPLICATE_EMAIL | 이메일 중복 |
+| 409 | DUPLICATE_RESOURCE | 리소스 중복 |
+| 429 | RATE_LIMIT_EXCEEDED | 요청 횟수 초과 |
+| 500 | INTERNAL_ERROR | 서버 내부 오류 |
+
+### 5.0.3 페이지네이션 응답 (PageResponse)
+
+목록 조회 API는 아래 페이지네이션 응답 규격을 사용합니다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "content": [ ... ],
+    "page": {
+      "number": 0,
+      "size": 20,
+      "totalElements": 150,
+      "totalPages": 8,
+      "first": true,
+      "last": false,
+      "hasNext": true,
+      "hasPrevious": false
+    }
+  },
+  "message": null
+}
+```
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| content | T[] | 데이터 목록 |
+| page.number | int | 현재 페이지 번호 (0부터 시작) |
+| page.size | int | 페이지당 항목 수 |
+| page.totalElements | long | 전체 항목 수 |
+| page.totalPages | int | 전체 페이지 수 |
+| page.first | boolean | 첫 페이지 여부 |
+| page.last | boolean | 마지막 페이지 여부 |
+| page.hasNext | boolean | 다음 페이지 존재 여부 |
+| page.hasPrevious | boolean | 이전 페이지 존재 여부 |
+
+**Java 구현**
+```java
+public record PageResponse<T>(
+    List<T> content,
+    PageInfo page
+) {
+    public record PageInfo(
+        int number,
+        int size,
+        long totalElements,
+        int totalPages,
+        boolean first,
+        boolean last,
+        boolean hasNext,
+        boolean hasPrevious
+    ) {
+        public static PageInfo from(Page<?> page) {
+            return new PageInfo(
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isFirst(),
+                page.isLast(),
+                page.hasNext(),
+                page.hasPrevious()
+            );
+        }
+    }
+
+    public static <T> PageResponse<T> from(Page<T> page) {
+        return new PageResponse<>(page.getContent(), PageInfo.from(page));
+    }
+}
+```
+
+**요청 파라미터**
+
+| 파라미터 | 타입 | 기본값 | 설명 |
+|----------|------|--------|------|
+| page | int | 0 | 페이지 번호 (0부터 시작) |
+| size | int | 20 | 페이지당 항목 수 (최대 100) |
+| sort | string | - | 정렬 기준 (예: `createdAt,desc`) |
+
+### 5.0.4 커서 기반 페이지네이션 (CursorPageResponse)
+
+무한 스크롤, 실시간 피드 등에서는 커서 기반 페이지네이션을 사용합니다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "content": [ ... ],
+    "cursor": {
+      "next": "eyJpZCI6MTAwfQ==",
+      "previous": null,
+      "hasNext": true,
+      "hasPrevious": false
+    }
+  },
+  "message": null
+}
+```
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| content | T[] | 데이터 목록 |
+| cursor.next | string | 다음 페이지 커서 (Base64 인코딩) |
+| cursor.previous | string | 이전 페이지 커서 |
+| cursor.hasNext | boolean | 다음 데이터 존재 여부 |
+| cursor.hasPrevious | boolean | 이전 데이터 존재 여부 |
+
+**Java 구현**
+```java
+public record CursorPageResponse<T>(
+    List<T> content,
+    CursorInfo cursor
+) {
+    public record CursorInfo(
+        String next,
+        String previous,
+        boolean hasNext,
+        boolean hasPrevious
+    ) {}
+}
+```
+
+**요청 파라미터**
+
+| 파라미터 | 타입 | 설명 |
+|----------|------|------|
+| cursor | string | 커서 값 (첫 요청 시 생략) |
+| size | int | 조회할 항목 수 (기본 20, 최대 100) |
+
+### 5.0.5 사용 가이드
+
+| API 유형 | 권장 페이지네이션 |
+|----------|------------------|
+| 관리자 목록 (사용자, 리뷰 관리 등) | Offset 기반 (PageResponse) |
+| 검색 결과, 레스토랑 목록 | Offset 기반 (PageResponse) |
+| 리뷰 피드, 무한 스크롤 | Cursor 기반 (CursorPageResponse) |
+| 실시간 데이터 (알림 등) | Cursor 기반 (CursorPageResponse) |
+
+---
+
 ## 5.1 인증 API (user-service)
 
 | Method | Endpoint | 설명 |
