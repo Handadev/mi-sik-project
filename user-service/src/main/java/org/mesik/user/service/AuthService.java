@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.mesik.user.domain.entity.User;
 import org.mesik.user.domain.enums.AuthProvider;
 import org.mesik.user.domain.enums.UserStatus;
+import org.mesik.user.dto.oauth.GoogleUserInfo;
 import org.mesik.user.dto.request.LoginRequest;
 import org.mesik.user.dto.request.SignupRequest;
 import org.mesik.user.dto.response.AuthResponse;
@@ -28,6 +29,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final OAuthService oAuthService;
 
     /**
      * 회원가입
@@ -105,6 +107,105 @@ public class AuthService {
             return Mono.empty();
         }
         return refreshTokenService.deleteByToken(refreshToken);
+    }
+
+    /**
+     * Google OAuth 처리
+     * Authorization Code를 받아 Google 사용자 정보를 조회하고 JWT 발급
+     */
+    public Mono<AuthResponse> processGoogleOAuth(String code) {
+        return oAuthService.exchangeCodeForToken(code)
+                .flatMap(tokenResponse -> oAuthService.getGoogleUserInfo(tokenResponse.accessToken()))
+                .flatMap(this::findOrCreateGoogleUser)
+                .flatMap(user -> {
+                    if (user.getStatus() != UserStatus.ACTIVE) {
+                        return Mono.error(new UserNotActiveException());
+                    }
+                    return generateAuthResponse(user);
+                });
+    }
+
+    /**
+     * Google 사용자 조회 또는 생성
+     * - 이미 등록된 사용자: 기존 사용자 반환 (계정 연동 처리)
+     * - 신규 사용자: 자동 회원가입
+     */
+    private Mono<User> findOrCreateGoogleUser(GoogleUserInfo userInfo) {
+        // 1. Google providerId로 기존 사용자 조회
+        return userRepository.findByProviderAndProviderId(AuthProvider.GOOGLE, userInfo.sub())
+                .switchIfEmpty(Mono.defer(() ->
+                        // 2. GOOGLE 사용자가 없으면 LOCAL_GOOGLE 사용자 조회
+                        userRepository.findByProviderAndProviderId(AuthProvider.LOCAL_GOOGLE, userInfo.sub())
+                ))
+                .switchIfEmpty(Mono.defer(() ->
+                        // 3. providerId로 못찾으면 이메일로 기존 LOCAL 사용자 조회 후 연동
+                        userRepository.findByEmail(userInfo.email())
+                                .flatMap(existingUser -> linkGoogleAccount(existingUser, userInfo))
+                ))
+                .switchIfEmpty(Mono.defer(() ->
+                        // 4. 완전 신규 사용자면 자동 회원가입
+                        createGoogleUser(userInfo)
+                ));
+    }
+
+    /**
+     * 기존 LOCAL 사용자에 Google 계정 연동
+     * LOCAL → LOCAL_GOOGLE 전환
+     */
+    private Mono<User> linkGoogleAccount(User existingUser, GoogleUserInfo userInfo) {
+        log.info("Linking Google account to existing user: email={}", existingUser.getEmail());
+
+        User updatedUser = User.builder()
+                .id(existingUser.getId())
+                .email(existingUser.getEmail())
+                .password(existingUser.getPassword())
+                .nickname(existingUser.getNickname())
+                .profileImageUrl(userInfo.picture() != null ? userInfo.picture() : existingUser.getProfileImageUrl())
+                .provider(AuthProvider.LOCAL_GOOGLE)
+                .providerId(userInfo.sub())
+                .status(existingUser.getStatus())
+                .createdAt(existingUser.getCreatedAt())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        return userRepository.save(updatedUser);
+    }
+
+    /**
+     * 신규 Google 사용자 생성
+     */
+    private Mono<User> createGoogleUser(GoogleUserInfo userInfo) {
+        log.info("Creating new Google user: email={}", userInfo.email());
+
+        String nickname = generateNicknameFromGoogle(userInfo);
+
+        User newUser = User.builder()
+                .email(userInfo.email())
+                .password(null) // Google 전용 계정은 비밀번호 없음
+                .nickname(nickname)
+                .profileImageUrl(userInfo.picture())
+                .provider(AuthProvider.GOOGLE)
+                .providerId(userInfo.sub())
+                .status(UserStatus.ACTIVE)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        return userRepository.save(newUser);
+    }
+
+    /**
+     * Google 사용자 정보에서 닉네임 생성
+     * 우선순위: Google 이름 > 이메일 앞부분
+     */
+    private String generateNicknameFromGoogle(GoogleUserInfo userInfo) {
+        if (userInfo.name() != null && !userInfo.name().isBlank()) {
+            return userInfo.name();
+        }
+
+        String email = userInfo.email();
+        int atIndex = email.indexOf('@');
+        return atIndex > 0 ? email.substring(0, atIndex) : email;
     }
 
     /**

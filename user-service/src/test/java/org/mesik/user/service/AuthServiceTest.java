@@ -9,6 +9,8 @@ import org.mesik.user.domain.entity.RefreshToken;
 import org.mesik.user.domain.entity.User;
 import org.mesik.user.domain.enums.AuthProvider;
 import org.mesik.user.domain.enums.UserStatus;
+import org.mesik.user.dto.oauth.GoogleTokenResponse;
+import org.mesik.user.dto.oauth.GoogleUserInfo;
 import org.mesik.user.dto.request.LoginRequest;
 import org.mesik.user.dto.request.SignupRequest;
 import org.mesik.user.dto.response.AuthResponse;
@@ -48,6 +50,9 @@ class AuthServiceTest {
 
     @Mock
     private RefreshTokenService refreshTokenService;
+
+    @Mock
+    private OAuthService oAuthService;
 
     @InjectMocks
     private AuthService authService;
@@ -433,6 +438,262 @@ class AuthServiceTest {
         void should_not_throw_exception_for_empty_token() {
             // when & then
             StepVerifier.create(authService.logout(""))
+                    .verifyComplete();
+        }
+    }
+
+    @Nested
+    @DisplayName("Google OAuth 테스트")
+    class GoogleOAuthTest {
+
+        private GoogleTokenResponse mockTokenResponse;
+        private GoogleUserInfo mockUserInfo;
+
+        @BeforeEach
+        void setUp() {
+            mockTokenResponse = new GoogleTokenResponse(
+                    "google-access-token",
+                    "google-refresh-token",
+                    "Bearer",
+                    3600,
+                    "openid email profile",
+                    "id-token"
+            );
+
+            mockUserInfo = new GoogleUserInfo(
+                    "google-sub-123",
+                    "oauth@example.com",
+                    true,
+                    "OAuth User",
+                    "OAuth",
+                    "User",
+                    "https://example.com/profile.jpg",
+                    "ko"
+            );
+        }
+
+        @Test
+        @DisplayName("신규 Google 사용자로 OAuth 인증에 성공한다")
+        void should_create_new_user_for_google_oauth() {
+            // given
+            when(oAuthService.exchangeCodeForToken("auth-code"))
+                    .thenReturn(Mono.just(mockTokenResponse));
+            when(oAuthService.getGoogleUserInfo("google-access-token"))
+                    .thenReturn(Mono.just(mockUserInfo));
+            when(userRepository.findByProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-123"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.findByProviderAndProviderId(AuthProvider.LOCAL_GOOGLE, "google-sub-123"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.findByEmail("oauth@example.com"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                User user = invocation.getArgument(0);
+                return Mono.just(User.builder()
+                        .id(1L)
+                        .email(user.getEmail())
+                        .password(user.getPassword())
+                        .nickname(user.getNickname())
+                        .profileImageUrl(user.getProfileImageUrl())
+                        .provider(user.getProvider())
+                        .providerId(user.getProviderId())
+                        .status(user.getStatus())
+                        .createdAt(LocalDateTime.now())
+                        .updatedAt(LocalDateTime.now())
+                        .build());
+            });
+            when(jwtService.generateAccessToken(any(User.class)))
+                    .thenReturn("jwt-access-token");
+            when(jwtService.getAccessTokenExpiry()).thenReturn(900L);
+            when(refreshTokenService.createRefreshToken(any(User.class)))
+                    .thenReturn(Mono.just(RefreshToken.builder()
+                            .id(1L)
+                            .userId(1L)
+                            .token("jwt-refresh-token")
+                            .expiresAt(LocalDateTime.now().plusDays(7))
+                            .build()));
+
+            // when & then
+            StepVerifier.create(authService.processGoogleOAuth("auth-code"))
+                    .assertNext(response -> {
+                        assertThat(response.accessToken()).isEqualTo("jwt-access-token");
+                        assertThat(response.refreshToken().getToken()).isEqualTo("jwt-refresh-token");
+                    })
+                    .verifyComplete();
+        }
+
+        @Test
+        @DisplayName("기존 GOOGLE 사용자로 OAuth 인증에 성공한다")
+        void should_login_existing_google_user() {
+            // given
+            User existingGoogleUser = User.builder()
+                    .id(1L)
+                    .email("oauth@example.com")
+                    .nickname("OAuth User")
+                    .provider(AuthProvider.GOOGLE)
+                    .providerId("google-sub-123")
+                    .status(UserStatus.ACTIVE)
+                    .createdAt(LocalDateTime.now())
+                    .updatedAt(LocalDateTime.now())
+                    .build();
+
+            when(oAuthService.exchangeCodeForToken("auth-code"))
+                    .thenReturn(Mono.just(mockTokenResponse));
+            when(oAuthService.getGoogleUserInfo("google-access-token"))
+                    .thenReturn(Mono.just(mockUserInfo));
+            when(userRepository.findByProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-123"))
+                    .thenReturn(Mono.just(existingGoogleUser));
+            when(jwtService.generateAccessToken(any(User.class)))
+                    .thenReturn("jwt-access-token");
+            when(jwtService.getAccessTokenExpiry()).thenReturn(900L);
+            when(refreshTokenService.createRefreshToken(any(User.class)))
+                    .thenReturn(Mono.just(RefreshToken.builder()
+                            .id(1L)
+                            .userId(1L)
+                            .token("jwt-refresh-token")
+                            .expiresAt(LocalDateTime.now().plusDays(7))
+                            .createdAt(LocalDateTime.now())
+                            .build()));
+
+            // when & then
+            StepVerifier.create(authService.processGoogleOAuth("auth-code"))
+                    .assertNext(response -> {
+                        assertThat(response.accessToken()).isEqualTo("jwt-access-token");
+                    })
+                    .verifyComplete();
+        }
+
+        @Test
+        @DisplayName("기존 LOCAL 사용자에 Google 계정을 연동한다")
+        void should_link_google_to_existing_local_user() {
+            // given
+            User existingLocalUser = User.builder()
+                    .id(1L)
+                    .email("oauth@example.com")
+                    .password("encoded-password")
+                    .nickname("Local User")
+                    .provider(AuthProvider.LOCAL)
+                    .status(UserStatus.ACTIVE)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+
+            when(oAuthService.exchangeCodeForToken("auth-code"))
+                    .thenReturn(Mono.just(mockTokenResponse));
+            when(oAuthService.getGoogleUserInfo("google-access-token"))
+                    .thenReturn(Mono.just(mockUserInfo));
+            when(userRepository.findByProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-123"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.findByProviderAndProviderId(AuthProvider.LOCAL_GOOGLE, "google-sub-123"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.findByEmail("oauth@example.com"))
+                    .thenReturn(Mono.just(existingLocalUser));
+            when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                User user = invocation.getArgument(0);
+                // 연동 후 provider가 LOCAL_GOOGLE으로 변경되었는지 확인
+                assertThat(user.getProvider()).isEqualTo(AuthProvider.LOCAL_GOOGLE);
+                assertThat(user.getProviderId()).isEqualTo("google-sub-123");
+                return Mono.just(user);
+            });
+            when(jwtService.generateAccessToken(any(User.class)))
+                    .thenReturn("jwt-access-token");
+            when(jwtService.getAccessTokenExpiry()).thenReturn(900L);
+            when(refreshTokenService.createRefreshToken(any(User.class)))
+                    .thenReturn(Mono.just(RefreshToken.builder()
+                            .id(1L)
+                            .userId(1L)
+                            .token("jwt-refresh-token")
+                            .expiresAt(LocalDateTime.now().plusDays(7))
+                            .build()));
+
+            // when & then
+            StepVerifier.create(authService.processGoogleOAuth("auth-code"))
+                    .assertNext(response -> {
+                        assertThat(response.accessToken()).isEqualTo("jwt-access-token");
+                    })
+                    .verifyComplete();
+        }
+
+        @Test
+        @DisplayName("비활성 상태 Google 사용자는 로그인할 수 없다")
+        void should_throw_exception_for_inactive_google_user() {
+            // given
+            GoogleUserInfo suspendedUserInfo = new GoogleUserInfo(
+                    "suspended-google-sub",
+                    "suspended@example.com",
+                    true,
+                    "Suspended User",
+                    "Suspended",
+                    "User",
+                    null,
+                    "ko"
+            );
+
+            User suspendedGoogleUser = User.builder()
+                    .id(1L)
+                    .email("suspended@example.com")
+                    .nickname("Suspended User")
+                    .provider(AuthProvider.GOOGLE)
+                    .providerId("suspended-google-sub")
+                    .status(UserStatus.SUSPENDED)
+                    .createdAt(LocalDateTime.now())
+                    .updatedAt(LocalDateTime.now())
+                    .build();
+
+            when(oAuthService.exchangeCodeForToken("auth-code"))
+                    .thenReturn(Mono.just(mockTokenResponse));
+            when(oAuthService.getGoogleUserInfo("google-access-token"))
+                    .thenReturn(Mono.just(suspendedUserInfo));
+            when(userRepository.findByProviderAndProviderId(AuthProvider.GOOGLE, "suspended-google-sub"))
+                    .thenReturn(Mono.just(suspendedGoogleUser));
+
+            // when & then
+            StepVerifier.create(authService.processGoogleOAuth("auth-code"))
+                    .expectError(UserNotActiveException.class)
+                    .verify();
+        }
+
+        @Test
+        @DisplayName("신규 Google 사용자 생성 시 닉네임이 Google 이름으로 설정된다")
+        void should_set_nickname_from_google_name() {
+            // given
+            when(oAuthService.exchangeCodeForToken("auth-code"))
+                    .thenReturn(Mono.just(mockTokenResponse));
+            when(oAuthService.getGoogleUserInfo("google-access-token"))
+                    .thenReturn(Mono.just(mockUserInfo));
+            when(userRepository.findByProviderAndProviderId(AuthProvider.GOOGLE, "google-sub-123"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.findByProviderAndProviderId(AuthProvider.LOCAL_GOOGLE, "google-sub-123"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.findByEmail("oauth@example.com"))
+                    .thenReturn(Mono.empty());
+            when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                User user = invocation.getArgument(0);
+                // 닉네임이 Google 이름으로 설정되었는지 확인
+                assertThat(user.getNickname()).isEqualTo("OAuth User");
+                assertThat(user.getProfileImageUrl()).isEqualTo("https://example.com/profile.jpg");
+                assertThat(user.getProvider()).isEqualTo(AuthProvider.GOOGLE);
+                assertThat(user.getPassword()).isNull();
+                return Mono.just(User.builder()
+                        .id(1L)
+                        .email(user.getEmail())
+                        .nickname(user.getNickname())
+                        .provider(user.getProvider())
+                        .status(UserStatus.ACTIVE)
+                        .build());
+            });
+            when(jwtService.generateAccessToken(any(User.class)))
+                    .thenReturn("jwt-access-token");
+            when(jwtService.getAccessTokenExpiry()).thenReturn(900L);
+            when(refreshTokenService.createRefreshToken(any(User.class)))
+                    .thenReturn(Mono.just(RefreshToken.builder()
+                            .id(1L)
+                            .userId(1L)
+                            .token("jwt-refresh-token")
+                            .expiresAt(LocalDateTime.now().plusDays(7))
+                            .build()));
+
+            // when & then
+            StepVerifier.create(authService.processGoogleOAuth("auth-code"))
+                    .expectNextCount(1)
                     .verifyComplete();
         }
     }

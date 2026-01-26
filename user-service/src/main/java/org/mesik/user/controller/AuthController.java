@@ -5,17 +5,20 @@ import lombok.RequiredArgsConstructor;
 import org.mesik.user.dto.request.LoginRequest;
 import org.mesik.user.dto.request.SignupRequest;
 import org.mesik.user.dto.response.ApiResponse;
+import org.mesik.user.dto.response.OAuthUrlResponse;
 import org.mesik.user.dto.response.TokenResponse;
 import org.mesik.user.service.AuthService;
+import org.mesik.user.service.OAuthService;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.server.reactive.ServerHttpRequest;
-import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -32,6 +35,7 @@ public class AuthController {
     private static final Duration REFRESH_TOKEN_MAX_AGE = Duration.ofDays(7);
 
     private final AuthService authService;
+    private final OAuthService oAuthService;
 
     @PostMapping("/signup")
     public Mono<ResponseEntity<ApiResponse<TokenResponse>>> signup(
@@ -71,6 +75,33 @@ public class AuthController {
         String refreshToken = getRefreshTokenFromCookie(exchange.getRequest());
 
         return authService.refreshTokens(refreshToken)
+                .map(authResponse -> {
+                    setRefreshTokenCookie(exchange, authResponse.refreshToken().getToken());
+                    return ResponseEntity.ok(ApiResponse.success(authResponse.toTokenResponse()));
+                });
+    }
+
+    /**
+     * Google OAuth 로그인 시작
+     * Authorization URL을 반환하여 프론트엔드에서 리다이렉트 처리
+     */
+    @GetMapping("/oauth/google")
+    public Mono<ResponseEntity<ApiResponse<OAuthUrlResponse>>> googleOAuthStart() {
+        String authUrl = oAuthService.getGoogleAuthorizationUrl();
+        return Mono.just(ResponseEntity.ok(ApiResponse.success(new OAuthUrlResponse(authUrl))));
+    }
+
+    /**
+     * Google OAuth 콜백 처리
+     * Authorization Code를 받아 토큰 교환 및 사용자 처리
+     */
+    @GetMapping("/oauth/google/callback")
+    public Mono<ResponseEntity<ApiResponse<TokenResponse>>> googleOAuthCallback(
+            @RequestParam("code") String code,
+            @RequestParam(value = "state", required = false) String state,
+            ServerWebExchange exchange) {
+
+        return authService.processGoogleOAuth(code)
                 .map(authResponse -> {
                     setRefreshTokenCookie(exchange, authResponse.refreshToken().getToken());
                     return ResponseEntity.ok(ApiResponse.success(authResponse.toTokenResponse()));
