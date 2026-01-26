@@ -26,6 +26,7 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/api/v1/auth/**").permitAll()
+                        .pathMatchers("/api/v1/users/**").permitAll()  // Gateway에서 JWT 검증 후 전달
                         .pathMatchers("/actuator/**").permitAll()
                         .anyExchange().authenticated()
                 )

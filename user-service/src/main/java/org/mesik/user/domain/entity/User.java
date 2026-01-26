@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 
 @Table("users")
 @Getter
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class User {
