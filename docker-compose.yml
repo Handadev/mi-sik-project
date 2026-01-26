@@ -178,6 +178,49 @@ services:
       retries: 5
       start_period: 60s
 
+  restaurant-service:
+    build:
+      context: .
+      dockerfile: restaurant-service/Dockerfile
+    container_name: matzip-restaurant-service
+    restart: unless-stopped
+    environment:
+      # Server
+      RESTAURANT_SERVICE_PORT: 8082
+      RESTAURANT_GRPC_PORT: 9092
+      # MongoDB
+      MONGODB_HOST: mongodb
+      MONGODB_PORT: 27017
+      MONGODB_USERNAME: ${MONGODB_USERNAME:-root}
+      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-matzip123}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-matzip}
+      # Valkey (Redis)
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      # JVM
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -XX:InitialRAMPercentage=50.0
+      TZ: Asia/Seoul
+    ports:
+      - "${RESTAURANT_SERVICE_HTTP_PORT:-8082}:8082"
+      - "${RESTAURANT_SERVICE_GRPC_PORT:-9092}:9092"
+    networks:
+      - matzip-network
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   # ============================================
   # Frontend Services
   # ============================================

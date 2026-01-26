@@ -1,0 +1,19 @@
+package org.mesik.restaurant.repository;
+
+import org.mesik.restaurant.domain.document.Restaurant;
+import org.springframework.data.domain.Pageable;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+public interface RestaurantCustomRepository {
+
+    Flux<Restaurant> findNearby(double longitude, double latitude, double maxDistanceMeters, Pageable pageable);
+
+    Flux<Restaurant> searchByKeyword(String keyword, Pageable pageable);
+
+    Flux<Restaurant> findPopular(Pageable pageable);
+
+    Mono<Long> countNearby(double longitude, double latitude, double maxDistanceMeters);
+
+    Mono<Long> countByKeyword(String keyword);
+}

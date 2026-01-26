@@ -45,6 +45,7 @@
 | Resilience4j | 서킷 브레이커, 재시도 |
 | gRPC + Protocol Buffers | 서비스 간 통신 |
 | grpc-spring-boot-starter | Spring gRPC 통합 |
+| javax.annotation-api | gRPC 생성 코드 @Generated 어노테이션 |
 | Project Reactor | Reactive Streams 구현체 (Mono/Flux) |
 
 ### 2.2.2 crawling-service 전용 (MVC 기반)
@@ -75,7 +76,84 @@
 | Nginx | 리버스 프록시, 로드 밸런서 |
 | GitHub Actions | CI/CD |
 
-## 2.5 모니터링 & 로깅
+## 2.5 테스트
+
+### 2.5.1 백엔드 테스트 (Java)
+| 기술 | 버전 | 용도 |
+|------|------|------|
+| JUnit 5 | - | 단위 테스트 프레임워크 |
+| WebTestClient | - | WebFlux 통합 테스트 |
+| StepVerifier | - | Reactive 스트림 테스트 |
+| Testcontainers | 1.20.4 | 컨테이너 기반 통합 테스트 |
+| spring-boot-testcontainers | - | Spring Boot + Testcontainers 자동 연동 |
+
+> **Note**: Testcontainers 사용 시 `@ServiceConnection` 어노테이션으로 컨테이너와 Spring Boot를 자동 연동합니다. `@DynamicPropertySource` 대신 권장됩니다.
+
+### 2.5.2 프론트엔드 테스트 (TypeScript)
+| 기술 | 용도 |
+|------|------|
+| Jest | 단위 테스트 프레임워크 |
+| React Testing Library | 컴포넌트 테스트 |
+| Playwright | E2E 테스트 |
+
+## 2.6 주요 의존성 버전
+
+### 2.6.1 백엔드 (build.gradle)
+```groovy
+ext {
+    grpcVersion = '1.68.2'
+    protobufVersion = '4.29.2'
+    testcontainersVersion = '1.20.4'
+}
+
+dependencies {
+    // gRPC
+    implementation "io.grpc:grpc-netty-shaded:${grpcVersion}"
+    implementation "io.grpc:grpc-protobuf:${grpcVersion}"
+    implementation "io.grpc:grpc-stub:${grpcVersion}"
+    implementation 'net.devh:grpc-spring-boot-starter:3.1.0.RELEASE'
+
+    // gRPC 생성 코드용 (javax.annotation.Generated)
+    implementation 'javax.annotation:javax.annotation-api:1.3.2'
+
+    // Protobuf
+    implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
+
+    // H3 (지리공간 인덱싱)
+    implementation 'com.uber:h3:4.1.1'
+
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'io.projectreactor:reactor-test'
+    testImplementation "org.testcontainers:testcontainers:${testcontainersVersion}"
+    testImplementation "org.testcontainers:junit-jupiter:${testcontainersVersion}"
+
+    // DB별 Testcontainers
+    testImplementation "org.testcontainers:mariadb:${testcontainersVersion}"   // user-service, review-service
+    testImplementation "org.testcontainers:mongodb:${testcontainersVersion}"   // restaurant-service
+}
+```
+
+### 2.6.2 Testcontainers 사용 패턴
+
+```java
+// Spring Boot 4.x 권장 패턴: @ServiceConnection
+@SpringBootTest
+@Testcontainers
+class RepositoryTest {
+
+    @Container
+    @ServiceConnection
+    static MongoDBContainer mongoDBContainer = new MongoDBContainer("mongo:7.0");
+
+    // @DynamicPropertySource 불필요 - @ServiceConnection이 자동 처리
+}
+```
+
+> **Note**: `@ServiceConnection`은 Spring Boot 3.1+에서 지원되며, Testcontainers와 Spring Boot의 자동 연결을 제공합니다. 기존 `@DynamicPropertySource` 방식보다 간결하고 오류 발생 가능성이 낮습니다.
+
+## 2.7 모니터링 & 로깅
 | 기술 | 용도 |
 |------|------|
 | Prometheus | 메트릭 수집 |
