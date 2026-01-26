@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.mesik.restaurant.domain.document.Restaurant;
 import org.mesik.restaurant.dto.request.NearbySearchRequest;
+import org.mesik.restaurant.dto.request.SearchRequest;
+import org.mesik.restaurant.dto.response.CategoryResponse;
 import org.mesik.restaurant.dto.response.RestaurantWithDistance;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -185,5 +187,95 @@ public class RestaurantCustomRepositoryImpl implements RestaurantCustomRepositor
         );
 
         return mongoTemplate.count(query, Restaurant.class);
+    }
+
+    @Override
+    public Flux<Restaurant> searchWithFilters(SearchRequest request, Pageable pageable) {
+        Query query = buildSearchQuery(request);
+
+        // 정렬 (기본값: rating)
+        String sortField = request.sort() != null ? request.sort() : "rating";
+        if ("rating".equals(sortField)) {
+            query.with(Sort.by(Sort.Direction.DESC, "score.sikSinScore.userScore"));
+        }
+
+        query.skip(pageable.getOffset());
+        query.limit(pageable.getPageSize());
+
+        return mongoTemplate.find(query, Restaurant.class);
+    }
+
+    @Override
+    public Mono<Long> countWithFilters(SearchRequest request) {
+        Query query = buildSearchQuery(request);
+        return mongoTemplate.count(query, Restaurant.class);
+    }
+
+    private Query buildSearchQuery(SearchRequest request) {
+        List<Criteria> criteriaList = new ArrayList<>();
+
+        // 키워드 검색 (이름 또는 주소)
+        if (request.q() != null && !request.q().isBlank()) {
+            criteriaList.add(new Criteria().orOperator(
+                    Criteria.where("name").regex(request.q(), "i"),
+                    Criteria.where("address").regex(request.q(), "i")
+            ));
+        }
+
+        // 카테고리 필터
+        if (request.category() != null && !request.category().isBlank()) {
+            criteriaList.add(Criteria.where("foodTypes").is(request.category()));
+        }
+
+        // 지역 필터
+        if (request.province() != null && !request.province().isBlank()) {
+            criteriaList.add(Criteria.where("province").is(request.province()));
+        }
+
+        // 평점 필터
+        if (request.minRating() != null) {
+            criteriaList.add(Criteria.where("score.sikSinScore.userScore").gte(request.minRating()));
+        }
+
+        Query query = new Query();
+        if (!criteriaList.isEmpty()) {
+            query.addCriteria(new Criteria().andOperator(criteriaList.toArray(new Criteria[0])));
+        }
+
+        return query;
+    }
+
+    @Override
+    public Flux<Restaurant> findPopularSorted(Pageable pageable) {
+        Query query = new Query();
+        query.with(Sort.by(Sort.Direction.DESC, "score.sikSinScore.userScore"));
+        query.skip(pageable.getOffset());
+        query.limit(pageable.getPageSize());
+
+        return mongoTemplate.find(query, Restaurant.class);
+    }
+
+    @Override
+    public Mono<List<CategoryResponse.CategoryItem>> findAllCategories() {
+        Aggregation aggregation = Aggregation.newAggregation(
+                Aggregation.unwind("foodTypes"),
+                Aggregation.group("foodTypes").count().as("count"),
+                Aggregation.project()
+                        .and("_id").as("name")
+                        .and("count").as("count"),
+                Aggregation.sort(Sort.Direction.DESC, "count")
+        );
+
+        return mongoTemplate.aggregate(aggregation, "restaurant", Document.class)
+                .map(doc -> new CategoryResponse.CategoryItem(
+                        doc.getString("name"),
+                        doc.getInteger("count").longValue()
+                ))
+                .collectList();
+    }
+
+    @Override
+    public Mono<Long> countAll() {
+        return mongoTemplate.count(new Query(), Restaurant.class);
     }
 }

@@ -1,0 +1,116 @@
+import { publicApiClient } from './client'
+import type {
+  Restaurant,
+  RestaurantListResponse,
+  CategoryResponse,
+  SearchParams,
+  PopularParams,
+  PageInfo,
+} from '@/types/restaurant'
+
+interface ApiResponseWrapper<T> {
+  success: boolean
+  data: T
+}
+
+interface BackendRestaurantListResponse {
+  content: Restaurant[]
+  page: PageInfo
+}
+
+function transformListResponse(
+  response: ApiResponseWrapper<BackendRestaurantListResponse>
+): RestaurantListResponse {
+  return {
+    restaurants: response.data.content,
+    pageInfo: response.data.page,
+  }
+}
+
+export async function searchRestaurants(
+  params: SearchParams = {}
+): Promise<RestaurantListResponse> {
+  const queryParams = new URLSearchParams()
+
+  if (params.q) queryParams.set('q', params.q)
+  if (params.category) queryParams.set('category', params.category)
+  if (params.minRating !== undefined)
+    queryParams.set('minRating', params.minRating.toString())
+  if (params.sort) queryParams.set('sort', params.sort)
+  if (params.page !== undefined) queryParams.set('page', params.page.toString())
+  if (params.size !== undefined) queryParams.set('size', params.size.toString())
+
+  const queryString = queryParams.toString()
+  const endpoint = `/api/v1/restaurants/search${queryString ? `?${queryString}` : ''}`
+
+  const response =
+    await publicApiClient<ApiResponseWrapper<BackendRestaurantListResponse>>(
+      endpoint
+    )
+  return transformListResponse(response)
+}
+
+export async function getCategories(): Promise<CategoryResponse> {
+  const response =
+    await publicApiClient<ApiResponseWrapper<CategoryResponse>>(
+      '/api/v1/restaurants/categories'
+    )
+  return response.data
+}
+
+export async function getPopularRestaurants(
+  params: PopularParams = {}
+): Promise<RestaurantListResponse> {
+  const queryParams = new URLSearchParams()
+
+  if (params.page !== undefined) queryParams.set('page', params.page.toString())
+  if (params.size !== undefined) queryParams.set('size', params.size.toString())
+
+  const queryString = queryParams.toString()
+  const endpoint = `/api/v1/restaurants/popular${queryString ? `?${queryString}` : ''}`
+
+  const response =
+    await publicApiClient<ApiResponseWrapper<BackendRestaurantListResponse>>(
+      endpoint
+    )
+  return transformListResponse(response)
+}
+
+export async function getRestaurantById(id: string): Promise<Restaurant> {
+  const response = await publicApiClient<ApiResponseWrapper<Restaurant>>(
+    `/api/v1/restaurants/${id}`
+  )
+  return response.data
+}
+
+export async function getNearbyRestaurants(params: {
+  lat: number
+  lng: number
+  radius?: number
+  category?: string
+  minRating?: number
+  sort?: 'distance' | 'rating'
+  page?: number
+  size?: number
+}): Promise<RestaurantListResponse> {
+  const queryParams = new URLSearchParams()
+
+  queryParams.set('lat', params.lat.toString())
+  queryParams.set('lng', params.lng.toString())
+  if (params.radius !== undefined)
+    queryParams.set('radius', params.radius.toString())
+  if (params.category) queryParams.set('category', params.category)
+  if (params.minRating !== undefined)
+    queryParams.set('minRating', params.minRating.toString())
+  if (params.sort) queryParams.set('sort', params.sort)
+  if (params.page !== undefined) queryParams.set('page', params.page.toString())
+  if (params.size !== undefined) queryParams.set('size', params.size.toString())
+
+  const endpoint = `/api/v1/restaurants/nearby?${queryParams.toString()}`
+
+  const response =
+    await publicApiClient<ApiResponseWrapper<BackendRestaurantListResponse>>(
+      endpoint
+    )
+  return transformListResponse(response)
+}

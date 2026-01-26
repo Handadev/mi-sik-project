@@ -103,8 +103,25 @@ export interface PageInfo {
   hasPrevious: boolean
 }
 
-export interface CategoryResponse {
-  categories: string[]
+export interface CategoryItem {
+  name: string
+  count: number
+}
+
+export type CategoryResponse = CategoryItem[]
+
+export interface SearchParams {
+  q?: string
+  category?: string
+  minRating?: number
+  sort?: 'rating' | 'distance' | 'review'
+  page?: number
+  size?: number
+}
+
+export interface PopularParams {
+  page?: number
+  size?: number
 }
 
 // Ribbon 타입별 표시 텍스트

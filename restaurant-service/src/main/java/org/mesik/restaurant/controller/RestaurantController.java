@@ -3,7 +3,10 @@ package org.mesik.restaurant.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.mesik.restaurant.dto.request.NearbySearchRequest;
+import org.mesik.restaurant.dto.request.PopularRequest;
+import org.mesik.restaurant.dto.request.SearchRequest;
 import org.mesik.restaurant.dto.response.ApiResponse;
+import org.mesik.restaurant.dto.response.CategoryResponse;
 import org.mesik.restaurant.dto.response.RestaurantListResponse;
 import org.mesik.restaurant.dto.response.RestaurantResponse;
 import org.mesik.restaurant.service.RestaurantService;
@@ -13,6 +16,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/restaurants")
@@ -31,6 +36,26 @@ public class RestaurantController {
     public Mono<ResponseEntity<ApiResponse<RestaurantListResponse>>> getNearbyRestaurants(
             @Valid NearbySearchRequest request) {
         return restaurantService.findNearby(request)
+                .map(result -> ResponseEntity.ok(ApiResponse.success(result)));
+    }
+
+    @GetMapping("/search")
+    public Mono<ResponseEntity<ApiResponse<RestaurantListResponse>>> searchRestaurants(
+            @Valid SearchRequest request) {
+        return restaurantService.search(request)
+                .map(result -> ResponseEntity.ok(ApiResponse.success(result)));
+    }
+
+    @GetMapping("/categories")
+    public Mono<ResponseEntity<ApiResponse<List<CategoryResponse.CategoryItem>>>> getCategories() {
+        return restaurantService.getCategories()
+                .map(categories -> ResponseEntity.ok(ApiResponse.success(categories)));
+    }
+
+    @GetMapping("/popular")
+    public Mono<ResponseEntity<ApiResponse<RestaurantListResponse>>> getPopularRestaurants(
+            @Valid PopularRequest request) {
+        return restaurantService.getPopular(request)
                 .map(result -> ResponseEntity.ok(ApiResponse.success(result)));
     }
 }

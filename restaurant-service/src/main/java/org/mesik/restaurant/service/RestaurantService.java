@@ -3,6 +3,9 @@ package org.mesik.restaurant.service;
 import lombok.RequiredArgsConstructor;
 import org.mesik.restaurant.domain.document.Restaurant;
 import org.mesik.restaurant.dto.request.NearbySearchRequest;
+import org.mesik.restaurant.dto.request.PopularRequest;
+import org.mesik.restaurant.dto.request.SearchRequest;
+import org.mesik.restaurant.dto.response.CategoryResponse;
 import org.mesik.restaurant.dto.response.PageInfo;
 import org.mesik.restaurant.dto.response.RestaurantListResponse;
 import org.mesik.restaurant.dto.response.RestaurantResponse;
@@ -39,6 +42,48 @@ public class RestaurantService {
                 .collectList();
 
         Mono<Long> countMono = restaurantCustomRepository.countNearbyWithFilters(request);
+
+        return Mono.zip(contentMono, countMono)
+                .map(tuple -> {
+                    List<RestaurantResponse> content = tuple.getT1();
+                    Long totalElements = tuple.getT2();
+                    PageInfo pageInfo = PageInfo.of(request.page(), request.size(), totalElements);
+                    return RestaurantListResponse.of(content, pageInfo);
+                });
+    }
+
+    public Mono<RestaurantListResponse> search(SearchRequest request) {
+        Pageable pageable = PageRequest.of(request.page(), request.size());
+
+        Mono<List<RestaurantResponse>> contentMono = restaurantCustomRepository
+                .searchWithFilters(request, pageable)
+                .map(RestaurantResponse::from)
+                .collectList();
+
+        Mono<Long> countMono = restaurantCustomRepository.countWithFilters(request);
+
+        return Mono.zip(contentMono, countMono)
+                .map(tuple -> {
+                    List<RestaurantResponse> content = tuple.getT1();
+                    Long totalElements = tuple.getT2();
+                    PageInfo pageInfo = PageInfo.of(request.page(), request.size(), totalElements);
+                    return RestaurantListResponse.of(content, pageInfo);
+                });
+    }
+
+    public Mono<List<CategoryResponse.CategoryItem>> getCategories() {
+        return restaurantCustomRepository.findAllCategories();
+    }
+
+    public Mono<RestaurantListResponse> getPopular(PopularRequest request) {
+        Pageable pageable = PageRequest.of(request.page(), request.size());
+
+        Mono<List<RestaurantResponse>> contentMono = restaurantCustomRepository
+                .findPopularSorted(pageable)
+                .map(RestaurantResponse::from)
+                .collectList();
+
+        Mono<Long> countMono = restaurantCustomRepository.countAll();
 
         return Mono.zip(contentMono, countMono)
                 .map(tuple -> {
