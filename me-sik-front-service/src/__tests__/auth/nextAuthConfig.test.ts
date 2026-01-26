@@ -173,6 +173,83 @@ describe('NextAuth 설정', () => {
     })
   })
 
+  describe('Google OAuth Provider', () => {
+    it('google-oauth Provider가 설정되어 있어야 한다', async () => {
+      const { authConfig } = await import('@/auth.config')
+
+      const googleOAuthProvider = authConfig.providers?.find(
+        (p: { id?: string }) => p.id === 'google-oauth'
+      )
+      expect(googleOAuthProvider).toBeDefined()
+    })
+
+    it('올바른 authorization code로 로그인 시 사용자 정보를 반환해야 한다', async () => {
+      const mockUser = {
+        userId: '1',
+        email: 'test@example.com',
+        nickname: 'GoogleUser',
+        accessToken: 'mock-access-token',
+        refreshToken: 'mock-refresh-token',
+      }
+
+      // API response wrapper
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: mockUser,
+        }),
+      } as Response)
+
+      const { authConfig } = await import('@/auth.config')
+      const googleOAuthProvider = authConfig.providers?.find(
+        (p: { id?: string }) => p.id === 'google-oauth'
+      ) as { authorize?: (credentials: Record<string, unknown>) => Promise<unknown> }
+
+      const result = await googleOAuthProvider?.authorize?.({
+        code: 'valid-authorization-code',
+      })
+
+      expect(result).toEqual({
+        id: mockUser.userId,
+        email: mockUser.email,
+        name: mockUser.nickname,
+        accessToken: mockUser.accessToken,
+        refreshToken: mockUser.refreshToken,
+      })
+    })
+
+    it('잘못된 authorization code로 로그인 시 null을 반환해야 한다', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({ message: 'Invalid authorization code' }),
+      } as Response)
+
+      const { authConfig } = await import('@/auth.config')
+      const googleOAuthProvider = authConfig.providers?.find(
+        (p: { id?: string }) => p.id === 'google-oauth'
+      ) as { authorize?: (credentials: Record<string, unknown>) => Promise<unknown> }
+
+      const result = await googleOAuthProvider?.authorize?.({
+        code: 'invalid-code',
+      })
+
+      expect(result).toBeNull()
+    })
+
+    it('authorization code가 없으면 null을 반환해야 한다', async () => {
+      const { authConfig } = await import('@/auth.config')
+      const googleOAuthProvider = authConfig.providers?.find(
+        (p: { id?: string }) => p.id === 'google-oauth'
+      ) as { authorize?: (credentials: Record<string, unknown>) => Promise<unknown> }
+
+      const result = await googleOAuthProvider?.authorize?.({})
+
+      expect(result).toBeNull()
+    })
+  })
+
   describe('Session Callback', () => {
     it('세션에 사용자 ID와 accessToken을 포함해야 한다', async () => {
       const { authConfig } = await import('@/auth.config')

@@ -26,9 +26,8 @@ function OAuthCallbackContent() {
 
     const handleOAuthCallback = async () => {
       try {
-        const result = await signIn('credentials', {
+        const result = await signIn('google-oauth', {
           code,
-          provider: 'google',
           redirect: false,
         })
 

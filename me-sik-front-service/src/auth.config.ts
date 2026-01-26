@@ -50,6 +50,47 @@ export const authConfig: NextAuthConfig = {
         }
       },
     }),
+    // Google OAuth Provider - 백엔드 OAuth 콜백 연동
+    Credentials({
+      id: 'google-oauth',
+      name: 'Google OAuth',
+      credentials: {
+        code: { label: 'Authorization Code', type: 'text' },
+      },
+      async authorize(credentials) {
+        if (!credentials?.code) {
+          return null
+        }
+
+        try {
+          const response = await fetch(
+            `${API_URL}/api/v1/auth/oauth/google/callback?code=${encodeURIComponent(credentials.code as string)}`,
+            {
+              method: 'GET',
+              headers: { 'Content-Type': 'application/json' },
+            }
+          )
+
+          if (!response.ok) {
+            return null
+          }
+
+          const result = await response.json()
+          const data = result.data || result
+
+          return {
+            id: data.userId,
+            email: data.email,
+            name: data.nickname,
+            accessToken: data.accessToken,
+            refreshToken: data.refreshToken,
+          }
+        } catch (error) {
+          console.error('Google OAuth error:', error)
+          return null
+        }
+      },
+    }),
   ],
 
   session: {
