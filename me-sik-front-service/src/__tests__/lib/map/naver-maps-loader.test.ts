@@ -21,7 +21,7 @@ describe('naver-maps-loader', () => {
     it('Naver Maps API 스크립트 URL을 반환해야 함', () => {
       const url = getNaverMapScriptUrl();
       expect(url).toContain('oapi.map.naver.com');
-      expect(url).toContain('ncpClientId');
+      expect(url).toContain('ncpKeyId');
     });
   });
 
