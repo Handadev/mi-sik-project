@@ -4,14 +4,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mesik.review.domain.enums.ReviewStatus;
+import org.mesik.review.domain.enums.ReportReason;
+import org.mesik.review.domain.enums.ReportStatus;
+import org.mesik.review.domain.enums.ReportTargetType;
+import org.mesik.review.dto.request.ReportCreateRequest;
 import org.mesik.review.dto.request.ReviewCreateRequest;
 import org.mesik.review.dto.request.ReviewUpdateRequest;
+import org.mesik.review.dto.response.LikeResponse;
 import org.mesik.review.dto.response.PageInfo;
+import org.mesik.review.dto.response.ReportResponse;
 import org.mesik.review.dto.response.ReviewDTO;
 import org.mesik.review.dto.response.ReviewDetailDTO;
 import org.mesik.review.dto.response.ReviewListResponse;
 import org.mesik.review.exception.BusinessException;
 import org.mesik.review.exception.ErrorCode;
+import org.mesik.review.service.ReportService;
+import org.mesik.review.service.ReviewLikeService;
 import org.mesik.review.service.ReviewService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -48,6 +56,12 @@ class ReviewControllerTest {
 
     @MockitoBean
     private ReviewService reviewService;
+
+    @MockitoBean
+    private ReviewLikeService reviewLikeService;
+
+    @MockitoBean
+    private ReportService reportService;
 
     private WebTestClient webTestClient;
 
@@ -209,5 +223,115 @@ class ReviewControllerTest {
                 .expectBody()
                 .jsonPath("$.success").isEqualTo(true)
                 .jsonPath("$.data.reviews").isArray();
+    }
+
+    @Test
+    @DisplayName("좋아요를 추가할 수 있다")
+    void shouldAddLike() {
+        // given
+        LikeResponse likeResponse = LikeResponse.of(1L, true, 11);
+
+        when(reviewLikeService.addLike(anyLong(), anyLong()))
+                .thenReturn(Mono.just(likeResponse));
+
+        // when & then
+        webTestClient.post()
+                .uri("/api/v1/reviews/1/like")
+                .header("X-User-Id", "2")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.success").isEqualTo(true)
+                .jsonPath("$.data.liked").isEqualTo(true)
+                .jsonPath("$.data.likeCount").isEqualTo(11);
+    }
+
+    @Test
+    @DisplayName("좋아요를 취소할 수 있다")
+    void shouldRemoveLike() {
+        // given
+        LikeResponse likeResponse = LikeResponse.of(1L, false, 10);
+
+        when(reviewLikeService.removeLike(anyLong(), anyLong()))
+                .thenReturn(Mono.just(likeResponse));
+
+        // when & then
+        webTestClient.delete()
+                .uri("/api/v1/reviews/1/like")
+                .header("X-User-Id", "2")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.success").isEqualTo(true)
+                .jsonPath("$.data.liked").isEqualTo(false)
+                .jsonPath("$.data.likeCount").isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("좋아요 여부를 확인할 수 있다")
+    void shouldCheckLikeStatus() {
+        // given
+        LikeResponse likeResponse = LikeResponse.of(1L, true, 10);
+
+        when(reviewLikeService.isLiked(anyLong(), anyLong()))
+                .thenReturn(Mono.just(likeResponse));
+
+        // when & then
+        webTestClient.get()
+                .uri("/api/v1/reviews/1/like")
+                .header("X-User-Id", "2")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.success").isEqualTo(true)
+                .jsonPath("$.data.liked").isEqualTo(true)
+                .jsonPath("$.data.likeCount").isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("신고를 생성할 수 있다")
+    void shouldCreateReport() {
+        // given
+        ReportResponse reportResponse = new ReportResponse(
+                1L, 2L, ReportTargetType.REVIEW, 1L,
+                ReportReason.SPAM, "스팸 리뷰입니다",
+                ReportStatus.PENDING, LocalDateTime.now()
+        );
+
+        when(reportService.createReport(anyLong(), anyLong(), any(ReportCreateRequest.class)))
+                .thenReturn(Mono.just(reportResponse));
+
+        // when & then
+        webTestClient.post()
+                .uri("/api/v1/reviews/1/report")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-User-Id", "2")
+                .bodyValue("""
+                        {
+                            "reason": "SPAM",
+                            "description": "스팸 리뷰입니다"
+                        }
+                        """)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.success").isEqualTo(true)
+                .jsonPath("$.data.reason").isEqualTo("SPAM")
+                .jsonPath("$.data.status").isEqualTo("PENDING");
+    }
+
+    @Test
+    @DisplayName("이미 좋아요한 리뷰에 좋아요 시 409를 반환한다")
+    void shouldReturn409WhenAlreadyLiked() {
+        // given
+        when(reviewLikeService.addLike(anyLong(), anyLong()))
+                .thenReturn(Mono.error(new BusinessException(ErrorCode.ALREADY_LIKED)));
+
+        // when & then
+        webTestClient.post()
+                .uri("/api/v1/reviews/1/like")
+                .header("X-User-Id", "2")
+                .exchange()
+                .expectStatus().isEqualTo(409);
     }
 }
