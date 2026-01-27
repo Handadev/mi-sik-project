@@ -13,13 +13,16 @@ import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.BlueRibbonRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
+import org.mesik.crawling.repository.RestaurantGeoRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +38,15 @@ class DataSetServiceTest {
 
     @Mock
     private RestaurantRepository restaurantRepository;
+
+    @Mock
+    private RestaurantGeoRepository geoRepository;
+
+    @Mock
+    private DuplicateDetector duplicateDetector;
+
+    @Mock
+    private MergeDataService mergeDataService;
 
     @Mock
     private BlueRibbonConverter blueRibbonConverter;
@@ -54,7 +66,14 @@ class DataSetServiceTest {
                 sikSinConverter,
                 michelinConverter
         );
-        dataSetService = new DataSetServiceImpl(dynamicRepository, restaurantRepository, converters);
+        dataSetService = new DataSetServiceImpl(
+                dynamicRepository,
+                restaurantRepository,
+                geoRepository,
+                duplicateDetector,
+                mergeDataService,
+                converters
+        );
     }
 
     @Test
@@ -250,5 +269,199 @@ class DataSetServiceTest {
                 .cpId(Restaurant.CpId.builder().blueRibbonId(blueRibbonId).build())
                 .address("서울시 강남구 테헤란로 123")
                 .build();
+    }
+
+    private Restaurant createRestaurantWithCoordinates(String name, Long blueRibbonId, double lng, double lat) {
+        return Restaurant.builder()
+                .id(UUID.randomUUID().toString())
+                .name(name)
+                .cpId(Restaurant.CpId.builder().blueRibbonId(blueRibbonId).build())
+                .address("서울시 강남구 테헤란로 123")
+                .coordinates(new GeoJsonPoint(lng, lat))
+                .build();
+    }
+
+    // ========== 중복 감지 및 병합 관련 테스트 ==========
+
+    @Test
+    @DisplayName("신규 데이터 저장 시 Redis Geo에 위치를 등록해야 한다")
+    void shouldRegisterLocationToRedisGeoOnNewInsert() {
+        // given
+        Document doc = createBlueRibbonDocument(1L, "신규 레스토랑");
+        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+
+        when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
+
+        BlueRibbonRawData rawData = createBlueRibbonRawData(1L, "신규 레스토랑");
+        when(blueRibbonConverter.fromDocument(anyMap())).thenReturn(rawData);
+
+        String restaurantId = UUID.randomUUID().toString();
+        Restaurant restaurant = createRestaurantWithCoordinates("신규 레스토랑", 1L, 127.0, 37.5);
+        restaurant = Restaurant.builder()
+                .id(restaurantId)
+                .name(restaurant.getName())
+                .cpId(restaurant.getCpId())
+                .address(restaurant.getAddress())
+                .coordinates(restaurant.getCoordinates())
+                .build();
+
+        when(blueRibbonConverter.convert(rawData)).thenReturn(restaurant);
+        when(duplicateDetector.findDuplicate(any(Restaurant.class))).thenReturn(Optional.empty());
+        when(restaurantRepository.save(any(Restaurant.class))).thenReturn(restaurant);
+
+        // when
+        DataSetService.SyncSummary summary = dataSetService.syncByCpType(CpType.BLUE_RIBBON);
+
+        // then
+        assertThat(summary.insertCount()).isEqualTo(1);
+        assertThat(summary.mergeCount()).isEqualTo(0);
+        verify(geoRepository).addLocation(eq(restaurantId), eq(127.0), eq(37.5));
+    }
+
+    @Test
+    @DisplayName("중복 감지 시 기존 데이터와 병합 후 저장해야 한다")
+    void shouldMergeWithExistingDataWhenDuplicateDetected() {
+        // given
+        Document doc = createBlueRibbonDocument(1L, "중복 레스토랑");
+        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+
+        when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
+
+        BlueRibbonRawData rawData = createBlueRibbonRawData(1L, "중복 레스토랑");
+        when(blueRibbonConverter.fromDocument(anyMap())).thenReturn(rawData);
+
+        Restaurant incomingRestaurant = createRestaurantWithCoordinates("중복 레스토랑", 1L, 127.0, 37.5);
+        when(blueRibbonConverter.convert(rawData)).thenReturn(incomingRestaurant);
+
+        // 기존에 존재하는 레스토랑
+        Restaurant existingRestaurant = Restaurant.builder()
+                .id("existing-id")
+                .name("기존 레스토랑")
+                .address("서울시 강남구 테헤란로 100")
+                .phone("02-1111-1111")
+                .build();
+
+        DuplicateDetector.DuplicateResult duplicateResult =
+                new DuplicateDetector.DuplicateResult(existingRestaurant, 0.85, 0.92);
+        when(duplicateDetector.findDuplicate(any(Restaurant.class))).thenReturn(Optional.of(duplicateResult));
+
+        // 병합된 결과
+        Restaurant mergedRestaurant = Restaurant.builder()
+                .id("existing-id")
+                .name("기존 레스토랑")
+                .address("서울시 강남구 테헤란로 100")
+                .phone("02-1111-1111")
+                .cpId(Restaurant.CpId.builder().blueRibbonId(1L).build())
+                .coordinates(new GeoJsonPoint(127.0, 37.5))
+                .build();
+        when(mergeDataService.merge(existingRestaurant, incomingRestaurant)).thenReturn(mergedRestaurant);
+        when(restaurantRepository.save(mergedRestaurant)).thenReturn(mergedRestaurant);
+
+        // when
+        DataSetService.SyncSummary summary = dataSetService.syncByCpType(CpType.BLUE_RIBBON);
+
+        // then
+        assertThat(summary.insertCount()).isEqualTo(0);
+        assertThat(summary.mergeCount()).isEqualTo(1);
+        assertThat(summary.successCount()).isEqualTo(1);
+
+        verify(mergeDataService).merge(existingRestaurant, incomingRestaurant);
+        verify(restaurantRepository).save(mergedRestaurant);
+        // 병합 시에는 기존 ID의 위치 갱신
+        verify(geoRepository).addLocation(eq("existing-id"), eq(127.0), eq(37.5));
+    }
+
+    @Test
+    @DisplayName("좌표가 없는 데이터는 중복 감지 없이 바로 저장해야 한다")
+    void shouldSaveDirectlyWhenNoCoordinates() {
+        // given
+        Document doc = createBlueRibbonDocument(1L, "좌표없는 레스토랑");
+        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+
+        when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
+
+        BlueRibbonRawData rawData = createBlueRibbonRawData(1L, "좌표없는 레스토랑");
+        when(blueRibbonConverter.fromDocument(anyMap())).thenReturn(rawData);
+
+        // 좌표 없는 레스토랑
+        Restaurant restaurant = createRestaurant("좌표없는 레스토랑", 1L);
+        when(blueRibbonConverter.convert(rawData)).thenReturn(restaurant);
+        when(restaurantRepository.save(any(Restaurant.class))).thenReturn(restaurant);
+
+        // when
+        DataSetService.SyncSummary summary = dataSetService.syncByCpType(CpType.BLUE_RIBBON);
+
+        // then
+        assertThat(summary.successCount()).isEqualTo(1);
+        assertThat(summary.insertCount()).isEqualTo(1);
+
+        // 중복 감지 호출 안 됨
+        verify(duplicateDetector, never()).findDuplicate(any());
+        // Redis Geo 등록 안 됨
+        verify(geoRepository, never()).addLocation(anyString(), anyDouble(), anyDouble());
+        // 바로 저장
+        verify(restaurantRepository).save(any(Restaurant.class));
+    }
+
+    @Test
+    @DisplayName("SyncSummary에 insertCount와 mergeCount가 정확히 집계되어야 한다")
+    void shouldCountInsertAndMergeCorrectly() {
+        // given: 3개 데이터 - 1개 신규, 1개 중복, 1개 좌표없음
+        Document doc1 = createBlueRibbonDocument(1L, "신규");
+        Document doc2 = createBlueRibbonDocument(2L, "중복");
+        Document doc3 = createBlueRibbonDocument(3L, "좌표없음");
+
+        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING"))
+                .thenReturn(List.of(doc1, doc2, doc3));
+
+        when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
+
+        // 각각의 raw data
+        BlueRibbonRawData rawData1 = createBlueRibbonRawData(1L, "신규");
+        BlueRibbonRawData rawData2 = createBlueRibbonRawData(2L, "중복");
+        BlueRibbonRawData rawData3 = createBlueRibbonRawData(3L, "좌표없음");
+
+        when(blueRibbonConverter.fromDocument(argThat(map -> map != null && Long.valueOf(1L).equals(map.get("_id")))))
+                .thenReturn(rawData1);
+        when(blueRibbonConverter.fromDocument(argThat(map -> map != null && Long.valueOf(2L).equals(map.get("_id")))))
+                .thenReturn(rawData2);
+        when(blueRibbonConverter.fromDocument(argThat(map -> map != null && Long.valueOf(3L).equals(map.get("_id")))))
+                .thenReturn(rawData3);
+
+        // 레스토랑 변환
+        Restaurant restaurant1 = createRestaurantWithCoordinates("신규", 1L, 127.0, 37.5);
+        Restaurant restaurant2 = createRestaurantWithCoordinates("중복", 2L, 127.1, 37.6);
+        Restaurant restaurant3 = createRestaurant("좌표없음", 3L); // 좌표 없음
+
+        when(blueRibbonConverter.convert(rawData1)).thenReturn(restaurant1);
+        when(blueRibbonConverter.convert(rawData2)).thenReturn(restaurant2);
+        when(blueRibbonConverter.convert(rawData3)).thenReturn(restaurant3);
+
+        // 중복 감지 결과
+        when(duplicateDetector.findDuplicate(restaurant1)).thenReturn(Optional.empty()); // 신규
+        Restaurant existingForDoc2 = Restaurant.builder().id("existing-2").name("기존2").build();
+        when(duplicateDetector.findDuplicate(restaurant2))
+                .thenReturn(Optional.of(new DuplicateDetector.DuplicateResult(existingForDoc2, 0.9, 0.95)));
+
+        // 병합 결과
+        Restaurant merged2 = Restaurant.builder()
+                .id("existing-2")
+                .name("기존2")
+                .cpId(Restaurant.CpId.builder().blueRibbonId(2L).build())
+                .coordinates(new GeoJsonPoint(127.1, 37.6))
+                .build();
+        when(mergeDataService.merge(existingForDoc2, restaurant2)).thenReturn(merged2);
+
+        when(restaurantRepository.save(any(Restaurant.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // when
+        DataSetService.SyncSummary summary = dataSetService.syncByCpType(CpType.BLUE_RIBBON);
+
+        // then
+        assertThat(summary.totalCount()).isEqualTo(3);
+        assertThat(summary.successCount()).isEqualTo(3);
+        assertThat(summary.insertCount()).isEqualTo(2); // 신규 + 좌표없음
+        assertThat(summary.mergeCount()).isEqualTo(1);  // 중복
+        assertThat(summary.failureCount()).isEqualTo(0);
     }
 }

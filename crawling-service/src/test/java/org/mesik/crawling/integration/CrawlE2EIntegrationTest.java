@@ -13,10 +13,13 @@ import org.mesik.crawling.crawler.Crawler;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
+import org.mesik.crawling.repository.RestaurantGeoRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
 import org.mesik.crawling.service.CrawlService;
 import org.mesik.crawling.service.DataSetService;
 import org.mesik.crawling.service.DataSetServiceImpl;
+import org.mesik.crawling.service.DuplicateDetector;
+import org.mesik.crawling.service.MergeDataService;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -26,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,6 +53,15 @@ class CrawlE2EIntegrationTest {
     @Mock
     private RestaurantRepository restaurantRepository;
 
+    @Mock
+    private RestaurantGeoRepository geoRepository;
+
+    @Mock
+    private DuplicateDetector duplicateDetector;
+
+    @Mock
+    private MergeDataService mergeDataService;
+
     private CrawlService crawlService;
     private DataSetService dataSetService;
     private BlueRibbonConverter blueRibbonConverter;
@@ -62,7 +75,22 @@ class CrawlE2EIntegrationTest {
         crawlService = new CrawlService(crawlers, dynamicRepository);
 
         List<RestaurantConverter<?>> converters = List.of(blueRibbonConverter);
-        dataSetService = new DataSetServiceImpl(dynamicRepository, restaurantRepository, converters);
+        dataSetService = new DataSetServiceImpl(
+                dynamicRepository,
+                restaurantRepository,
+                geoRepository,
+                duplicateDetector,
+                mergeDataService,
+                converters
+        );
+
+        // 기본 동작: 중복 없음 (신규 데이터로 처리)
+        lenient().when(duplicateDetector.findDuplicate(any(Restaurant.class)))
+                .thenReturn(Optional.empty());
+
+        // 기본 동작: save() 호출 시 입력값 그대로 반환
+        lenient().when(restaurantRepository.save(any(Restaurant.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Nested

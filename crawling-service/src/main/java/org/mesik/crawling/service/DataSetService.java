@@ -20,9 +20,19 @@ public interface DataSetService {
             int totalCount,
             int successCount,
             int failureCount,
+            int insertCount,
+            int mergeCount,
             LocalDateTime startTime,
             LocalDateTime endTime
     ) {
+        /**
+         * 하위 호환성을 위한 생성자 (insertCount, mergeCount 없이)
+         */
+        public SyncSummary(CpType cpType, int totalCount, int successCount, int failureCount,
+                          LocalDateTime startTime, LocalDateTime endTime) {
+            this(cpType, totalCount, successCount, failureCount, successCount, 0, startTime, endTime);
+        }
+
         public long durationSeconds() {
             return java.time.Duration.between(startTime, endTime).getSeconds();
         }
