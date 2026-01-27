@@ -9,26 +9,53 @@ description: 프로젝트의 task 관리 규칙을 설명합니다. 루트/컴�
 
 > **참고**: 이 문서의 모든 디렉토리 구조, 템플릿, 예시는 **형식 설명을 위한 예시**입니다. 실제 프로젝트의 서비스 및 작업 내용은 CLAUDE.md를 참조하세요.
 
+## Task 파일 명명 규칙
+
+### 파일명 형식
+
+```
+task_yyyyMMdd_NN_작업대제목.md
+       │       │      │
+       │       │      └── 작업 대제목 (예: phase4, hotfix-login, feature-search)
+       │       └── 순번: 같은 날 task 추가 시 01, 02, 03... 증가
+       └── 날짜: 20260127 형식
+```
+
+### 예시
+
+| 파일명 | 설명 |
+|--------|------|
+| `task_20260127_01_phase4.md` | 1월 27일 첫 번째 task (Phase 4 작업) |
+| `task_20260127_02_bugfix-auth.md` | 1월 27일 두 번째 task (인증 버그 수정) |
+| `task_20260128_01_phase4.md` | 1월 28일 첫 번째 task (Phase 4 계속) |
+
+### 순번 규칙
+
+- 같은 날 새 task 생성 시 기존 task 파일 확인
+- 가장 높은 순번 + 1로 새 파일 생성
+- 순번은 항상 2자리 (01, 02, ..., 99)
+
 ## Task 파일 구조
 
 > 아래는 구조 설명을 위한 예시입니다.
 
 ```
 루트 폴더
-├── tasks/                          ← 루트: Phase별 전체 진행
-│   └── task_yyyyMMdd.md
+├── tasks/                          ← 루트: 전체 진행
+│   ├── task_20260127_01_phase4.md
+│   └── task_20260127_02_bugfix-auth.md
 │
 ├── {컴포넌트-A}/
 │   └── tasks/                      ← 컴포넌트: 세부 구현
-│       └── task_yyyyMMdd.md
+│       └── task_20260127_01_phase4.md
 │
 ├── {컴포넌트-B}/
 │   └── tasks/
-│       └── task_yyyyMMdd.md
+│       └── task_20260127_01_phase4.md
 │
 └── (다른 컴포넌트)/
     └── tasks/                      ← 컴포넌트: 세부 구현
-        └── task_yyyyMMdd.md
+        └── task_20260127_01_phase4.md
 ```
 
 ## 역할 구분
@@ -249,7 +276,9 @@ git commit 수행
 
 프로그램 종료, 오류, context 유실 시:
 
-1. 먼저 `tasks/task_yyyyMMdd.md` (루트) 확인하여 전체 진행 상황 파악
+1. 먼저 `tasks/` 디렉토리에서 가장 최근 날짜의 task 파일 확인
+   - 파일명: `task_yyyyMMdd_NN_제목.md` 형식
+   - 예: `task_20260127_01_phase4.md`
 2. `[-]` 상태인 컴포넌트의 task 파일 확인
 3. 컴포넌트 task에서 `[-]` 상태인 작업부터 재개
 

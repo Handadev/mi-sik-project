@@ -73,11 +73,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Task 관리
 
-이 프로젝트는 Phase 기반 task 관리 시스템을 사용합니다.
+이 프로젝트는 **날짜 + 순번 기반** task 관리 시스템을 사용합니다.
+
+### 파일 명명 규칙
+
+```
+task_yyyyMMdd_NN_작업대제목.md
+       │       │      │
+       │       │      └── 작업 대제목 (예: phase4, hotfix-login)
+       │       └── 순번: 같은 날 task 추가 시 01, 02, 03... 증가
+       └── 날짜: 20260127 형식
+```
+
+**예시:**
+- `task_20260127_01_phase4.md` - 1월 27일 첫 번째 task (Phase 4)
+- `task_20260127_02_bugfix-auth.md` - 1월 27일 두 번째 task (인증 버그 수정)
 
 ### 파일 구조
-- `./tasks/task_yyyyMMdd.md`: 루트 task (전체 Phase 진행)
-- `./{서비스}/tasks/task_yyyyMMdd.md`: 컴포넌트 task (세부 구현)
+- `./tasks/task_yyyyMMdd_NN_제목.md`: 루트 task (전체 진행)
+- `./{서비스}/tasks/task_yyyyMMdd_NN_제목.md`: 컴포넌트 task (세부 구현)
 
 ### 작업 흐름
 1. 루트 task 확인 → 진행할 Phase/컴포넌트 파악
@@ -144,6 +158,40 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 외부 라이브러리 설정 코드
 
 > **⚠️ TDD를 따르지 않은 코드는 qa-validator 검증에서 실패합니다.**
+
+---
+
+## Claude Code Hooks
+
+qa-validator 실행을 강제하기 위한 hooks가 설정되어 있습니다.
+
+### 설정 파일
+
+| 파일 | 설명 |
+|------|------|
+| `.claude/settings.json` | Hooks 설정 |
+| `.claude/hooks/validate-task-completion.py` | Task 완료 전 qa-validator 검증 확인 |
+| `.claude/hooks/mark-qa-validated.py` | qa-validator 실행 완료 플래그 생성 |
+
+### 동작 방식
+
+1. **TaskUpdate 호출 시** (PreToolUse hook)
+   - status가 "completed"로 변경되는 경우
+   - `.qa-validated` 플래그 파일 존재 여부 확인
+   - 플래그가 없으면 **차단** 및 경고 메시지 출력
+
+2. **Task 도구 실행 후** (PostToolUse hook)
+   - description/prompt에 "qa-validator" 키워드 포함 시
+   - `.qa-validated` 플래그 파일 생성
+   - Task 완료가 가능해짐
+
+### 강제 흐름
+
+```
+코드 작업 완료 → qa-validator 실행 → 플래그 생성 → TaskUpdate(completed) 허용
+```
+
+> **참고**: hooks를 우회하려면 `.claude/.qa-validated` 파일을 수동으로 생성할 수 있습니다.
 
 ---
 
