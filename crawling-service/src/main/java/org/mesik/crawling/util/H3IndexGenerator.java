@@ -58,6 +58,11 @@ public class H3IndexGenerator {
         if (h3Index == null || h3Index.isBlank()) {
             return false;
         }
-        return h3.isValidCell(h3Index);
+        try {
+            return h3.isValidCell(h3Index);
+        } catch (Exception e) {
+            log.debug("Invalid H3 index format: {}", h3Index);
+            return false;
+        }
     }
 }
