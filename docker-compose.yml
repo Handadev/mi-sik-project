@@ -221,6 +221,49 @@ services:
       retries: 5
       start_period: 60s
 
+  crawling-service:
+    build:
+      context: .
+      dockerfile: crawling-service/Dockerfile
+    container_name: matzip-crawling-service
+    restart: unless-stopped
+    environment:
+      # Server
+      CRAWLING_SERVICE_PORT: 8086
+      # MongoDB
+      MONGODB_HOST: mongodb
+      MONGODB_PORT: 27017
+      MONGODB_USERNAME: ${MONGODB_USERNAME:-root}
+      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-matzip123}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-matzip}
+      # Valkey (Redis - Geospatial)
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      # Playwright
+      PLAYWRIGHT_BROWSERS_PATH: /home/appuser/.cache/ms-playwright
+      # JVM (more memory for Playwright browser)
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -XX:InitialRAMPercentage=50.0
+      TZ: Asia/Seoul
+    ports:
+      - "${CRAWLING_SERVICE_PORT:-8086}:8086"
+    networks:
+      - matzip-network
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
   # ============================================
   # Frontend Services
   # ============================================

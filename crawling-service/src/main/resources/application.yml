@@ -15,26 +15,62 @@ spring:
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:}
 
+  batch:
+    jdbc:
+      initialize-schema: never
+    job:
+      enabled: false
+
+# Playwright configuration
+playwright:
+  browser:
+    headless: ${PLAYWRIGHT_HEADLESS:true}
+    type: chromium
+  timeout:
+    navigation: 30000
+    element: 10000
+  user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+# Crawling configuration
 crawling:
   schedule:
-    blue-ribbon: "0 0 2 * * *"   # 매일 02:00
-    sik-sin: "0 0 3 * * *"      # 매일 03:00
-    michelin: "0 0 4 * * *"     # 매일 04:00
+    enabled: ${CRAWLING_SCHEDULE_ENABLED:false}
+    blue-ribbon: "0 0 2 ? * SUN"
+    sik-sin: "0 0 3 ? * SUN"
+    michelin: "0 0 4 ? * SUN"
   retry:
     max-attempts: 3
     delay-ms: 1000
+  page-delay-ms: 2000
+  batch-size: 1000
+
+# Duplicate detection configuration
+duplicate:
+  detection:
+    radius-meters: 100
+    name-similarity-threshold: 0.75
+    address-similarity-threshold: 0.90
+
+# H3 Index configuration
+h3:
+  resolutions:
+    - 5
+    - 6
+    - 7
+    - 8
 
 logging:
   level:
     root: INFO
     org.mesik: DEBUG
     org.springframework.data.mongodb: DEBUG
+    org.springframework.batch: INFO
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,batch
   endpoint:
     health:
       show-details: when-authorized
