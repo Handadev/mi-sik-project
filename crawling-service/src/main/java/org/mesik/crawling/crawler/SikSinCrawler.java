@@ -1,31 +1,47 @@
 package org.mesik.crawling.crawler;
 
-import com.microsoft.playwright.Locator;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.mesik.crawling.config.BrowserManager;
-import org.mesik.crawling.crawler.selector.SikSinSelectors;
 import org.mesik.crawling.domain.CpType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
 
 @Slf4j
 @Component
-public class SikSinCrawler extends BaseCrawler {
+public class SikSinCrawler implements Crawler {
 
-    private static final Pattern ID_PATTERN = Pattern.compile("/P/(\\d+)");
+    private static final String DEFAULT_API_BASE_URL = "https://api.siksinhot.com";
+    private static final String DEFAULT_WEB_BASE_URL = "https://www.siksinhot.com";
+    private static final String AREA_PATH = "/v1/hp/area";
+    private static final String HP_PATH = "/v1/hp";
+    private static final int PAGE_SIZE = 30;
+    private static final Set<String> FOREIGN_AREAS = Set.of(
+            "일본", "해외", "중국", "태국", "베트남", "미국", "유럽"
+    );
+
+    private final WebClient webClient;
+    private final BrowserManager browserManager;
+    private final String apiBaseUrl;
+    private final String webBaseUrl;
+    private final ObjectMapper objectMapper;
 
     public SikSinCrawler(
+            WebClient webClient,
             BrowserManager browserManager,
-            @Value("${crawling.page-delay-ms:2000}") int pageDelayMs) {
-        super(browserManager, pageDelayMs);
+            @Value("${crawling.siksin.api-base-url:" + DEFAULT_API_BASE_URL + "}") String apiBaseUrl,
+            @Value("${crawling.siksin.web-base-url:" + DEFAULT_WEB_BASE_URL + "}") String webBaseUrl) {
+        this.webClient = webClient;
+        this.browserManager = browserManager;
+        this.apiBaseUrl = apiBaseUrl;
+        this.webBaseUrl = webBaseUrl;
+        this.objectMapper = new ObjectMapper();
     }
 
     @Override
@@ -34,138 +50,239 @@ public class SikSinCrawler extends BaseCrawler {
     }
 
     @Override
-    public String getBaseUrl() {
-        return SikSinSelectors.BASE_URL;
-    }
-
-    @Override
-    protected List<String> crawlListPages(Page page) {
-        List<String> detailUrls = new ArrayList<>();
+    public List<CrawlResult> crawl() {
+        List<CrawlResult> results = new ArrayList<>();
+        Page page = null;
 
         try {
-            navigateTo(page, SikSinSelectors.LIST_URL);
+            log.info("Starting SikSin crawl via API");
 
-            boolean hasNextPage = true;
-            int pageNum = 1;
+            // 1. Playwright로 토큰 추출
+            page = browserManager.createPage();
+            String token = extractToken(page);
 
-            while (hasNextPage) {
-                log.debug("Crawling list page {}", pageNum);
+            if (token == null || token.isBlank()) {
+                log.error("Failed to extract SikSin auth token");
+                return results;
+            }
 
-                List<Locator> items = page.locator(SikSinSelectors.RESTAURANT_LINK).all();
-                for (Locator item : items) {
-                    String href = item.getAttribute("href");
-                    if (href != null && href.contains("/P/")) {
-                        String fullUrl = href.startsWith("http") ? href : SikSinSelectors.BASE_URL + href;
-                        detailUrls.add(fullUrl);
+            log.info("Successfully extracted SikSin auth token");
+
+            // 2. 지역 목록 조회
+            List<Area> areas = fetchAreas(token);
+            if (areas.isEmpty()) {
+                log.warn("No areas found");
+                return results;
+            }
+
+            log.info("Found {} Korean areas to crawl", areas.size());
+
+            // 3. 지역별 식당 목록 조회
+            for (Area area : areas) {
+                List<CrawlResult> areaResults = fetchRestaurantsByArea(token, area);
+                results.addAll(areaResults);
+                log.info("Fetched {} restaurants from {}", areaResults.size(), area.name());
+            }
+
+            log.info("SikSin crawl completed: {} results", results.size());
+        } catch (Exception e) {
+            log.error("Error during SikSin crawl: {}", e.getMessage(), e);
+        } finally {
+            browserManager.closePage(page);
+        }
+
+        return results;
+    }
+
+    private String extractToken(Page page) {
+        try {
+            page.navigate(webBaseUrl);
+            page.waitForLoadState();
+
+            Object result = page.evaluate("() => window.__INITIAL_STATE__?.token || window.__INITIAL_STATE__?.auth?.token");
+            if (result != null) {
+                return result.toString();
+            }
+        } catch (Exception e) {
+            log.error("Error extracting token: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private List<Area> fetchAreas(String token) {
+        List<Area> areas = new ArrayList<>();
+
+        try {
+            String response = webClient.get()
+                    .uri(apiBaseUrl + AREA_PATH)
+                    .header("Siksinoauth", token)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+
+            if (response == null) {
+                return areas;
+            }
+
+            JsonNode root = objectMapper.readTree(response);
+            JsonNode data = root.get("data");
+
+            if (data != null && data.isArray()) {
+                for (JsonNode areaNode : data) {
+                    String name = areaNode.get("upHpAreaNm").asText();
+
+                    // 국외 지역 필터링
+                    if (isForeignArea(name)) {
+                        log.debug("Skipping foreign area: {}", name);
+                        continue;
+                    }
+
+                    int id = areaNode.get("upHpAreaId").asInt();
+                    areas.add(new Area(id, name));
+                }
+            }
+        } catch (WebClientResponseException e) {
+            log.error("API error fetching areas: {} {}", e.getStatusCode(), e.getMessage());
+        } catch (Exception e) {
+            log.error("Error fetching areas: {}", e.getMessage());
+        }
+
+        return areas;
+    }
+
+    private boolean isForeignArea(String areaName) {
+        if (areaName == null) return true;
+        return FOREIGN_AREAS.stream().anyMatch(areaName::contains);
+    }
+
+    private List<CrawlResult> fetchRestaurantsByArea(String token, Area area) {
+        List<CrawlResult> results = new ArrayList<>();
+        int offset = 0;
+        int totalCount = Integer.MAX_VALUE;
+
+        while (offset < totalCount) {
+            try {
+                final int currentOffset = offset;
+                String response = webClient.get()
+                        .uri(uriBuilder -> uriBuilder
+                                .path(HP_PATH)
+                                .queryParam("upHpAreaId", area.id())
+                                .queryParam("idx", currentOffset)
+                                .queryParam("limit", PAGE_SIZE)
+                                .queryParam("adYn", "Y")
+                                .queryParam("isBestOrd", "Y")
+                                .build())
+                        .header("Siksinoauth", token)
+                        .retrieve()
+                        .bodyToMono(String.class)
+                        .block();
+
+                if (response == null) {
+                    break;
+                }
+
+                JsonNode root = objectMapper.readTree(response);
+                JsonNode data = root.get("data");
+
+                if (data == null) {
+                    break;
+                }
+
+                totalCount = data.get("totCnt").asInt(0);
+                JsonNode hpList = data.get("hpList");
+
+                if (hpList == null || !hpList.isArray() || hpList.isEmpty()) {
+                    break;
+                }
+
+                for (JsonNode hp : hpList) {
+                    try {
+                        Long id = hp.get("hpIdx").asLong();
+                        Map<String, Object> rawData = parseRestaurant(hp, area.name());
+                        results.add(CrawlResult.success(CpType.SIK_SIN, id, rawData));
+                    } catch (Exception e) {
+                        log.error("Error parsing restaurant: {}", e.getMessage());
                     }
                 }
 
-                Locator nextButton = page.locator(SikSinSelectors.NEXT_PAGE);
-                if (nextButton.count() > 0 && nextButton.isEnabled()) {
-                    nextButton.click();
-                    page.waitForLoadState();
-                    pageNum++;
-                    Thread.sleep(pageDelayMs);
-                } else {
-                    hasNextPage = false;
-                }
+                offset += PAGE_SIZE;
+                log.debug("Fetched {}/{} restaurants from {}", Math.min(offset, totalCount), totalCount, area.name());
+
+            } catch (WebClientResponseException e) {
+                log.error("API error fetching restaurants: {} {}", e.getStatusCode(), e.getMessage());
+                break;
+            } catch (Exception e) {
+                log.error("Error fetching restaurants: {}", e.getMessage());
+                break;
             }
-        } catch (Exception e) {
-            log.error("Error crawling list pages: {}", e.getMessage());
         }
 
-        return detailUrls;
+        return results;
     }
 
-    @Override
-    protected CrawlResult crawlDetailPage(Page page, String url) {
-        Long id = extractId(url);
-        if (id == null) {
-            return CrawlResult.failure(getCpType(), null, "Invalid URL: " + url);
-        }
+    private Map<String, Object> parseRestaurant(JsonNode hp, String province) {
+        Map<String, Object> rawData = new HashMap<>();
 
-        try {
-            navigateTo(page, url);
+        rawData.put("_id", hp.get("hpIdx").asLong());
+        rawData.put("pname", getTextOrNull(hp, "pname"));
+        rawData.put("addr", getTextOrNull(hp, "addr"));
+        rawData.put("addr2", getTextOrNull(hp, "addr2"));
+        rawData.put("lat", getDoubleOrNull(hp, "lat"));
+        rawData.put("lng", getDoubleOrNull(hp, "lng"));
+        rawData.put("bestOrd", getIntOrNull(hp, "bestOrd"));
+        rawData.put("score", getDoubleOrNull(hp, "score"));
+        rawData.put("hpSchCateNm", getTextOrNull(hp, "hpSchCateNm"));
+        rawData.put("parkingYn", getTextOrNull(hp, "parkingYn"));
+        rawData.put("valletYn", getTextOrNull(hp, "valletYn"));
+        rawData.put("province", province);
 
-            Map<String, Object> rawData = new HashMap<>();
-            rawData.put("_id", id);
-
-            // Basic Info
-            rawData.put("pname", getTextSafe(page, SikSinSelectors.RESTAURANT_NAME));
-            rawData.put("addr", getTextSafe(page, SikSinSelectors.ADDRESS_JIBUN));
-            rawData.put("addr2", getTextSafe(page, SikSinSelectors.ADDRESS_ROAD));
-
-            // Coordinates
-            rawData.put("lat", parseDoubleSafe(getAttributeSafe(page, SikSinSelectors.LATITUDE, "value")));
-            rawData.put("lng", parseDoubleSafe(getAttributeSafe(page, SikSinSelectors.LONGITUDE, "value")));
-
-            // Scores
-            rawData.put("bestOrd", parseLongSafe(getTextSafe(page, SikSinSelectors.BEST_ORD)));
-            rawData.put("score", parseDoubleSafe(getTextSafe(page, SikSinSelectors.USER_SCORE)));
-
-            // Category
-            rawData.put("hpSchCateNm", getTextSafe(page, SikSinSelectors.FOOD_TYPE));
-
-            // Parking/Valet
-            String parkingText = getTextSafe(page, SikSinSelectors.PARKING);
-            rawData.put("parkingYn", parkingText != null && parkingText.contains("가능") ? "Y" : "N");
-
-            String valetText = getTextSafe(page, SikSinSelectors.VALET);
-            rawData.put("valletYn", valetText != null && valetText.contains("가능") ? "Y" : "N");
-
-            // Province
-            rawData.put("province", extractProvince(rawData.get("addr2")));
-
-            // Menu
+        // menu
+        JsonNode menuNode = hp.get("menu");
+        if (menuNode != null && menuNode.isArray()) {
             List<Map<String, Object>> menus = new ArrayList<>();
-            List<Locator> menuItems = page.locator(SikSinSelectors.MENU_ITEM).all();
-            for (Locator menuItem : menuItems) {
+            for (JsonNode menuItem : menuNode) {
                 Map<String, Object> menu = new HashMap<>();
-                menu.put("menuNm", getTextSafe(menuItem, SikSinSelectors.MENU_NAME));
-                menu.put("price", parseLongSafe(getTextSafe(menuItem, SikSinSelectors.MENU_PRICE)));
-                if (menu.get("menuNm") != null) {
-                    menus.add(menu);
-                }
+                menu.put("menuNm", getTextOrNull(menuItem, "menuNm"));
+                menu.put("price", getLongOrNull(menuItem, "price"));
+                menus.add(menu);
             }
             rawData.put("menu", menus);
-
-            return CrawlResult.success(getCpType(), id, rawData);
-        } catch (Exception e) {
-            log.error("Error crawling detail page {}: {}", url, e.getMessage());
-            return CrawlResult.failure(getCpType(), id, e.getMessage());
         }
+
+        return rawData;
     }
 
-    private String getTextSafe(Locator parent, String selector) {
-        try {
-            var locator = parent.locator(selector).first();
-            if (locator.count() > 0) {
-                return locator.textContent().trim();
-            }
-        } catch (Exception e) {
-            log.trace("Selector not found in parent: {}", selector);
+    private String getTextOrNull(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
         }
-        return null;
+        return value.asText();
     }
 
-    @Override
-    protected Long extractId(String url) {
-        if (url == null) return null;
-        Matcher matcher = ID_PATTERN.matcher(url);
-        if (matcher.find()) {
-            return parseLongSafe(matcher.group(1));
+    private Double getDoubleOrNull(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
         }
-        return null;
+        return value.asDouble();
     }
 
-    private String extractProvince(Object address) {
-        if (address == null) return null;
-        String addr = address.toString();
-        if (addr.isBlank()) return null;
-        String[] parts = addr.split("\\s+");
-        if (parts.length > 0) {
-            return parts[0];
+    private Integer getIntOrNull(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
         }
-        return null;
+        return value.asInt();
     }
+
+    private Long getLongOrNull(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        return value.asLong();
+    }
+
+    private record Area(int id, String name) {}
 }

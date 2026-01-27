@@ -4,11 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mesik.crawling.crawler.BaseCrawler;
-import org.mesik.crawling.crawler.BlueRibbonCrawler;
 import org.mesik.crawling.crawler.CrawlResult;
-import org.mesik.crawling.crawler.SikSinCrawler;
-import org.mesik.crawling.crawler.MichelinCrawler;
+import org.mesik.crawling.crawler.Crawler;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
 import org.mockito.Mock;
@@ -27,13 +24,13 @@ import static org.mockito.Mockito.*;
 class CrawlServiceTest {
 
     @Mock
-    private BlueRibbonCrawler blueRibbonCrawler;
+    private Crawler blueRibbonCrawler;
 
     @Mock
-    private SikSinCrawler sikSinCrawler;
+    private Crawler sikSinCrawler;
 
     @Mock
-    private MichelinCrawler michelinCrawler;
+    private Crawler michelinCrawler;
 
     @Mock
     private DynamicCollectionRepository repository;
@@ -42,7 +39,7 @@ class CrawlServiceTest {
 
     @BeforeEach
     void setUp() {
-        List<BaseCrawler> crawlers = List.of(blueRibbonCrawler, sikSinCrawler, michelinCrawler);
+        List<Crawler> crawlers = List.of(blueRibbonCrawler, sikSinCrawler, michelinCrawler);
         crawlService = new CrawlService(crawlers, repository);
     }
 

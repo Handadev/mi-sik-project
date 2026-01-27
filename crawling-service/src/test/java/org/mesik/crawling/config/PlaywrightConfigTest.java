@@ -2,34 +2,43 @@ package org.mesik.crawling.config;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-@ActiveProfiles("test")
 @DisplayName("PlaywrightConfig 테스트")
 class PlaywrightConfigTest {
 
-    @Autowired
-    private PlaywrightProperties playwrightProperties;
-
     @Test
-    @DisplayName("Playwright 속성이 올바르게 바인딩되어야 한다")
-    void shouldBindPlaywrightProperties() {
-        assertThat(playwrightProperties).isNotNull();
-        assertThat(playwrightProperties.getBrowser()).isNotNull();
-        assertThat(playwrightProperties.getBrowser().isHeadless()).isTrue();
-        assertThat(playwrightProperties.getBrowser().getType()).isEqualTo("chromium");
+    @DisplayName("Playwright 속성 기본값이 올바르게 설정되어야 한다")
+    void shouldHaveCorrectDefaultValues() {
+        PlaywrightProperties properties = new PlaywrightProperties();
+
+        assertThat(properties.getBrowser()).isNotNull();
+        assertThat(properties.getBrowser().isHeadless()).isTrue();
+        assertThat(properties.getBrowser().getType()).isEqualTo("chromium");
     }
 
     @Test
-    @DisplayName("타임아웃 설정이 올바르게 로드되어야 한다")
-    void shouldLoadTimeoutSettings() {
-        assertThat(playwrightProperties.getTimeout()).isNotNull();
-        assertThat(playwrightProperties.getTimeout().getNavigation()).isGreaterThan(0);
-        assertThat(playwrightProperties.getTimeout().getElement()).isGreaterThan(0);
+    @DisplayName("타임아웃 기본값이 올바르게 설정되어야 한다")
+    void shouldHaveCorrectDefaultTimeouts() {
+        PlaywrightProperties properties = new PlaywrightProperties();
+
+        assertThat(properties.getTimeout()).isNotNull();
+        assertThat(properties.getTimeout().getNavigation()).isEqualTo(30000);
+        assertThat(properties.getTimeout().getElement()).isEqualTo(10000);
+    }
+
+    @Test
+    @DisplayName("속성값을 변경할 수 있어야 한다")
+    void shouldAllowPropertyChanges() {
+        PlaywrightProperties properties = new PlaywrightProperties();
+
+        properties.getBrowser().setHeadless(false);
+        properties.getBrowser().setType("firefox");
+        properties.getTimeout().setNavigation(60000);
+
+        assertThat(properties.getBrowser().isHeadless()).isFalse();
+        assertThat(properties.getBrowser().getType()).isEqualTo("firefox");
+        assertThat(properties.getTimeout().getNavigation()).isEqualTo(60000);
     }
 }

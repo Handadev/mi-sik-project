@@ -50,9 +50,16 @@ dependencies {
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
+    // WebClient (API 호출)
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+
+    // Jackson (JSON 처리)
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+
     // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.batch:spring-batch-test'
+    testImplementation 'org.wiremock:wiremock-standalone:3.10.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

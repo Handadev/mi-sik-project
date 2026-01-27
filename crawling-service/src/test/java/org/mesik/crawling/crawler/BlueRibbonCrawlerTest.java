@@ -1,33 +1,42 @@
 package org.mesik.crawling.crawler;
 
-import com.microsoft.playwright.Page;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mesik.crawling.config.BrowserManager;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import org.junit.jupiter.api.*;
 import org.mesik.crawling.domain.CpType;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.List;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
 @DisplayName("BlueRibbonCrawler 테스트")
 class BlueRibbonCrawlerTest {
 
-    @Mock
-    private BrowserManager browserManager;
-
-    @Mock
-    private Page page;
-
+    private static WireMockServer wireMockServer;
     private BlueRibbonCrawler crawler;
+
+    @BeforeAll
+    static void startWireMock() {
+        wireMockServer = new WireMockServer(wireMockConfig().dynamicPort());
+        wireMockServer.start();
+        WireMock.configureFor("localhost", wireMockServer.port());
+    }
+
+    @AfterAll
+    static void stopWireMock() {
+        wireMockServer.stop();
+    }
 
     @BeforeEach
     void setUp() {
-        crawler = new BlueRibbonCrawler(browserManager, 0);
+        wireMockServer.resetAll();
+        WebClient webClient = WebClient.builder()
+                .baseUrl(wireMockServer.baseUrl())
+                .build();
+        crawler = new BlueRibbonCrawler(webClient, wireMockServer.baseUrl());
     }
 
     @Test
@@ -37,34 +46,182 @@ class BlueRibbonCrawlerTest {
     }
 
     @Test
-    @DisplayName("베이스 URL이 올바르게 반환되어야 한다")
-    void shouldReturnCorrectBaseUrl() {
-        assertThat(crawler.getBaseUrl()).contains("bluer");
+    @DisplayName("API 응답이 비어있을 때 빈 결과 반환")
+    void shouldReturnEmptyResultsWhenApiReturnsEmpty() {
+        // given
+        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                            {
+                                "ribbonCount": {
+                                    "RIBBON_THREE": 0,
+                                    "RIBBON_TWO": 0,
+                                    "RIBBON_ONE": 0
+                                }
+                            }
+                            """)));
+
+        // when
+        List<CrawlResult> results = crawler.crawl();
+
+        // then
+        assertThat(results).isEmpty();
     }
 
     @Test
-    @DisplayName("URL에서 ID를 추출할 수 있어야 한다")
-    void shouldExtractIdFromUrl() {
-        String url = "https://www.bluer.co.kr/restaurant/12345";
-        Long id = crawler.extractId(url);
-        assertThat(id).isEqualTo(12345L);
+    @DisplayName("API 응답에서 식당 데이터를 파싱해야 한다")
+    void shouldParseRestaurantDataFromApiResponse() {
+        // given
+        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                            {
+                                "ribbonCount": {
+                                    "RIBBON_THREE": 1,
+                                    "RIBBON_TWO": 0,
+                                    "RIBBON_ONE": 0
+                                }
+                            }
+                            """)));
+
+        stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                .withQueryParam("ribbonType", equalTo("RIBBON_THREE"))
+                .withQueryParam("page", equalTo("0"))
+                .withQueryParam("size", equalTo("30"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                            {
+                                "_embedded": {
+                                    "restaurants": [
+                                        {
+                                            "id": 12345,
+                                            "headerInfo": {
+                                                "nameKR": "봉래헌",
+                                                "ribbonType": "RIBBON_THREE"
+                                            },
+                                            "defaultInfo": {
+                                                "phone": "02-1234-5678",
+                                                "website": "https://example.com",
+                                                "websiteInstagram": null
+                                            },
+                                            "juso": {
+                                                "roadAddrPart1": "서울 강남구 테헤란로 123",
+                                                "jibunAddr": null,
+                                                "siNm": "서울특별시"
+                                            },
+                                            "gps": {
+                                                "latitude": 37.5665,
+                                                "longitude": 126.9780
+                                            },
+                                            "statusInfo": {
+                                                "parking": "발레 파킹",
+                                                "menu": "한정식 코스"
+                                            },
+                                            "foodTypes": ["한식", "한정식"]
+                                        }
+                                    ]
+                                },
+                                "page": {
+                                    "size": 30,
+                                    "totalElements": 1,
+                                    "totalPages": 1,
+                                    "number": 0
+                                }
+                            }
+                            """)));
+
+        // when
+        List<CrawlResult> results = crawler.crawl();
+
+        // then
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).success()).isTrue();
+        assertThat(results.get(0).cpType()).isEqualTo(CpType.BLUE_RIBBON);
+        assertThat(results.get(0).cpId()).isEqualTo(12345L);
     }
 
     @Test
-    @DisplayName("잘못된 URL에서 ID 추출 시 null을 반환해야 한다")
-    void shouldReturnNullForInvalidUrl() {
-        String url = "https://www.bluer.co.kr/restaurant/invalid";
-        Long id = crawler.extractId(url);
-        assertThat(id).isNull();
+    @DisplayName("여러 페이지의 데이터를 수집해야 한다")
+    void shouldCrawlMultiplePages() {
+        // given
+        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                            {
+                                "ribbonCount": {
+                                    "RIBBON_THREE": 0,
+                                    "RIBBON_TWO": 0,
+                                    "RIBBON_ONE": 35
+                                }
+                            }
+                            """)));
+
+        // 첫 페이지
+        stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                .withQueryParam("ribbonType", equalTo("RIBBON_ONE"))
+                .withQueryParam("page", equalTo("0"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(createRestaurantsResponse(30, 0, 35))));
+
+        // 두 번째 페이지
+        stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                .withQueryParam("ribbonType", equalTo("RIBBON_ONE"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(createRestaurantsResponse(5, 1, 35))));
+
+        // when
+        List<CrawlResult> results = crawler.crawl();
+
+        // then
+        assertThat(results).hasSize(35);
     }
 
     @Test
-    @DisplayName("빈 목록에서 크롤링 시 빈 결과를 반환해야 한다")
-    void shouldReturnEmptyResultsWhenNoRestaurantsFound() {
-        when(browserManager.createPage()).thenReturn(page);
+    @DisplayName("API 오류 시 실패 결과를 반환해야 한다")
+    void shouldReturnFailureOnApiError() {
+        // given
+        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
+                .willReturn(aResponse()
+                        .withStatus(500)));
 
-        var results = crawler.crawl();
+        // when
+        List<CrawlResult> results = crawler.crawl();
 
-        assertThat(results).isNotNull();
+        // then
+        assertThat(results).isEmpty();
+    }
+
+    private String createRestaurantsResponse(int count, int page, int totalElements) {
+        StringBuilder restaurants = new StringBuilder();
+        int startId = page * 30;
+        for (int i = 0; i < count; i++) {
+            if (i > 0) restaurants.append(",");
+            restaurants.append(String.format("""
+                {
+                    "id": %d,
+                    "headerInfo": {"nameKR": "식당%d", "ribbonType": "RIBBON_ONE"},
+                    "defaultInfo": {"phone": null, "website": null, "websiteInstagram": null},
+                    "juso": {"roadAddrPart1": "서울", "jibunAddr": null, "siNm": "서울"},
+                    "gps": {"latitude": 37.5, "longitude": 127.0},
+                    "statusInfo": {"parking": null, "menu": null},
+                    "foodTypes": []
+                }
+                """, startId + i, startId + i));
+        }
+
+        int totalPages = (int) Math.ceil((double) totalElements / 30);
+        return String.format("""
+            {
+                "_embedded": {"restaurants": [%s]},
+                "page": {"size": 30, "totalElements": %d, "totalPages": %d, "number": %d}
+            }
+            """, restaurants, totalElements, totalPages, page);
     }
 }

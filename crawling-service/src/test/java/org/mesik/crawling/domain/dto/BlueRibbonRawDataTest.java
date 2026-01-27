@@ -12,8 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BlueRibbonRawDataTest {
 
     @Test
-    @DisplayName("BlueRibbonRawData를 생성할 수 있어야 한다")
-    void shouldCreateBlueRibbonRawData() {
+    @DisplayName("BlueRibbonRawData를 API 응답으로 생성할 수 있어야 한다")
+    void shouldCreateBlueRibbonRawDataFromApiResponse() {
         // given
         BlueRibbonRawData.HeaderInfo headerInfo = new BlueRibbonRawData.HeaderInfo(
                 "봉래헌", "RIBBON_THREE"
@@ -53,5 +53,18 @@ class BlueRibbonRawDataTest {
         // then
         assertThat(rawData.id()).isEqualTo(1L);
         assertThat(rawData.headerInfo()).isNull();
+    }
+
+    @Test
+    @DisplayName("ribbonType이 RIBBON_ONE, RIBBON_TWO, RIBBON_THREE 중 하나여야 한다")
+    void shouldHaveValidRibbonType() {
+        // given
+        List<String> validTypes = List.of("RIBBON_ONE", "RIBBON_TWO", "RIBBON_THREE");
+
+        // when/then
+        for (String type : validTypes) {
+            BlueRibbonRawData.HeaderInfo headerInfo = new BlueRibbonRawData.HeaderInfo("테스트", type);
+            assertThat(headerInfo.ribbonType()).isEqualTo(type);
+        }
     }
 }

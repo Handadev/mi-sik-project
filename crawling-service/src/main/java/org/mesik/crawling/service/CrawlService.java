@@ -2,8 +2,8 @@ package org.mesik.crawling.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.mesik.crawling.crawler.BaseCrawler;
 import org.mesik.crawling.crawler.CrawlResult;
+import org.mesik.crawling.crawler.Crawler;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
 import org.springframework.stereotype.Service;
@@ -19,13 +19,13 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class CrawlService {
 
-    private final List<BaseCrawler> crawlers;
+    private final List<Crawler> crawlers;
     private final DynamicCollectionRepository repository;
 
     public CrawlSummary crawlByCpType(CpType cpType) {
         log.info("Starting crawl for CP type: {}", cpType);
 
-        Optional<BaseCrawler> crawlerOpt = crawlers.stream()
+        Optional<Crawler> crawlerOpt = crawlers.stream()
                 .filter(c -> c.getCpType() == cpType)
                 .findFirst();
 
@@ -35,7 +35,7 @@ public class CrawlService {
         }
 
         LocalDateTime startTime = LocalDateTime.now();
-        BaseCrawler crawler = crawlerOpt.get();
+        Crawler crawler = crawlerOpt.get();
         List<CrawlResult> results = crawler.crawl();
 
         int successCount = 0;

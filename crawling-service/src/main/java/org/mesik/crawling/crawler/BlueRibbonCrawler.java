@@ -1,31 +1,39 @@
 package org.mesik.crawling.crawler;
 
-import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.Page;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.mesik.crawling.config.BrowserManager;
-import org.mesik.crawling.crawler.selector.BlueRibbonSelectors;
 import org.mesik.crawling.domain.CpType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Slf4j
 @Component
-public class BlueRibbonCrawler extends BaseCrawler {
+public class BlueRibbonCrawler implements Crawler {
 
-    private static final Pattern ID_PATTERN = Pattern.compile("/restaurant/(\\d+)");
+    private static final String DEFAULT_BASE_URL = "https://www.bluer.co.kr";
+    private static final String SEARCH_TAB_PATH = "/api/v1/search-single-tab";
+    private static final String RESTAURANTS_PATH = "/api/v1/restaurants";
+    private static final int PAGE_SIZE = 30;
+    private static final List<String> RIBBON_TYPES = List.of("RIBBON_THREE", "RIBBON_TWO", "RIBBON_ONE");
+
+    private final WebClient webClient;
+    private final String baseUrl;
+    private final ObjectMapper objectMapper;
 
     public BlueRibbonCrawler(
-            BrowserManager browserManager,
-            @Value("${crawling.page-delay-ms:2000}") int pageDelayMs) {
-        super(browserManager, pageDelayMs);
+            WebClient webClient,
+            @Value("${crawling.blueribbon.base-url:" + DEFAULT_BASE_URL + "}") String baseUrl) {
+        this.webClient = webClient;
+        this.baseUrl = baseUrl;
+        this.objectMapper = new ObjectMapper();
     }
 
     @Override
@@ -34,134 +42,213 @@ public class BlueRibbonCrawler extends BaseCrawler {
     }
 
     @Override
-    public String getBaseUrl() {
-        return BlueRibbonSelectors.BASE_URL;
-    }
-
-    @Override
-    protected List<String> crawlListPages(Page page) {
-        List<String> detailUrls = new ArrayList<>();
+    public List<CrawlResult> crawl() {
+        List<CrawlResult> results = new ArrayList<>();
 
         try {
-            navigateTo(page, BlueRibbonSelectors.LIST_URL);
+            log.info("Starting BlueRibbon crawl via API");
 
-            boolean hasNextPage = true;
-            int pageNum = 1;
+            Map<String, Integer> ribbonCounts = fetchRibbonCounts();
+            if (ribbonCounts.isEmpty()) {
+                log.warn("No ribbon counts found");
+                return results;
+            }
 
-            while (hasNextPage) {
-                log.debug("Crawling list page {}", pageNum);
+            for (String ribbonType : RIBBON_TYPES) {
+                int count = ribbonCounts.getOrDefault(ribbonType, 0);
+                if (count > 0) {
+                    log.info("Fetching {} restaurants of type {}", count, ribbonType);
+                    List<CrawlResult> typeResults = fetchRestaurantsByType(ribbonType, count);
+                    results.addAll(typeResults);
+                }
+            }
 
-                List<Locator> items = page.locator(BlueRibbonSelectors.RESTAURANT_LINK).all();
-                for (Locator item : items) {
-                    String href = item.getAttribute("href");
-                    if (href != null && href.contains("/restaurant/")) {
-                        String fullUrl = href.startsWith("http") ? href : BlueRibbonSelectors.BASE_URL + href;
-                        detailUrls.add(fullUrl);
+            log.info("BlueRibbon crawl completed: {} results", results.size());
+        } catch (Exception e) {
+            log.error("Error during BlueRibbon crawl: {}", e.getMessage(), e);
+        }
+
+        return results;
+    }
+
+    private Map<String, Integer> fetchRibbonCounts() {
+        Map<String, Integer> counts = new HashMap<>();
+
+        try {
+            String response = webClient.get()
+                    .uri(baseUrl + SEARCH_TAB_PATH + "?searchMode=ribbonType")
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+
+            if (response == null) {
+                return counts;
+            }
+
+            JsonNode root = objectMapper.readTree(response);
+            JsonNode ribbonCount = root.get("ribbonCount");
+
+            if (ribbonCount != null) {
+                for (String type : RIBBON_TYPES) {
+                    JsonNode countNode = ribbonCount.get(type);
+                    if (countNode != null) {
+                        counts.put(type, countNode.asInt(0));
                     }
                 }
+            }
+        } catch (WebClientResponseException e) {
+            log.error("API error fetching ribbon counts: {} {}", e.getStatusCode(), e.getMessage());
+        } catch (Exception e) {
+            log.error("Error fetching ribbon counts: {}", e.getMessage());
+        }
 
-                Locator nextButton = page.locator(BlueRibbonSelectors.NEXT_PAGE);
-                if (nextButton.count() > 0 && nextButton.isEnabled()) {
-                    nextButton.click();
-                    page.waitForLoadState();
-                    pageNum++;
-                    Thread.sleep(pageDelayMs);
-                } else {
-                    hasNextPage = false;
+        return counts;
+    }
+
+    private List<CrawlResult> fetchRestaurantsByType(String ribbonType, int totalCount) {
+        List<CrawlResult> results = new ArrayList<>();
+        int totalPages = (int) Math.ceil((double) totalCount / PAGE_SIZE);
+
+        for (int page = 0; page < totalPages; page++) {
+            try {
+                String url = baseUrl + RESTAURANTS_PATH +
+                        "?ribbonType=" + ribbonType +
+                        "&page=" + page +
+                        "&size=" + PAGE_SIZE +
+                        "&searchMode=ribbonType";
+
+                String response = webClient.get()
+                        .uri(url)
+                        .retrieve()
+                        .bodyToMono(String.class)
+                        .block();
+
+                if (response == null) {
+                    continue;
+                }
+
+                List<CrawlResult> pageResults = parseRestaurantsResponse(response);
+                results.addAll(pageResults);
+
+                log.debug("Fetched page {}/{} for {}: {} restaurants",
+                        page + 1, totalPages, ribbonType, pageResults.size());
+            } catch (WebClientResponseException e) {
+                log.error("API error fetching restaurants page {}: {} {}",
+                        page, e.getStatusCode(), e.getMessage());
+            } catch (Exception e) {
+                log.error("Error fetching restaurants page {}: {}", page, e.getMessage());
+            }
+        }
+
+        return results;
+    }
+
+    private List<CrawlResult> parseRestaurantsResponse(String response) {
+        List<CrawlResult> results = new ArrayList<>();
+
+        try {
+            JsonNode root = objectMapper.readTree(response);
+            JsonNode embedded = root.get("_embedded");
+
+            if (embedded == null) {
+                return results;
+            }
+
+            JsonNode restaurants = embedded.get("restaurants");
+            if (restaurants == null || !restaurants.isArray()) {
+                return results;
+            }
+
+            for (JsonNode restaurant : restaurants) {
+                try {
+                    Long id = restaurant.get("id").asLong();
+                    Map<String, Object> rawData = parseRestaurant(restaurant);
+                    results.add(CrawlResult.success(CpType.BLUE_RIBBON, id, rawData));
+                } catch (Exception e) {
+                    log.error("Error parsing restaurant: {}", e.getMessage());
                 }
             }
         } catch (Exception e) {
-            log.error("Error crawling list pages: {}", e.getMessage());
+            log.error("Error parsing restaurants response: {}", e.getMessage());
         }
 
-        return detailUrls;
+        return results;
     }
 
-    @Override
-    protected CrawlResult crawlDetailPage(Page page, String url) {
-        Long id = extractId(url);
-        if (id == null) {
-            return CrawlResult.failure(getCpType(), null, "Invalid URL: " + url);
+    private Map<String, Object> parseRestaurant(JsonNode restaurant) {
+        Map<String, Object> rawData = new HashMap<>();
+
+        rawData.put("_id", restaurant.get("id").asLong());
+
+        // headerInfo
+        JsonNode headerInfo = restaurant.get("headerInfo");
+        if (headerInfo != null) {
+            Map<String, Object> header = new HashMap<>();
+            header.put("nameKR", getTextOrNull(headerInfo, "nameKR"));
+            header.put("ribbonType", getTextOrNull(headerInfo, "ribbonType"));
+            rawData.put("headerInfo", header);
         }
 
-        try {
-            navigateTo(page, url);
-
-            Map<String, Object> rawData = new HashMap<>();
-            rawData.put("_id", id);
-
-            // Header Info
-            Map<String, Object> headerInfo = new HashMap<>();
-            headerInfo.put("nameKR", getTextSafe(page, BlueRibbonSelectors.RESTAURANT_NAME));
-            headerInfo.put("ribbonType", extractRibbonType(page));
-            rawData.put("headerInfo", headerInfo);
-
-            // Default Info
-            Map<String, Object> defaultInfo = new HashMap<>();
-            defaultInfo.put("phone", getTextSafe(page, BlueRibbonSelectors.PHONE));
-            defaultInfo.put("website", getAttributeSafe(page, BlueRibbonSelectors.WEBSITE, "href"));
-            defaultInfo.put("websiteInstagram", getAttributeSafe(page, BlueRibbonSelectors.INSTAGRAM, "href"));
-            rawData.put("defaultInfo", defaultInfo);
-
-            // Address (Juso)
-            Map<String, Object> juso = new HashMap<>();
-            String address = getTextSafe(page, BlueRibbonSelectors.ADDRESS);
-            juso.put("roadAddrPart1", address);
-            juso.put("siNm", extractProvince(address));
-            rawData.put("juso", juso);
-
-            // GPS
-            Map<String, Object> gps = new HashMap<>();
-            gps.put("latitude", parseDoubleSafe(getAttributeSafe(page, BlueRibbonSelectors.MAP_CONTAINER, BlueRibbonSelectors.LATITUDE_ATTR)));
-            gps.put("longitude", parseDoubleSafe(getAttributeSafe(page, BlueRibbonSelectors.MAP_CONTAINER, BlueRibbonSelectors.LONGITUDE_ATTR)));
-            rawData.put("gps", gps);
-
-            // Status Info
-            Map<String, Object> statusInfo = new HashMap<>();
-            statusInfo.put("parking", getTextSafe(page, BlueRibbonSelectors.PARKING));
-            statusInfo.put("menu", getTextSafe(page, BlueRibbonSelectors.MENU_INFO));
-            rawData.put("statusInfo", statusInfo);
-
-            // Food Types
-            rawData.put("foodTypes", getAllTextSafe(page, BlueRibbonSelectors.FOOD_TYPE));
-
-            return CrawlResult.success(getCpType(), id, rawData);
-        } catch (Exception e) {
-            log.error("Error crawling detail page {}: {}", url, e.getMessage());
-            return CrawlResult.failure(getCpType(), id, e.getMessage());
+        // defaultInfo
+        JsonNode defaultInfo = restaurant.get("defaultInfo");
+        if (defaultInfo != null) {
+            Map<String, Object> info = new HashMap<>();
+            info.put("phone", getTextOrNull(defaultInfo, "phone"));
+            info.put("website", getTextOrNull(defaultInfo, "website"));
+            info.put("websiteInstagram", getTextOrNull(defaultInfo, "websiteInstagram"));
+            rawData.put("defaultInfo", info);
         }
+
+        // juso
+        JsonNode juso = restaurant.get("juso");
+        if (juso != null) {
+            Map<String, Object> address = new HashMap<>();
+            address.put("roadAddrPart1", getTextOrNull(juso, "roadAddrPart1"));
+            address.put("jibunAddr", getTextOrNull(juso, "jibunAddr"));
+            address.put("siNm", getTextOrNull(juso, "siNm"));
+            rawData.put("juso", address);
+        }
+
+        // gps
+        JsonNode gps = restaurant.get("gps");
+        if (gps != null) {
+            Map<String, Object> coords = new HashMap<>();
+            coords.put("latitude", gps.get("latitude") != null && !gps.get("latitude").isNull()
+                    ? gps.get("latitude").asDouble() : null);
+            coords.put("longitude", gps.get("longitude") != null && !gps.get("longitude").isNull()
+                    ? gps.get("longitude").asDouble() : null);
+            rawData.put("gps", coords);
+        }
+
+        // statusInfo
+        JsonNode statusInfo = restaurant.get("statusInfo");
+        if (statusInfo != null) {
+            Map<String, Object> status = new HashMap<>();
+            status.put("parking", getTextOrNull(statusInfo, "parking"));
+            status.put("menu", getTextOrNull(statusInfo, "menu"));
+            rawData.put("statusInfo", status);
+        }
+
+        // foodTypes
+        JsonNode foodTypes = restaurant.get("foodTypes");
+        if (foodTypes != null && foodTypes.isArray()) {
+            List<String> types = new ArrayList<>();
+            for (JsonNode type : foodTypes) {
+                if (!type.isNull()) {
+                    types.add(type.asText());
+                }
+            }
+            rawData.put("foodTypes", types);
+        }
+
+        return rawData;
     }
 
-    @Override
-    protected Long extractId(String url) {
-        if (url == null) return null;
-        Matcher matcher = ID_PATTERN.matcher(url);
-        if (matcher.find()) {
-            return parseLongSafe(matcher.group(1));
+    private String getTextOrNull(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
         }
-        return null;
-    }
-
-    private String extractRibbonType(Page page) {
-        String ribbonText = getTextSafe(page, BlueRibbonSelectors.RIBBON_TYPE);
-        if (ribbonText == null) return null;
-
-        if (ribbonText.contains("3") || ribbonText.contains(BlueRibbonSelectors.RIBBON_THREE)) {
-            return "RIBBON_THREE";
-        } else if (ribbonText.contains("2") || ribbonText.contains(BlueRibbonSelectors.RIBBON_TWO)) {
-            return "RIBBON_TWO";
-        } else if (ribbonText.contains("1") || ribbonText.contains(BlueRibbonSelectors.RIBBON_ONE)) {
-            return "RIBBON_ONE";
-        }
-        return null;
-    }
-
-    private String extractProvince(String address) {
-        if (address == null || address.isBlank()) return null;
-        String[] parts = address.split("\\s+");
-        if (parts.length > 0) {
-            return parts[0];
-        }
-        return null;
+        return value.asText();
     }
 }
