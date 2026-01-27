@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package rating;
+
+option java_package = "org.mesik.rating.grpc";
+option java_outer_classname = "RatingProto";
+option java_multiple_files = true;
+
+// 평점 동기화 서비스
+// review-service → restaurant-service 방향으로 호출
+service RatingService {
+  // 레스토랑 평점 업데이트
+  rpc UpdateRestaurantRating(UpdateRatingRequest) returns (UpdateRatingResponse);
+}
+
+// 평점 업데이트 요청
+message UpdateRatingRequest {
+  string restaurant_id = 1;
+  double average_rating = 2;
+  int64 review_count = 3;
+  string triggered_by = 4;  // REVIEW_CREATED, REVIEW_UPDATED, REVIEW_DELETED
+}
+
+// 평점 업데이트 응답
+message UpdateRatingResponse {
+  bool success = 1;
+  string error_message = 2;
+}

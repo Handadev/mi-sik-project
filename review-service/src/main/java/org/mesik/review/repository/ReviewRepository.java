@@ -7,6 +7,8 @@ import org.springframework.data.r2dbc.repository.R2dbcRepository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Map;
+
 public interface ReviewRepository extends R2dbcRepository<Review, Long> {
 
     Flux<Review> findByUserIdAndStatus(Long userId, ReviewStatus status);
@@ -26,4 +28,14 @@ public interface ReviewRepository extends R2dbcRepository<Review, Long> {
 
     @Query("SELECT AVG(rating) FROM reviews WHERE restaurant_id = :restaurantId AND status = :status")
     Mono<Double> calculateAverageRatingByRestaurantId(String restaurantId, ReviewStatus status);
+
+    @Query("SELECT rating, COUNT(*) as count FROM reviews WHERE restaurant_id = :restaurantId AND status = :status GROUP BY rating")
+    Flux<RatingCount> getRatingDistributionRaw(String restaurantId, ReviewStatus status);
+
+    default Mono<Map<Integer, Long>> getRatingDistribution(String restaurantId, ReviewStatus status) {
+        return getRatingDistributionRaw(restaurantId, status)
+                .collectMap(RatingCount::rating, RatingCount::count);
+    }
+
+    record RatingCount(Integer rating, Long count) {}
 }

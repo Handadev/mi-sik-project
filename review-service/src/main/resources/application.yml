@@ -45,6 +45,26 @@ review:
 grpc:
   server:
     port: ${REVIEW_GRPC_PORT:9093}
+  client:
+    restaurant-service:
+      host: ${RESTAURANT_GRPC_HOST:localhost}
+      port: ${RESTAURANT_GRPC_PORT:9092}
+
+resilience4j:
+  retry:
+    instances:
+      restaurantRating:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - io.grpc.StatusRuntimeException
+  circuitbreaker:
+    instances:
+      restaurantRating:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
 
 logging:
   level:

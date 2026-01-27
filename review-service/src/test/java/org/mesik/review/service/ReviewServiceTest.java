@@ -8,6 +8,7 @@ import org.mesik.review.domain.Review;
 import org.mesik.review.domain.enums.ReviewStatus;
 import org.mesik.review.dto.request.ReviewCreateRequest;
 import org.mesik.review.dto.request.ReviewUpdateRequest;
+import org.mesik.review.event.ReviewEventPublisher;
 import org.mesik.review.exception.BusinessException;
 import org.mesik.review.exception.ErrorCode;
 import org.mesik.review.repository.ReviewImageRepository;
@@ -37,6 +38,12 @@ class ReviewServiceTest {
 
     @Mock
     private ReviewImageRepository reviewImageRepository;
+
+    @Mock
+    private ImageStorageService imageStorageService;
+
+    @Mock
+    private ReviewEventPublisher reviewEventPublisher;
 
     @InjectMocks
     private ReviewServiceImpl reviewService;
@@ -211,6 +218,10 @@ class ReviewServiceTest {
 
         when(reviewRepository.findById(1L))
                 .thenReturn(Mono.just(testReview));
+        when(reviewImageRepository.findByReviewIdOrderByImageOrderAsc(1L))
+                .thenReturn(Flux.empty());
+        when(reviewImageRepository.deleteByReviewId(1L))
+                .thenReturn(Mono.empty());
         when(reviewRepository.save(any(Review.class)))
                 .thenReturn(Mono.just(deletedReview));
 

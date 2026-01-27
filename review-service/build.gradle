@@ -59,7 +59,7 @@ dependencies {
     // Resilience4j
     implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
     implementation 'io.github.resilience4j:resilience4j-reactor:2.2.0'
-    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation 'org.springframework.boot:spring-boot-starter-aspectj'
 
     // Jackson for Redis serialization
     implementation 'com.fasterxml.jackson.core:jackson-databind'
@@ -98,6 +98,15 @@ protobuf {
         all()*.plugins {
             grpc {}
         }
+    }
+}
+
+// Protobuf 플러그인이 Spring Boot 의존성을 proto 경로로 스캔하지 않도록 설정
+configurations {
+    compileProtoPath {
+        exclude group: 'org.springframework.boot'
+        exclude group: 'org.springframework'
+        exclude group: 'io.github.resilience4j'
     }
 }
 
