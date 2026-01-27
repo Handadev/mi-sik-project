@@ -26,6 +26,9 @@ public class ReviewImage {
     @Column("image_url")
     private String imageUrl;
 
+    @Column("thumbnail_url")
+    private String thumbnailUrl;
+
     @Column("image_order")
     private Integer imageOrder;
 

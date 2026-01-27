@@ -50,8 +50,20 @@ dependencies {
     // Validation
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
+    // Image Processing (Thumbnailator)
+    implementation 'net.coobird:thumbnailator:0.4.20'
+
     // Actuator
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // Resilience4j
+    implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
+    implementation 'io.github.resilience4j:resilience4j-reactor:2.2.0'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+
+    // Jackson for Redis serialization
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
     // Lombok
     compileOnly 'org.projectlombok:lombok'

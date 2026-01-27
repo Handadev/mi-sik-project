@@ -10,6 +10,7 @@ import org.mesik.review.dto.response.PageInfo;
 import org.mesik.review.dto.response.ReviewDTO;
 import org.mesik.review.dto.response.ReviewDetailDTO;
 import org.mesik.review.dto.response.ReviewListResponse;
+import org.mesik.review.event.ReviewEventPublisher;
 import org.mesik.review.exception.BusinessException;
 import org.mesik.review.exception.ErrorCode;
 import org.mesik.review.repository.ReviewImageRepository;
@@ -28,6 +29,8 @@ public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final ReviewImageRepository reviewImageRepository;
+    private final ImageStorageService imageStorageService;
+    private final ReviewEventPublisher reviewEventPublisher;
 
     @Override
     @Transactional
@@ -56,7 +59,9 @@ public class ReviewServiceImpl implements ReviewService {
                                 .map(ReviewImage::getImageUrl)
                                 .collectList()
                                 .map(imageUrls -> ReviewDTO.from(savedReview, imageUrls))
-                );
+                )
+                .doOnSuccess(dto -> reviewEventPublisher.publishCreated(
+                        dto.restaurantId(), dto.id(), dto.rating()));
     }
 
     @Override
@@ -124,11 +129,14 @@ public class ReviewServiceImpl implements ReviewService {
                         return Mono.error(new BusinessException(ErrorCode.UNAUTHORIZED_REVIEW_ACCESS));
                     }
 
+                    Integer oldRating = review.getRating();
+                    Integer newRating = request.rating() != null ? request.rating() : review.getRating();
+
                     Review updatedReview = Review.builder()
                             .id(review.getId())
                             .userId(review.getUserId())
                             .restaurantId(review.getRestaurantId())
-                            .rating(request.rating() != null ? request.rating() : review.getRating())
+                            .rating(newRating)
                             .content(request.content() != null ? request.content() : review.getContent())
                             .visitDate(request.visitDate() != null ? request.visitDate() : review.getVisitDate())
                             .likeCount(review.getLikeCount())
@@ -137,15 +145,24 @@ public class ReviewServiceImpl implements ReviewService {
                             .updatedAt(LocalDateTime.now())
                             .build();
 
-                    return reviewRepository.save(updatedReview);
+                    return reviewRepository.save(updatedReview)
+                            .map(saved -> new ReviewWithOldRating(saved, oldRating));
                 })
-                .flatMap(savedReview ->
-                        reviewImageRepository.findByReviewIdOrderByImageOrderAsc(savedReview.getId())
+                .flatMap(reviewWithOldRating ->
+                        reviewImageRepository.findByReviewIdOrderByImageOrderAsc(reviewWithOldRating.review().getId())
                                 .map(ReviewImage::getImageUrl)
                                 .collectList()
-                                .map(imageUrls -> ReviewDTO.from(savedReview, imageUrls))
+                                .map(imageUrls -> {
+                                    ReviewDTO dto = ReviewDTO.from(reviewWithOldRating.review(), imageUrls);
+                                    reviewEventPublisher.publishUpdated(
+                                            dto.restaurantId(), dto.id(),
+                                            reviewWithOldRating.oldRating(), dto.rating());
+                                    return dto;
+                                })
                 );
     }
+
+    private record ReviewWithOldRating(Review review, Integer oldRating) {}
 
     @Override
     @Transactional
@@ -157,6 +174,11 @@ public class ReviewServiceImpl implements ReviewService {
                         return Mono.error(new BusinessException(ErrorCode.UNAUTHORIZED_REVIEW_ACCESS));
                     }
 
+                    // 연관 이미지 파일 삭제
+                    return deleteReviewImages(reviewId)
+                            .then(Mono.just(review));
+                })
+                .flatMap(review -> {
                     Review deletedReview = Review.builder()
                             .id(review.getId())
                             .userId(review.getUserId())
@@ -170,9 +192,38 @@ public class ReviewServiceImpl implements ReviewService {
                             .updatedAt(LocalDateTime.now())
                             .build();
 
-                    return reviewRepository.save(deletedReview);
+                    return reviewRepository.save(deletedReview)
+                            .doOnSuccess(saved -> reviewEventPublisher.publishDeleted(
+                                    saved.getRestaurantId(), saved.getId(), saved.getRating()));
                 })
                 .then();
+    }
+
+    private Mono<Void> deleteReviewImages(Long reviewId) {
+        String subDirectory = "review-" + reviewId;
+
+        return reviewImageRepository.findByReviewIdOrderByImageOrderAsc(reviewId)
+                .flatMap(image -> {
+                    String imageFileName = extractFileName(image.getImageUrl());
+                    String thumbnailFileName = extractFileName(image.getThumbnailUrl());
+
+                    return Mono.when(
+                            imageStorageService.delete(imageFileName, subDirectory + "/original"),
+                            imageStorageService.delete(thumbnailFileName, subDirectory + "/thumbnail")
+                    );
+                })
+                .then(reviewImageRepository.deleteByReviewId(reviewId));
+    }
+
+    private String extractFileName(String url) {
+        if (url == null) {
+            return "";
+        }
+        int lastSlash = url.lastIndexOf('/');
+        if (lastSlash == -1) {
+            return url;
+        }
+        return url.substring(lastSlash + 1);
     }
 
     @Override

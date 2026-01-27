@@ -1,6 +1,19 @@
 server:
   port: ${REVIEW_SERVICE_PORT:8083}
 
+file:
+  upload:
+    base-path: ${FILE_UPLOAD_PATH:/data/uploads/reviews}
+    max-size: 5MB
+    allowed-extensions: jpg,jpeg,png,webp
+    max-images-per-review: 5
+    original:
+      max-width: 1920
+      max-height: 1080
+    thumbnail:
+      width: 400
+      height: 300
+
 spring:
   application:
     name: review-service
@@ -14,11 +27,20 @@ spring:
       max-size: 20
       max-idle-time: 30m
 
+  webflux:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 25MB
+
   data:
     redis:
       host: ${VALKEY_HOST:localhost}
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:}
+
+review:
+  cache:
+    rating-ttl: PT10M  # 10분
 
 grpc:
   server:
