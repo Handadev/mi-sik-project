@@ -14,6 +14,7 @@ import org.mesik.crawling.domain.dto.cp.BlueRibbonRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
+import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -43,6 +44,9 @@ class DataSetServiceTest {
     private RestaurantGeoRepository geoRepository;
 
     @Mock
+    private RestaurantMarkerRepository markerRepository;
+
+    @Mock
     private DuplicateDetector duplicateDetector;
 
     @Mock
@@ -70,6 +74,7 @@ class DataSetServiceTest {
                 dynamicRepository,
                 restaurantRepository,
                 geoRepository,
+                markerRepository,
                 duplicateDetector,
                 mergeDataService,
                 converters
@@ -342,8 +347,9 @@ class DataSetServiceTest {
                 .build();
 
         DuplicateDetector.DuplicateResult duplicateResult =
-                new DuplicateDetector.DuplicateResult(existingRestaurant, 0.85, 0.92);
+                new DuplicateDetector.DuplicateResult("existing-id", 0.85, 0.92);
         when(duplicateDetector.findDuplicate(any(Restaurant.class))).thenReturn(Optional.of(duplicateResult));
+        when(restaurantRepository.findById("existing-id")).thenReturn(Optional.of(existingRestaurant));
 
         // 병합된 결과
         Restaurant mergedRestaurant = Restaurant.builder()
@@ -441,7 +447,8 @@ class DataSetServiceTest {
         when(duplicateDetector.findDuplicate(restaurant1)).thenReturn(Optional.empty()); // 신규
         Restaurant existingForDoc2 = Restaurant.builder().id("existing-2").name("기존2").build();
         when(duplicateDetector.findDuplicate(restaurant2))
-                .thenReturn(Optional.of(new DuplicateDetector.DuplicateResult(existingForDoc2, 0.9, 0.95)));
+                .thenReturn(Optional.of(new DuplicateDetector.DuplicateResult("existing-2", 0.9, 0.95)));
+        when(restaurantRepository.findById("existing-2")).thenReturn(Optional.of(existingForDoc2));
 
         // 병합 결과
         Restaurant merged2 = Restaurant.builder()

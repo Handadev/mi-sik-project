@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.SikSinRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -15,6 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,11 +26,14 @@ class SikSinConverterTest {
     @Mock
     private H3IndexGenerator h3IndexGenerator;
 
+    @Mock
+    private AddressNormalizer addressNormalizer;
+
     private SikSinConverter converter;
 
     @BeforeEach
     void setUp() {
-        converter = new SikSinConverter(h3IndexGenerator);
+        converter = new SikSinConverter(h3IndexGenerator, addressNormalizer);
     }
 
     @Test
@@ -55,6 +60,7 @@ class SikSinConverterTest {
                 .build();
 
         when(h3IndexGenerator.generate(anyDouble(), anyDouble())).thenReturn(mockH3Index);
+        when(addressNormalizer.normalize(anyString())).thenReturn("서울 강남구 테헤란로 123");
 
         // when
         Restaurant restaurant = converter.convert(rawData);

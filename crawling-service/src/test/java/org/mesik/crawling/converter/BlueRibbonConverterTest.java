@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.BlueRibbonRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -14,7 +15,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,11 +28,14 @@ class BlueRibbonConverterTest {
     @Mock
     private H3IndexGenerator h3IndexGenerator;
 
+    @Mock
+    private AddressNormalizer addressNormalizer;
+
     private BlueRibbonConverter converter;
 
     @BeforeEach
     void setUp() {
-        converter = new BlueRibbonConverter(h3IndexGenerator);
+        converter = new BlueRibbonConverter(h3IndexGenerator, addressNormalizer);
     }
 
     @Test
@@ -59,6 +66,7 @@ class BlueRibbonConverterTest {
                 .build();
 
         when(h3IndexGenerator.generate(anyDouble(), anyDouble())).thenReturn(mockH3Index);
+        when(addressNormalizer.normalize(anyString())).thenReturn("서울 강서구 방화대로 94");
 
         // when
         Restaurant restaurant = converter.convert(rawData);
@@ -82,6 +90,7 @@ class BlueRibbonConverterTest {
                 new BlueRibbonRawData.HeaderInfo("테스트 식당", "RIBBON_ONE"),
                 null, null, null, null, null
         );
+        when(addressNormalizer.normalize(any())).thenReturn("");
 
         // when
         Restaurant restaurant = converter.convert(rawData);

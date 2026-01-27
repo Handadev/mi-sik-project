@@ -3,10 +3,10 @@ package org.mesik.crawling.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
+import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantRepository;
-import org.mesik.crawling.util.AddressNormalizer;
+import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.util.StringSimilarityUtil;
 import org.springframework.stereotype.Service;
 
@@ -24,8 +24,7 @@ import java.util.Optional;
 public class DuplicateDetector {
 
     private final RestaurantGeoRepository geoRepository;
-    private final RestaurantRepository restaurantRepository;
-    private final AddressNormalizer addressNormalizer;
+    private final RestaurantMarkerRepository markerRepository;
     private final StringSimilarityUtil similarityUtil;
     private final DuplicateDetectionProperties properties;
 
@@ -60,43 +59,48 @@ public class DuplicateDetector {
 
         log.debug("Found {} nearby restaurants for: {}", nearbyIds.size(), newRestaurant.getName());
 
-        // 정규화된 주소 준비
-        String normalizedNewAddress = addressNormalizer.normalize(newRestaurant.getAddress());
+        // 정규화된 주소 준비 (Converter에서 이미 정규화됨)
+        String normalizedNewAddress = newRestaurant.getNormalizedAddress();
+
+        // Redis Hash에서 마커 정보 일괄 조회 (N+1 문제 해결)
+        List<RestaurantMarkerInfo> nearbyMarkers = markerRepository.findByIds(nearbyIds);
+
+        if (nearbyMarkers.isEmpty()) {
+            log.debug("No marker info found for nearby IDs");
+            return Optional.empty();
+        }
 
         // 모든 후보에 대해 유사도 계산 후 최적 후보 선택
-        return nearbyIds.stream()
-                .map(restaurantRepository::findById)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .map(existing -> calculateSimilarity(newRestaurant, existing, normalizedNewAddress))
+        return nearbyMarkers.stream()
+                .map(marker -> calculateSimilarity(newRestaurant, marker, normalizedNewAddress))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .max(Comparator.comparingDouble(this::combinedScore));
     }
 
     /**
-     * 두 레스토랑 간 유사도 계산
+     * 신규 레스토랑과 마커 정보 간 유사도 계산
      */
     private Optional<DuplicateResult> calculateSimilarity(
             Restaurant newRestaurant,
-            Restaurant existingRestaurant,
+            RestaurantMarkerInfo existingMarker,
             String normalizedNewAddress
     ) {
         // Step 2: 이름 유사도 검사 (JaroWinkler)
         double nameSimilarity = similarityUtil.jaroWinklerSimilarity(
                 newRestaurant.getName(),
-                existingRestaurant.getName()
+                existingMarker.name()
         );
 
         if (nameSimilarity < properties.nameSimilarityThreshold()) {
             log.trace("Name similarity {} below threshold {} for: {} vs {}",
                     nameSimilarity, properties.nameSimilarityThreshold(),
-                    newRestaurant.getName(), existingRestaurant.getName());
+                    newRestaurant.getName(), existingMarker.name());
             return Optional.empty();
         }
 
-        // Step 3: 주소 유사도 검사 (Levenshtein)
-        String normalizedExistingAddress = addressNormalizer.normalize(existingRestaurant.getAddress());
+        // Step 3: 주소 유사도 검사 (Levenshtein) - 이미 정규화된 주소 사용
+        String normalizedExistingAddress = existingMarker.address();
         double addressSimilarity = similarityUtil.levenshteinSimilarity(
                 normalizedNewAddress,
                 normalizedExistingAddress
@@ -110,10 +114,10 @@ public class DuplicateDetector {
         }
 
         log.info("Duplicate detected: '{}' matches '{}' (name: {:.2f}, address: {:.2f})",
-                newRestaurant.getName(), existingRestaurant.getName(),
+                newRestaurant.getName(), existingMarker.name(),
                 nameSimilarity, addressSimilarity);
 
-        return Optional.of(new DuplicateResult(existingRestaurant, nameSimilarity, addressSimilarity));
+        return Optional.of(new DuplicateResult(existingMarker.id(), nameSimilarity, addressSimilarity));
     }
 
     /**
@@ -128,7 +132,7 @@ public class DuplicateDetector {
      * 중복 감지 결과
      */
     public record DuplicateResult(
-            Restaurant existingRestaurant,
+            String existingRestaurantId,
             double nameSimilarity,
             double addressSimilarity
     ) {}

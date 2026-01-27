@@ -37,6 +37,8 @@ public class Restaurant {
 
     private String address;
 
+    private String normalizedAddress;
+
     @GeoSpatialIndexed(type = GeoSpatialIndexType.GEO_2DSPHERE)
     private GeoJsonPoint coordinates;
 

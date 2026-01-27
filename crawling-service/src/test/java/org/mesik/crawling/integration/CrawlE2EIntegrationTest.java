@@ -14,12 +14,14 @@ import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
+import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
 import org.mesik.crawling.service.CrawlService;
 import org.mesik.crawling.service.DataSetService;
 import org.mesik.crawling.service.DataSetServiceImpl;
 import org.mesik.crawling.service.DuplicateDetector;
 import org.mesik.crawling.service.MergeDataService;
+import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -57,6 +59,9 @@ class CrawlE2EIntegrationTest {
     private RestaurantGeoRepository geoRepository;
 
     @Mock
+    private RestaurantMarkerRepository markerRepository;
+
+    @Mock
     private DuplicateDetector duplicateDetector;
 
     @Mock
@@ -69,7 +74,8 @@ class CrawlE2EIntegrationTest {
     @BeforeEach
     void setUp() {
         H3IndexGenerator h3Generator = new H3IndexGenerator();
-        blueRibbonConverter = new BlueRibbonConverter(h3Generator);
+        AddressNormalizer addressNormalizer = new AddressNormalizer();
+        blueRibbonConverter = new BlueRibbonConverter(h3Generator, addressNormalizer);
 
         List<Crawler> crawlers = List.of(blueRibbonCrawler);
         crawlService = new CrawlService(crawlers, dynamicRepository);
@@ -79,6 +85,7 @@ class CrawlE2EIntegrationTest {
                 dynamicRepository,
                 restaurantRepository,
                 geoRepository,
+                markerRepository,
                 duplicateDetector,
                 mergeDataService,
                 converters

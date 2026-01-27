@@ -31,6 +31,7 @@ public class MergeDataServiceImpl implements MergeDataService {
                 // 기본 정보 - Null-fill
                 .name(nullFill(existing.getName(), incoming.getName()))
                 .address(nullFill(existing.getAddress(), incoming.getAddress()))
+                .normalizedAddress(nullFill(existing.getNormalizedAddress(), incoming.getNormalizedAddress()))
                 .phone(nullFill(existing.getPhone(), incoming.getPhone()))
                 .parkingYn(nullFill(existing.getParkingYn(), incoming.getParkingYn()))
                 .valetYn(nullFill(existing.getValetYn(), incoming.getValetYn()))

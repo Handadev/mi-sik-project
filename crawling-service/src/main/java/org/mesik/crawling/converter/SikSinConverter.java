@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.SikSinRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 public class SikSinConverter implements RestaurantConverter<SikSinRawData> {
 
     private final H3IndexGenerator h3IndexGenerator;
+    private final AddressNormalizer addressNormalizer;
 
     @Override
     public CpType getCpType() {
@@ -35,6 +37,7 @@ public class SikSinConverter implements RestaurantConverter<SikSinRawData> {
                 .build();
 
         String address = rawData.addr2() != null ? rawData.addr2() : rawData.addr();
+        String normalizedAddress = addressNormalizer.normalize(address);
         String province = normalizeProvince(rawData.province());
 
         GeoJsonPoint coordinates = null;
@@ -71,6 +74,7 @@ public class SikSinConverter implements RestaurantConverter<SikSinRawData> {
                 .cpId(cpId)
                 .name(rawData.pname())
                 .address(address)
+                .normalizedAddress(normalizedAddress)
                 .coordinates(coordinates)
                 .foodTypes(foodTypes)
                 .parkingYn(parkingYn)

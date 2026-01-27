@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.MichelinRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 public class MichelinConverter implements RestaurantConverter<MichelinRawData> {
 
     private final H3IndexGenerator h3IndexGenerator;
+    private final AddressNormalizer addressNormalizer;
 
     @Override
     public CpType getCpType() {
@@ -64,6 +66,7 @@ public class MichelinConverter implements RestaurantConverter<MichelinRawData> {
                 .id(UUID.randomUUID().toString())
                 .cpId(cpId)
                 .name(rawData.name())
+                .normalizedAddress(addressNormalizer.normalize(null))
                 .coordinates(coordinates)
                 .site(site)
                 .foodTypes(foodTypes)

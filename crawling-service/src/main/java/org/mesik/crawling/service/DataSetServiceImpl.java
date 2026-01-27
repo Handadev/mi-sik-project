@@ -5,9 +5,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.bson.Document;
 import org.mesik.crawling.converter.RestaurantConverter;
 import org.mesik.crawling.domain.CpType;
+import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
+import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +31,7 @@ public class DataSetServiceImpl implements DataSetService {
     private final DynamicCollectionRepository dynamicRepository;
     private final RestaurantRepository restaurantRepository;
     private final RestaurantGeoRepository geoRepository;
+    private final RestaurantMarkerRepository markerRepository;
     private final DuplicateDetector duplicateDetector;
     private final MergeDataService mergeDataService;
     private final List<RestaurantConverter<?>> converters;
@@ -100,19 +103,30 @@ public class DataSetServiceImpl implements DataSetService {
                             duplicateDetector.findDuplicate(restaurant);
 
                     if (duplicateResult.isPresent()) {
-                        // 중복 발견: 병합 후 저장
-                        Restaurant existing = duplicateResult.get().existingRestaurant();
-                        Restaurant merged = mergeDataService.merge(existing, restaurant);
-                        Restaurant saved = restaurantRepository.save(merged);
+                        // 중복 발견: MongoDB에서 기존 데이터 조회 후 병합
+                        String existingId = duplicateResult.get().existingRestaurantId();
+                        Optional<Restaurant> existingOpt = restaurantRepository.findById(existingId);
 
-                        // Redis Geo 위치 갱신
-                        registerGeoLocation(saved);
+                        if (existingOpt.isPresent()) {
+                            Restaurant existing = existingOpt.get();
+                            Restaurant merged = mergeDataService.merge(existing, restaurant);
+                            Restaurant saved = restaurantRepository.save(merged);
 
-                        mergeCount++;
-                        log.debug("Merged duplicate: id={}, existing={}, similarity(name={}, addr={})",
-                                id, existing.getId(),
-                                duplicateResult.get().nameSimilarity(),
-                                duplicateResult.get().addressSimilarity());
+                            // Redis Geo 및 마커 정보 갱신
+                            registerGeoLocation(saved);
+
+                            mergeCount++;
+                            log.debug("Merged duplicate: id={}, existing={}, similarity(name={}, addr={})",
+                                    id, existingId,
+                                    duplicateResult.get().nameSimilarity(),
+                                    duplicateResult.get().addressSimilarity());
+                        } else {
+                            // 기존 데이터를 찾을 수 없으면 신규로 처리
+                            Restaurant saved = restaurantRepository.save(restaurant);
+                            registerGeoLocation(saved);
+                            insertCount++;
+                            log.warn("Existing restaurant not found for merge, inserted as new: existingId={}", existingId);
+                        }
                     } else {
                         // 신규: 저장 후 Redis Geo 등록
                         Restaurant saved = restaurantRepository.save(restaurant);
@@ -158,14 +172,21 @@ public class DataSetServiceImpl implements DataSetService {
     }
 
     /**
-     * Redis Geo에 레스토랑 위치 등록
+     * Redis Geo 및 마커 정보 등록
      */
     private void registerGeoLocation(Restaurant restaurant) {
         if (restaurant.getId() != null && restaurant.getCoordinates() != null) {
             double longitude = restaurant.getCoordinates().getX();
             double latitude = restaurant.getCoordinates().getY();
+
+            // Redis Geo 등록
             geoRepository.addLocation(restaurant.getId(), longitude, latitude);
-            log.trace("Registered geo location: id={}, lng={}, lat={}",
+
+            // Redis Hash 마커 정보 등록
+            RestaurantMarkerInfo markerInfo = RestaurantMarkerInfo.fromRestaurant(restaurant);
+            markerRepository.save(markerInfo);
+
+            log.trace("Registered geo and marker: id={}, lng={}, lat={}",
                     restaurant.getId(), longitude, latitude);
         }
     }

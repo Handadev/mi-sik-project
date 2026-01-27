@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.BlueRibbonRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ import java.util.UUID;
 public class BlueRibbonConverter implements RestaurantConverter<BlueRibbonRawData> {
 
     private final H3IndexGenerator h3IndexGenerator;
+    private final AddressNormalizer addressNormalizer;
 
     @Override
     public CpType getCpType() {
@@ -34,6 +36,7 @@ public class BlueRibbonConverter implements RestaurantConverter<BlueRibbonRawDat
 
         String name = rawData.headerInfo() != null ? rawData.headerInfo().nameKR() : null;
         String address = rawData.juso() != null ? rawData.juso().roadAddrPart1() : null;
+        String normalizedAddress = addressNormalizer.normalize(address);
         String province = rawData.juso() != null ? normalizeProvince(rawData.juso().siNm()) : null;
         String phone = rawData.defaultInfo() != null ? rawData.defaultInfo().phone() : null;
 
@@ -71,6 +74,7 @@ public class BlueRibbonConverter implements RestaurantConverter<BlueRibbonRawDat
                 .cpId(cpId)
                 .name(name)
                 .address(address)
+                .normalizedAddress(normalizedAddress)
                 .coordinates(coordinates)
                 .phone(phone)
                 .site(site)
