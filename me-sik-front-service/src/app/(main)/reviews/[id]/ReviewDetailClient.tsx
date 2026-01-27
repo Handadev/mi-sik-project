@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Star, ThumbsUp, MoreVertical, Pencil, Trash2, Flag } from 'lucide-react'
@@ -24,8 +25,14 @@ import {
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/utils/format'
-import type { Review } from '@/types/review'
+import type { Review, ReportFormData } from '@/types/review'
 import { RATING_LABELS } from '@/types/review'
+
+// Lazy load ReportModal for bundle optimization
+const ReportModal = dynamic(
+  () => import('@/components/review/ReportModal').then((mod) => ({ default: mod.ReportModal })),
+  { ssr: false }
+)
 
 interface ReviewDetailClientProps {
   review: Review
@@ -39,6 +46,7 @@ export function ReviewDetailClient({ review }: ReviewDetailClientProps) {
   const [isLiked, setIsLiked] = useState(review.isLiked)
   const [likeCount, setLikeCount] = useState(review.likeCount)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [showReportModal, setShowReportModal] = useState(false)
 
   const isOwner = review.userId === CURRENT_USER_ID
 
@@ -67,8 +75,13 @@ export function ReviewDetailClient({ review }: ReviewDetailClientProps) {
   }
 
   const handleReport = () => {
-    // TODO: 신고 기능 구현
-    alert('신고가 접수되었습니다.')
+    setShowReportModal(true)
+  }
+
+  const handleReportSubmit = async (data: ReportFormData) => {
+    // TODO: 실제 신고 API 호출
+    console.log('Report submitted:', data)
+    // 성공 시 토스트 메시지 표시 가능
   }
 
   return (
@@ -210,6 +223,14 @@ export function ReviewDetailClient({ review }: ReviewDetailClientProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* 신고 모달 */}
+      <ReportModal
+        open={showReportModal}
+        onOpenChange={setShowReportModal}
+        reviewId={review.id}
+        onSubmit={handleReportSubmit}
+      />
     </main>
   )
 }

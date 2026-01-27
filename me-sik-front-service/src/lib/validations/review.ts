@@ -17,3 +17,17 @@ export const reviewFormSchema = z.object({
 })
 
 export type ReviewFormInput = z.infer<typeof reviewFormSchema>
+
+const reportReasonValues = ['SPAM', 'INAPPROPRIATE', 'FALSE_INFO', 'OTHER'] as const
+
+export const reportFormSchema = z.object({
+  reviewId: z.number(),
+  reason: z
+    .string({ message: '신고 사유를 선택해주세요' })
+    .refine((val) => reportReasonValues.includes(val as (typeof reportReasonValues)[number]), {
+      message: '신고 사유를 선택해주세요',
+    }),
+  detail: z.string().max(500, '상세 내용은 500자 이하로 입력해주세요').optional(),
+})
+
+export type ReportFormInput = z.infer<typeof reportFormSchema>

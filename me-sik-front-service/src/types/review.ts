@@ -60,3 +60,19 @@ export const RATING_LABELS: Record<number, string> = {
   4: '맛있어요',
   5: '최고예요!',
 }
+
+// Report Types - 신고 관련 타입 정의
+export type ReportReason = 'SPAM' | 'INAPPROPRIATE' | 'FALSE_INFO' | 'OTHER'
+
+export interface ReportFormData {
+  reviewId: number
+  reason: ReportReason
+  detail?: string
+}
+
+export const REPORT_REASONS: Record<ReportReason, string> = {
+  SPAM: '스팸/광고',
+  INAPPROPRIATE: '부적절한 내용',
+  FALSE_INFO: '허위 정보',
+  OTHER: '기타',
+}

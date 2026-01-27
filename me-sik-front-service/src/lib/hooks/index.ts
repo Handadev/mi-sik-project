@@ -1,7 +1,7 @@
 // Hooks - 커스텀 훅 모음
 
-export { useGeolocation } from './useGeolocation'
-export { useNaverMap } from './useNaverMap'
+export { default as useGeolocation } from './useGeolocation'
+export { default as useNaverMap } from './useNaverMap'
 export { useInfiniteRestaurants } from './useInfiniteRestaurants'
 export {
   useSearchRestaurants,

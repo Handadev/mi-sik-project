@@ -160,3 +160,8 @@ export const PROVINCE_DISPLAY: Record<Province, string> = {
   GYEONGNAM: '경남',
   JEJU: '제주',
 }
+
+// Favorite Types
+export interface FavoriteRestaurant extends Restaurant {
+  favoritedAt: string
+}
