@@ -28,3 +28,15 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     INDEX idx_user (user_id),
     INDEX idx_expires (expires_at)
 );
+
+-- favorites 테이블
+CREATE TABLE IF NOT EXISTS favorites (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    restaurant_id VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    UNIQUE KEY uk_user_restaurant (user_id, restaurant_id),
+    INDEX idx_user (user_id)
+);
