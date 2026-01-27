@@ -21,4 +21,8 @@ public interface RestaurantRepository extends ReactiveMongoRepository<Restaurant
     Mono<Restaurant> findByCpIdSikSinId(Long sikSinId);
 
     Mono<Restaurant> findByCpIdMichelinId(Long michelinId);
+
+    Flux<Restaurant> findByH3IndexResSix(String h3ResSix);
+
+    Flux<Restaurant> findByH3IndexResSeven(String h3ResSeven);
 }
