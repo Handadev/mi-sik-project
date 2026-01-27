@@ -1,14 +1,16 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, MapPin, Phone, Share2, ExternalLink } from 'lucide-react'
+import { ArrowLeft, MapPin, Phone, Share2, Star, PenLine } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MenuList, BusinessHours, FavoriteButton } from '@/components/restaurant'
+import { ReviewList } from '@/components/review/ReviewList'
 import { mockRestaurants } from '@/lib/mocks/restaurant'
+import { getReviewsByRestaurantId } from '@/lib/mocks/reviews'
 import { formatRating } from '@/lib/utils/format'
 import type { Restaurant } from '@/types/restaurant'
 
@@ -59,6 +61,12 @@ export default async function RestaurantDetailPage({ params }: PageProps) {
   const userScore = score?.sikSin?.userScore
   const blueRibbon = score?.blueRibbon
   const michelin = score?.michelin
+
+  // 리뷰 데이터 조회
+  const reviews = getReviewsByRestaurantId(id)
+  const averageRating = reviews.length > 0
+    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+    : 0
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -142,6 +150,7 @@ export default async function RestaurantDetailPage({ params }: PageProps) {
       <Tabs defaultValue="menu" className="px-4 pb-4">
         <TabsList className="w-full justify-start">
           <TabsTrigger value="menu">메뉴</TabsTrigger>
+          <TabsTrigger value="review">리뷰</TabsTrigger>
           <TabsTrigger value="info">정보</TabsTrigger>
         </TabsList>
 
@@ -150,6 +159,32 @@ export default async function RestaurantDetailPage({ params }: PageProps) {
             <CardContent className="pt-6">
               <Suspense fallback={<MenuListSkeleton />}>
                 <MenuList menu={menu} />
+              </Suspense>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="review" className="mt-4" forceMount>
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              {/* 평균 평점 */}
+              <div className="flex items-center gap-2">
+                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                <span className="text-lg font-semibold" data-testid="average-rating">{averageRating.toFixed(1)}</span>
+                <span className="text-muted-foreground" data-testid="review-count">({reviews.length}개 리뷰)</span>
+              </div>
+
+              {/* 리뷰 작성 버튼 */}
+              <Link href={`/restaurants/${id}/review`}>
+                <Button className="w-full sm:w-auto gap-2">
+                  <PenLine className="h-4 w-4" aria-hidden="true" />
+                  리뷰 작성하기
+                </Button>
+              </Link>
+
+              {/* 리뷰 목록 */}
+              <Suspense fallback={<ReviewListSkeleton />}>
+                <ReviewList reviews={reviews} />
               </Suspense>
             </CardContent>
           </Card>
@@ -215,6 +250,29 @@ function BusinessHoursSkeleton() {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+function ReviewListSkeleton() {
+  return (
+    <div className="space-y-4">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="space-y-3 rounded-xl border p-4">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <div className="space-y-1">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          </div>
+          <Skeleton className="h-16 w-full" />
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-8 w-16" />
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

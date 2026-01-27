@@ -14,8 +14,74 @@ jest.mock('next/link', () => {
   }
 })
 
-// Mock restaurant data
-const mockRestaurant = {
+// Mock next-auth
+jest.mock('next-auth', () => ({
+  __esModule: true,
+}))
+
+jest.mock('next-auth/react', () => ({
+  useSession: jest.fn(() => ({
+    data: null,
+    status: 'unauthenticated',
+  })),
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
+}))
+
+// Mock reviews
+jest.mock('@/lib/mocks/reviews', () => ({
+  getReviewsByRestaurantId: jest.fn((restaurantId: string) => {
+    if (restaurantId === 'mock-1') {
+      return [
+        {
+          id: 1,
+          userId: 1,
+          restaurantId: 'mock-1',
+          rating: 5,
+          content: '정말 맛있었어요!',
+          visitDate: '2026-01-20',
+          likeCount: 42,
+          isLiked: false,
+          images: [],
+          user: { id: 1, nickname: '맛집탐험가', profileImage: null },
+          createdAt: '2026-01-21T10:30:00Z',
+          updatedAt: '2026-01-21T10:30:00Z',
+        },
+        {
+          id: 2,
+          userId: 2,
+          restaurantId: 'mock-1',
+          rating: 4,
+          content: '음식은 정말 맛있었는데 가격이 조금 부담스러웠어요.',
+          visitDate: '2026-01-18',
+          likeCount: 15,
+          isLiked: true,
+          images: [],
+          user: { id: 2, nickname: '미식가김씨', profileImage: null },
+          createdAt: '2026-01-19T15:20:00Z',
+          updatedAt: '2026-01-19T15:20:00Z',
+        },
+        {
+          id: 3,
+          userId: 3,
+          restaurantId: 'mock-1',
+          rating: 5,
+          content: '최고의 스시 경험이었습니다.',
+          visitDate: '2026-01-15',
+          likeCount: 28,
+          isLiked: false,
+          images: [],
+          user: { id: 3, nickname: '푸드러버', profileImage: null },
+          createdAt: '2026-01-16T09:00:00Z',
+          updatedAt: '2026-01-16T09:00:00Z',
+        },
+      ]
+    }
+    return []
+  }),
+}))
+
+// Mock restaurant data (used by jest.mock below)
+const _mockRestaurant = {
   id: 'mock-1',
   name: '스시 오마카세 미도리',
   address: '서울특별시 강남구 테헤란로 123',
@@ -139,6 +205,7 @@ describe('RestaurantDetailPage', () => {
       const params = Promise.resolve({ id: 'mock-1' })
       render(await RestaurantDetailPage({ params }))
       expect(screen.getByRole('tab', { name: '메뉴' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: '리뷰' })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: '정보' })).toBeInTheDocument()
     })
   })
@@ -198,6 +265,68 @@ describe('RestaurantDetailPage', () => {
       const params = Promise.resolve({ id: 'mock-1' })
       render(await RestaurantDetailPage({ params }))
       expect(screen.getByText('레스토랑 이미지')).toBeInTheDocument()
+    })
+  })
+
+  describe('리뷰 탭', () => {
+    it('리뷰 탭이 존재한다', async () => {
+      const params = Promise.resolve({ id: 'mock-1' })
+      render(await RestaurantDetailPage({ params }))
+      expect(screen.getByRole('tab', { name: '리뷰' })).toBeInTheDocument()
+    })
+
+    it('리뷰 탭에서 평균 평점을 표시한다', async () => {
+      const params = Promise.resolve({ id: 'mock-1' })
+      render(await RestaurantDetailPage({ params }))
+
+      // forceMount로 렌더링되므로 data-testid로 찾기
+      // 평균 평점 (5 + 4 + 5) / 3 = 4.67 -> 4.7
+      expect(screen.getByTestId('average-rating')).toHaveTextContent('4.7')
+    })
+
+    it('리뷰 탭에서 리뷰 개수를 표시한다', async () => {
+      const params = Promise.resolve({ id: 'mock-1' })
+      render(await RestaurantDetailPage({ params }))
+
+      expect(screen.getByTestId('review-count')).toHaveTextContent('3개 리뷰')
+    })
+
+    it('리뷰 작성하기 버튼이 존재한다', async () => {
+      const params = Promise.resolve({ id: 'mock-1' })
+      render(await RestaurantDetailPage({ params }))
+
+      // forceMount로 인해 hidden이더라도 DOM에 존재
+      const writeButtons = screen.getAllByRole('link', { name: /리뷰 작성하기/ })
+      expect(writeButtons.length).toBeGreaterThan(0)
+    })
+
+    it('리뷰 작성하기 버튼이 올바른 URL로 연결된다', async () => {
+      const params = Promise.resolve({ id: 'mock-1' })
+      render(await RestaurantDetailPage({ params }))
+
+      const writeButtons = screen.getAllByRole('link', { name: /리뷰 작성하기/ })
+      expect(writeButtons[0]).toHaveAttribute('href', '/restaurants/mock-1/review')
+    })
+
+    it('리뷰 목록을 렌더링한다', async () => {
+      const params = Promise.resolve({ id: 'mock-1' })
+      render(await RestaurantDetailPage({ params }))
+
+      // forceMount로 인해 리뷰 컨텐츠가 DOM에 존재
+      expect(screen.getByText('정말 맛있었어요!')).toBeInTheDocument()
+      expect(screen.getByText('음식은 정말 맛있었는데 가격이 조금 부담스러웠어요.')).toBeInTheDocument()
+      expect(screen.getByText('최고의 스시 경험이었습니다.')).toBeInTheDocument()
+    })
+
+    it('리뷰 탭은 클릭 가능하다', async () => {
+      const params = Promise.resolve({ id: 'mock-1' })
+      render(await RestaurantDetailPage({ params }))
+
+      const reviewTab = screen.getByRole('tab', { name: '리뷰' })
+      // 탭이 비활성화되지 않았는지 확인
+      expect(reviewTab).not.toBeDisabled()
+      // 클릭 이벤트가 에러 없이 발생하는지 확인
+      expect(() => fireEvent.click(reviewTab)).not.toThrow()
     })
   })
 })
