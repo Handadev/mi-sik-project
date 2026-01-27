@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MenuList } from '@/components/restaurant/MenuList'
 import { mockRestaurants, mockRestaurantNoMenu } from '@/lib/mocks/restaurant'
+import type { MenuInfo } from '@/types/restaurant'
 
 describe('MenuList', () => {
   const menuInfo = mockRestaurants[0].menu // 스시 오마카세 미도리
@@ -79,6 +80,55 @@ describe('MenuList', () => {
     it('추가 className을 적용할 수 있다', () => {
       const { container } = render(<MenuList menu={menuInfo} className="custom-class" />)
       expect(container.firstChild).toHaveClass('custom-class')
+    })
+  })
+
+  describe('카테고리 그룹핑', () => {
+    const categorizedMenu: MenuInfo = {
+      blueRibbonMenu: null,
+      sikSinMenu: [
+        { menuName: '런치 정식', price: 15000 },
+        { menuName: '돈코츠 라멘', price: 12000 },
+        { menuName: '해물 우동', price: 10000 },
+        { menuName: '치킨', price: 20000 },
+      ],
+    }
+
+    it('groupByCategory=true일 때 메뉴가 카테고리별로 그룹핑된다', () => {
+      render(<MenuList menu={categorizedMenu} groupByCategory={true} />)
+
+      // 카테고리 제목이 표시되어야 함
+      expect(screen.getByText('메인')).toBeInTheDocument()
+      expect(screen.getByText('면류')).toBeInTheDocument()
+      expect(screen.getByText('기타')).toBeInTheDocument()
+    })
+
+    it('groupByCategory=false일 때 기존 방식으로 렌더링된다', () => {
+      render(<MenuList menu={categorizedMenu} groupByCategory={false} />)
+
+      // 카테고리 제목이 표시되지 않아야 함
+      expect(screen.queryByText('메인')).not.toBeInTheDocument()
+      expect(screen.queryByText('면류')).not.toBeInTheDocument()
+      expect(screen.queryByText('기타')).not.toBeInTheDocument()
+
+      // 메뉴 이름은 표시되어야 함
+      expect(screen.getByText('런치 정식')).toBeInTheDocument()
+      expect(screen.getByText('돈코츠 라멘')).toBeInTheDocument()
+    })
+
+    it('groupByCategory prop이 없으면 기본값 false로 동작한다', () => {
+      render(<MenuList menu={categorizedMenu} />)
+
+      // 카테고리 제목이 표시되지 않아야 함
+      expect(screen.queryByText('면류')).not.toBeInTheDocument()
+    })
+
+    it('카테고리에 매칭되지 않는 메뉴는 "기타"로 분류된다', () => {
+      render(<MenuList menu={categorizedMenu} groupByCategory={true} />)
+
+      // '치킨'은 패턴에 매칭되지 않으므로 기타로 분류
+      expect(screen.getByText('기타')).toBeInTheDocument()
+      expect(screen.getByText('치킨')).toBeInTheDocument()
     })
   })
 })

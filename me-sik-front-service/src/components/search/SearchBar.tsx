@@ -75,7 +75,11 @@ export default function SearchBar({
         className="absolute left-3 h-5 w-5 text-gray-400"
         aria-hidden="true"
       />
+      <label htmlFor="search-input" className="sr-only">
+        검색
+      </label>
       <input
+        id="search-input"
         type="search"
         role="searchbox"
         value={value}
@@ -83,7 +87,6 @@ export default function SearchBar({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         className="w-full rounded-lg border border-gray-300 py-2 pl-10 pr-10 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        aria-label="검색"
       />
       {value && (
         <button

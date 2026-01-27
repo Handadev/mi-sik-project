@@ -53,9 +53,14 @@ describe('Header', () => {
   })
 
   describe('접근성', () => {
-    it('검색창에 aria-label이 있다', () => {
+    it('검색창에 semantic label이 연결되어 있다', () => {
       render(<Header />)
-      expect(screen.getByRole('searchbox')).toHaveAttribute('aria-label')
+      const input = screen.getByRole('searchbox')
+      expect(input).toHaveAttribute('id', 'header-search')
+
+      const label = document.querySelector('label[for="header-search"]')
+      expect(label).toBeInTheDocument()
+      expect(label).toHaveTextContent('맛집 검색')
     })
 
     it('헤더에 banner 역할이 있다', () => {

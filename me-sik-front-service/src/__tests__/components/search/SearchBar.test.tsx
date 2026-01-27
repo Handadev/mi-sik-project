@@ -123,10 +123,22 @@ describe('SearchBar 컴포넌트', () => {
     expect(input).toHaveValue('')
   })
 
-  it('접근성: aria-label이 있어야 한다', async () => {
+  it('접근성: searchbox 역할이 있어야 한다', async () => {
     const SearchBar = (await import('@/components/search/SearchBar')).default
     render(<SearchBar />)
 
     expect(screen.getByRole('searchbox')).toBeInTheDocument()
+  })
+
+  it('접근성: 검색 입력 필드에 semantic label이 연결되어야 한다', async () => {
+    const SearchBar = (await import('@/components/search/SearchBar')).default
+    render(<SearchBar />)
+
+    const input = screen.getByRole('searchbox')
+    expect(input).toHaveAttribute('id', 'search-input')
+
+    const label = document.querySelector('label[for="search-input"]')
+    expect(label).toBeInTheDocument()
+    expect(label).toHaveTextContent('검색')
   })
 })

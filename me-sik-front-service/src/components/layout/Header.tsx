@@ -53,15 +53,18 @@ export function Header({ className }: HeaderProps) {
         {/* Search */}
         <form onSubmit={handleSearch} className="flex-1 max-w-xl">
           <div className="relative">
+            <label htmlFor="header-search" className="sr-only">
+              맛집 검색
+            </label>
             <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
+              id="header-search"
               type="search"
               role="searchbox"
               placeholder="맛집 검색..."
-              aria-label="맛집 검색"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 w-full"
