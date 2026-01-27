@@ -209,6 +209,15 @@ qa-validator 실행을 강제하기 위한 hooks가 설정되어 있습니다.
 - GitHub 코드 검색 (grep_app)
 - 구현 예제 및 베스트 프랙티스 조사
 
+> **⚠️ 의존성/버전 이슈 발생 시 필수 사용**
+>
+> 의존성 해결 오류, 버전 호환성 문제, 라이브러리 설정 오류가 **3번 이상 반복**될 경우:
+> 1. 즉시 librarian 에이전트를 사용하여 공식 문서 확인
+> 2. 해당 프레임워크/라이브러리의 최신 버전 변경사항 조사
+> 3. Breaking changes, 마이그레이션 가이드 확인
+>
+> 예시: `spring-boot-starter-aop` → Spring Boot 4.0에서 `spring-boot-starter-aspectj`로 변경됨
+
 ---
 
 ## Git Commit 규칙
