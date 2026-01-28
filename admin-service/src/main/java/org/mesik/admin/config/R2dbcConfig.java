@@ -4,6 +4,9 @@ import io.r2dbc.spi.ConnectionFactory;
 import org.mesik.admin.domain.enums.AdminRole;
 import org.mesik.admin.domain.enums.AdminStatus;
 import org.mesik.admin.domain.enums.LoginResult;
+import org.mesik.admin.domain.enums.ReportReason;
+import org.mesik.admin.domain.enums.ReportStatus;
+import org.mesik.admin.domain.enums.ReportTargetType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -37,6 +40,18 @@ public class R2dbcConfig {
         // LoginResult converters
         converters.add(new LoginResultReadConverter());
         converters.add(new LoginResultWriteConverter());
+
+        // ReportTargetType converters
+        converters.add(new ReportTargetTypeReadConverter());
+        converters.add(new ReportTargetTypeWriteConverter());
+
+        // ReportReason converters
+        converters.add(new ReportReasonReadConverter());
+        converters.add(new ReportReasonWriteConverter());
+
+        // ReportStatus converters
+        converters.add(new ReportStatusReadConverter());
+        converters.add(new ReportStatusWriteConverter());
 
         return R2dbcCustomConversions.of(dialect, converters);
     }
@@ -88,6 +103,57 @@ public class R2dbcConfig {
     static class LoginResultWriteConverter implements Converter<LoginResult, String> {
         @Override
         public String convert(@NonNull LoginResult source) {
+            return source.name();
+        }
+    }
+
+    // ReportTargetType Converters
+    @ReadingConverter
+    static class ReportTargetTypeReadConverter implements Converter<String, ReportTargetType> {
+        @Override
+        public ReportTargetType convert(@NonNull String source) {
+            return ReportTargetType.valueOf(source);
+        }
+    }
+
+    @WritingConverter
+    static class ReportTargetTypeWriteConverter implements Converter<ReportTargetType, String> {
+        @Override
+        public String convert(@NonNull ReportTargetType source) {
+            return source.name();
+        }
+    }
+
+    // ReportReason Converters
+    @ReadingConverter
+    static class ReportReasonReadConverter implements Converter<String, ReportReason> {
+        @Override
+        public ReportReason convert(@NonNull String source) {
+            return ReportReason.valueOf(source);
+        }
+    }
+
+    @WritingConverter
+    static class ReportReasonWriteConverter implements Converter<ReportReason, String> {
+        @Override
+        public String convert(@NonNull ReportReason source) {
+            return source.name();
+        }
+    }
+
+    // ReportStatus Converters
+    @ReadingConverter
+    static class ReportStatusReadConverter implements Converter<String, ReportStatus> {
+        @Override
+        public ReportStatus convert(@NonNull String source) {
+            return ReportStatus.valueOf(source);
+        }
+    }
+
+    @WritingConverter
+    static class ReportStatusWriteConverter implements Converter<ReportStatus, String> {
+        @Override
+        public String convert(@NonNull ReportStatus source) {
             return source.name();
         }
     }

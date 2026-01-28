@@ -39,6 +39,18 @@ otp:
   time-step: 30
   code-digits: 6
 
+grpc:
+  client:
+    user-service:
+      host: ${USER_GRPC_HOST:localhost}
+      port: ${USER_GRPC_PORT:9091}
+    restaurant-service:
+      host: ${RESTAURANT_GRPC_HOST:localhost}
+      port: ${RESTAURANT_GRPC_PORT:9092}
+    review-service:
+      host: ${REVIEW_GRPC_HOST:localhost}
+      port: ${REVIEW_GRPC_PORT:9093}
+
 logging:
   level:
     root: INFO

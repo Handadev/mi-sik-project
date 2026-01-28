@@ -24,6 +24,12 @@ service RestaurantService {
 
   // 지역별 레스토랑 수 조회
   rpc GetRestaurantCountByProvince(EmptyRequest) returns (ProvinceCountResponse);
+
+  // [Admin] 레스토랑 목록 조회 (페이지네이션)
+  rpc ListRestaurants(ListRestaurantsRequest) returns (ListRestaurantsResponse);
+
+  // [Admin] 레스토랑 상태 변경
+  rpc UpdateRestaurantStatus(UpdateRestaurantStatusRequest) returns (UpdateRestaurantStatusResponse);
 }
 
 // 빈 요청
@@ -108,4 +114,33 @@ message ProvinceCount {
 message ProvinceCountResponse {
   repeated ProvinceCount province_counts = 1;
   int64 total_count = 2;
+}
+
+// [Admin] 레스토랑 목록 요청
+message ListRestaurantsRequest {
+  common.PageRequest page = 1;
+  string status_filter = 2;     // 상태 필터 (ACTIVE, INACTIVE, PENDING, 빈값=전체)
+  string province_filter = 3;   // 지역 필터
+  string search_keyword = 4;    // 검색어 (이름, 주소)
+}
+
+// [Admin] 레스토랑 목록 응답
+message ListRestaurantsResponse {
+  repeated RestaurantResponse restaurants = 1;
+  common.PageInfo page_info = 2;
+}
+
+// [Admin] 레스토랑 상태 변경 요청
+message UpdateRestaurantStatusRequest {
+  string restaurant_id = 1;
+  string status = 2;            // ACTIVE, INACTIVE, PENDING
+  string reason = 3;            // 상태 변경 사유
+  int64 admin_id = 4;           // 처리한 관리자 ID
+}
+
+// [Admin] 레스토랑 상태 변경 응답
+message UpdateRestaurantStatusResponse {
+  bool success = 1;
+  string message = 2;
+  RestaurantResponse restaurant = 3;
 }

@@ -36,6 +36,25 @@ public enum ErrorCode {
     // Password
     INVALID_PASSWORD(HttpStatus.BAD_REQUEST, "현재 비밀번호가 올바르지 않습니다"),
 
+    // User Management
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다"),
+    USER_STATUS_CHANGE_FAILED(HttpStatus.BAD_REQUEST, "사용자 상태 변경에 실패했습니다"),
+
+    // Restaurant Management
+    RESTAURANT_NOT_FOUND(HttpStatus.NOT_FOUND, "레스토랑을 찾을 수 없습니다"),
+    RESTAURANT_STATUS_CHANGE_FAILED(HttpStatus.BAD_REQUEST, "레스토랑 상태 변경에 실패했습니다"),
+
+    // Review Management
+    REVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다"),
+    REVIEW_STATUS_CHANGE_FAILED(HttpStatus.BAD_REQUEST, "리뷰 상태 변경에 실패했습니다"),
+
+    // Report Management
+    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "신고를 찾을 수 없습니다"),
+    REPORT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "이미 처리된 신고입니다"),
+
+    // gRPC
+    GRPC_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "서비스에 연결할 수 없습니다"),
+
     // Internal
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다");
 

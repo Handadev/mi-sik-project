@@ -24,6 +24,15 @@ service ReviewService {
 
   // 신고 통계 조회
   rpc GetReportStats(EmptyRequest) returns (ReportStatsResponse);
+
+  // [Admin] 리뷰 목록 조회 (페이지네이션)
+  rpc ListReviews(ListReviewsRequest) returns (ListReviewsResponse);
+
+  // [Admin] 리뷰 상세 조회
+  rpc GetReviewById(ReviewIdRequest) returns (ReviewDetailResponse);
+
+  // [Admin] 리뷰 상태 변경
+  rpc UpdateReviewStatus(UpdateReviewStatusRequest) returns (UpdateReviewStatusResponse);
 }
 
 // 빈 요청
@@ -84,4 +93,57 @@ message ReportStatsResponse {
   int64 resolved_count = 2;
   int64 dismissed_count = 3;
   int64 total_count = 4;
+}
+
+// [Admin] 리뷰 ID 요청
+message ReviewIdRequest {
+  int64 review_id = 1;
+}
+
+// [Admin] 리뷰 목록 요청
+message ListReviewsRequest {
+  common.PageRequest page = 1;
+  string status_filter = 2;     // 상태 필터 (ACTIVE, HIDDEN, DELETED, 빈값=전체)
+  string restaurant_id = 3;     // 레스토랑 필터
+  int64 user_id = 4;            // 사용자 필터
+  int32 min_rating = 5;         // 최소 평점
+  int32 max_rating = 6;         // 최대 평점
+}
+
+// [Admin] 리뷰 목록 응답
+message ListReviewsResponse {
+  repeated ReviewSummary reviews = 1;
+  common.PageInfo page_info = 2;
+}
+
+// [Admin] 리뷰 상세 응답
+message ReviewDetailResponse {
+  int64 id = 1;
+  int64 user_id = 2;
+  string restaurant_id = 3;
+  int32 rating = 4;
+  string content = 5;
+  repeated string image_urls = 6;
+  int32 like_count = 7;
+  string status = 8;
+  common.Timestamp created_at = 9;
+  common.Timestamp updated_at = 10;
+  // 추가 정보
+  string user_nickname = 11;
+  string restaurant_name = 12;
+}
+
+// [Admin] 리뷰 상태 변경 요청
+message UpdateReviewStatusRequest {
+  int64 review_id = 1;
+  string status = 2;            // ACTIVE, HIDDEN, DELETED
+  string reason = 3;            // 상태 변경 사유
+  int64 admin_id = 4;           // 처리한 관리자 ID
+}
+
+// [Admin] 리뷰 상태 변경 응답
+message UpdateReviewStatusResponse {
+  bool success = 1;
+  string message = 2;
+  ReviewSummary review = 3;
 }

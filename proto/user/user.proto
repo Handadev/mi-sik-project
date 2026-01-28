@@ -21,6 +21,12 @@ service UserService {
 
   // 사용자 존재 여부 확인
   rpc ExistsUser(UserIdRequest) returns (ExistsUserResponse);
+
+  // [Admin] 사용자 목록 조회 (페이지네이션)
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+
+  // [Admin] 사용자 상태 변경
+  rpc UpdateUserStatus(UpdateUserStatusRequest) returns (UpdateUserStatusResponse);
 }
 
 // 사용자 ID 요청
@@ -63,4 +69,32 @@ message ValidateUserResponse {
 // 사용자 존재 여부 응답
 message ExistsUserResponse {
   bool exists = 1;
+}
+
+// [Admin] 사용자 목록 요청
+message ListUsersRequest {
+  common.PageRequest page = 1;
+  string status_filter = 2;     // 상태 필터 (ACTIVE, INACTIVE, SUSPENDED, 빈값=전체)
+  string search_keyword = 3;    // 검색어 (이메일, 닉네임)
+}
+
+// [Admin] 사용자 목록 응답
+message ListUsersResponse {
+  repeated UserResponse users = 1;
+  common.PageInfo page_info = 2;
+}
+
+// [Admin] 사용자 상태 변경 요청
+message UpdateUserStatusRequest {
+  int64 user_id = 1;
+  string status = 2;            // ACTIVE, INACTIVE, SUSPENDED
+  string reason = 3;            // 상태 변경 사유
+  int64 admin_id = 4;           // 처리한 관리자 ID
+}
+
+// [Admin] 사용자 상태 변경 응답
+message UpdateUserStatusResponse {
+  bool success = 1;
+  string message = 2;
+  UserResponse user = 3;
 }
