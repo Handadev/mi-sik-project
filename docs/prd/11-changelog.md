@@ -31,3 +31,4 @@
 | 1.16.0 | 2026-01-26 | Claude | 06-frontend.md 데스크톱 우선 반응형으로 전환: 디자인 철학 섹션 추가 (6.0), 반응형 브레이크포인트 정의, 레이아웃 구조 변경 (상단 헤더 + 사이드바), 와이어프레임 전면 재설계 (데스크톱 3단 레이아웃 + 모바일 대응), 컴포넌트 구조 업데이트 (MobileNav 추가) |
 | 1.17.0 | 2026-01-26 | Claude | 02-tech-stack.md 테스트 및 의존성 버전 섹션 추가: 백엔드/프론트엔드 테스트 스택 (2.5), 주요 의존성 버전 명시 (2.6) - gRPC 1.68.2, Protobuf 4.29.2, Testcontainers 1.20.4, javax.annotation-api 1.3.2, H3 4.1.1. @ServiceConnection 패턴 가이드 포함 |
 | 1.17.1 | 2026-01-28 | Claude | 07-phases.md Phase 8에 Task 8.6 추가: Redis Hash 지도 마커 조회 성능 개선. 현재 구조 문제점 및 대안(단일 Hash, H3 그룹화, 프론트 클러스터링) 정리 |
+| 1.17.2 | 2026-01-28 | Claude | 02-tech-stack.md Valkey 성능 최적화 섹션 추가 (2.3.1): 고트래픽 대응을 위한 멀티스레드 I/O 설정 가이드 (io-threads, io-threads-do-reads), 활성화 조건, CPU 코어별 권장값, 기대 효과 포함 |
