@@ -5,6 +5,15 @@ spring:
   application:
     name: admin-statistics-agent-service
 
+  r2dbc:
+    url: r2dbc:mariadb://${MARIADB_HOST:localhost}:${MARIADB_PORT:3306}/${MARIADB_DATABASE:mesik}
+    username: ${MARIADB_USER:mesik}
+    password: ${MARIADB_PASSWORD:mesik}
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+
   data:
     redis:
       host: ${VALKEY_HOST:localhost}
@@ -28,6 +37,14 @@ statistics:
     ttl: 5m
   ai:
     enabled: ${AI_STATS_ENABLED:false}
+
+claude:
+  api-key: ${ANTHROPIC_API_KEY:}
+  model: claude-sonnet-4-20250514
+  max-tokens: 4096
+  timeout: 30s
+  rate-limit:
+    requests-per-minute: 10
 
 logging:
   level:
