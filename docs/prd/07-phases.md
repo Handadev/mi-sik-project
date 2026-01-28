@@ -165,3 +165,19 @@ matzip-network (bridge)
 | 8.3 | 모니터링 시스템 구축 | 인프라 |
 | 8.4 | 부하 테스트 | QA |
 | 8.5 | 프로덕션 배포 | 인프라 |
+| 8.6 | Redis Hash 지도 마커 조회 성능 개선 | 백엔드 |
+
+### 8.6 Redis Hash 지도 마커 조회 성능 개선
+
+**현재 구조**: `restaurant:marker:{id}` 형태로 개별 Hash 키 사용
+
+**문제점**: 지도에서 수천 개 마커를 한 번에 조회 시 비효율적
+- Redis Geo로 ID 목록 조회 → 각 ID별 Hash 조회 (Pipeline 사용)
+- Pipeline으로 수백 개는 괜찮지만, 수천 개는 성능 저하 가능
+
+**검토할 대안**:
+| 방식 | 구조 | 장점 | 단점 |
+|------|------|------|------|
+| 단일 Hash | `restaurant:markers` → field=id, value=JSON | HMGET 한 번에 조회 | 큰 Hash 성능 저하 |
+| H3 그룹화 | `restaurant:markers:h3:{index}` | 영역별 일괄 조회 | 구현 복잡 |
+| 프론트 클러스터링 | 현재 유지 + 줌 레벨별 클러스터링 | 조회 수 자체를 줄임 | 프론트 의존 |

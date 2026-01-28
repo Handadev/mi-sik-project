@@ -30,3 +30,4 @@
 | 1.15.0 | 2026-01-26 | Claude | 03-architecture.md 백엔드 공통 패턴 섹션 추가 (3.4): ErrorCode + BusinessException 패턴 정의. 개별 Exception 클래스 대신 Enum 기반 통합 예외 처리 방식 표준화. ErrorCode Enum, BusinessException 클래스, GlobalExceptionHandler 구현 가이드 및 서비스별 확장 방법 포함 |
 | 1.16.0 | 2026-01-26 | Claude | 06-frontend.md 데스크톱 우선 반응형으로 전환: 디자인 철학 섹션 추가 (6.0), 반응형 브레이크포인트 정의, 레이아웃 구조 변경 (상단 헤더 + 사이드바), 와이어프레임 전면 재설계 (데스크톱 3단 레이아웃 + 모바일 대응), 컴포넌트 구조 업데이트 (MobileNav 추가) |
 | 1.17.0 | 2026-01-26 | Claude | 02-tech-stack.md 테스트 및 의존성 버전 섹션 추가: 백엔드/프론트엔드 테스트 스택 (2.5), 주요 의존성 버전 명시 (2.6) - gRPC 1.68.2, Protobuf 4.29.2, Testcontainers 1.20.4, javax.annotation-api 1.3.2, H3 4.1.1. @ServiceConnection 패턴 가이드 포함 |
+| 1.17.1 | 2026-01-28 | Claude | 07-phases.md Phase 8에 Task 8.6 추가: Redis Hash 지도 마커 조회 성능 개선. 현재 구조 문제점 및 대안(단일 Hash, H3 그룹화, 프론트 클러스터링) 정리 |
