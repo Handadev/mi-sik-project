@@ -264,6 +264,56 @@ services:
       retries: 5
       start_period: 90s
 
+  admin-service:
+    build:
+      context: .
+      dockerfile: admin-service/Dockerfile
+    container_name: matzip-admin-service
+    restart: unless-stopped
+    environment:
+      # Server
+      ADMIN_SERVICE_PORT: 8084
+      # Database
+      MARIADB_HOST: mariadb
+      MARIADB_PORT: 3306
+      MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
+      MARIADB_PASSWORD: ${MARIADB_ROOT_PASSWORD:-matzip123}
+      # Valkey (Redis)
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      # JWT
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      JWT_ACCESS_TOKEN_EXPIRY: ${ADMIN_JWT_ACCESS_TOKEN_EXPIRY:-30m}
+      JWT_REFRESH_TOKEN_EXPIRY: ${ADMIN_JWT_REFRESH_TOKEN_EXPIRY:-1d}
+      # Email (SMTP)
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      # JVM
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -XX:InitialRAMPercentage=50.0
+      TZ: Asia/Seoul
+    ports:
+      - "${ADMIN_SERVICE_PORT:-8084}:8084"
+    networks:
+      - matzip-network
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   # ============================================
   # Frontend Services
   # ============================================
@@ -294,6 +344,37 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  admin-front-service:
+    build:
+      context: ./admin-front-service
+      dockerfile: Dockerfile
+    container_name: matzip-admin-front
+    restart: unless-stopped
+    environment:
+      # API
+      NEXT_PUBLIC_API_URL: http://gateway-service:8080
+      NEXT_PUBLIC_ADMIN_API_URL: http://admin-service:8084
+      # NextAuth
+      NEXTAUTH_URL: ${ADMIN_NEXTAUTH_URL:-http://localhost:3001}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-your-nextauth-secret-key}
+      NODE_ENV: production
+      TZ: Asia/Seoul
+    ports:
+      - "${ADMIN_FRONTEND_PORT:-3001}:3001"
+    networks:
+      - matzip-network
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+      admin-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001"]
       interval: 30s
       timeout: 10s
       retries: 5
