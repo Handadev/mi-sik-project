@@ -33,6 +33,8 @@ describe('useAiStats hooks', () => {
   describe('useAiStatsQuery', () => {
     const mockResponse: AiStatsQueryResponse = {
       queryId: '123',
+      query: '테스트 질의',
+      answer: '분석 결과입니다.',
       status: 'completed',
       chartSpec: {
         chartType: 'bar',
@@ -42,6 +44,8 @@ describe('useAiStats hooks', () => {
           datasets: [{ label: '데이터', data: [10, 20] }],
         },
       },
+      toolUsed: 'getRestaurantRanking',
+      processingTimeMs: 2500,
       createdAt: '2026-01-28T10:00:00Z',
     }
 

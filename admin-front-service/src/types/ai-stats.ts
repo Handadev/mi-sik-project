@@ -33,8 +33,13 @@ export type AiStatsQueryStatus = 'completed' | 'failed' | 'processing'
 
 export interface AiStatsQueryResponse {
   queryId: string
+  query?: string
+  answer?: string
   status: AiStatsQueryStatus
   chartSpec?: ChartSpec
+  rawData?: unknown
+  toolUsed?: string
+  processingTimeMs?: number
   error?: AiStatsError
   createdAt: string
 }

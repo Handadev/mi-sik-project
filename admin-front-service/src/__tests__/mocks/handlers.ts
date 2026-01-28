@@ -57,7 +57,115 @@ const mockReports = [
   },
 ]
 
+// AI Stats mock data
+const mockAiStatsQueryResponse = {
+  queryId: 'ai-query-123',
+  query: '이번달 리뷰가 많은 음식점 10개',
+  answer: '이번달 리뷰가 가장 많은 음식점 순위입니다.',
+  status: 'completed' as const,
+  chartSpec: {
+    chartType: 'bar' as const,
+    title: '이번달 리뷰 많은 음식점 TOP 10',
+    data: {
+      labels: ['맛집1', '맛집2', '맛집3', '맛집4', '맛집5', '맛집6', '맛집7', '맛집8', '맛집9', '맛집10'],
+      datasets: [{
+        label: '리뷰 수',
+        data: [150, 120, 100, 85, 72, 65, 58, 50, 45, 40],
+        backgroundColor: ['#3B82F6'],
+      }],
+    },
+  },
+  toolUsed: 'getRestaurantRanking',
+  processingTimeMs: 2345,
+}
+
+const mockAiStatsHistory = {
+  items: [
+    {
+      queryId: 'ai-query-123',
+      query: '이번달 리뷰가 많은 음식점 10개',
+      status: 'completed' as const,
+      createdAt: '2026-01-28T10:00:00Z',
+    },
+    {
+      queryId: 'ai-query-122',
+      query: '카테고리별 평균 평점',
+      status: 'completed' as const,
+      createdAt: '2026-01-28T09:30:00Z',
+    },
+  ],
+  totalCount: 2,
+  page: 0,
+  size: 10,
+}
+
+const mockAiStatsSuggestions = {
+  suggestions: [
+    { id: 's1', text: '이번달 리뷰가 많은 음식점 10개', category: '음식점' },
+    { id: 's2', text: '카테고리별 평균 평점', category: '리뷰' },
+    { id: 's3', text: '최근 6개월 신규 가입자 추이', category: '사용자' },
+    { id: 's4', text: '요일별 리뷰 작성 패턴', category: '리뷰' },
+  ],
+}
+
 export const handlers = [
+  // AI Stats handlers
+  http.post(`${BASE_URL}/api/v1/ai-stats/query`, async ({ request }) => {
+    const authHeader = request.headers.get('Authorization')
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return HttpResponse.json(
+        { success: false, message: '인증이 필요합니다', code: 'UNAUTHORIZED' },
+        { status: 401 }
+      )
+    }
+
+    const body = (await request.json()) as { query: string }
+    if (!body.query || body.query.length < 2) {
+      return HttpResponse.json(
+        { success: false, message: '질의 내용이 너무 짧습니다', code: 'INVALID_QUERY' },
+        { status: 400 }
+      )
+    }
+
+    return HttpResponse.json({
+      success: true,
+      data: {
+        ...mockAiStatsQueryResponse,
+        query: body.query,
+      },
+    })
+  }),
+
+  http.get(`${BASE_URL}/api/v1/ai-stats/history`, ({ request }) => {
+    const authHeader = request.headers.get('Authorization')
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return HttpResponse.json(
+        { success: false, message: '인증이 필요합니다', code: 'UNAUTHORIZED' },
+        { status: 401 }
+      )
+    }
+
+    return HttpResponse.json({
+      success: true,
+      data: mockAiStatsHistory,
+    })
+  }),
+
+  http.get(`${BASE_URL}/api/v1/ai-stats/suggestions`, ({ request }) => {
+    const authHeader = request.headers.get('Authorization')
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return HttpResponse.json(
+        { success: false, message: '인증이 필요합니다', code: 'UNAUTHORIZED' },
+        { status: 401 }
+      )
+    }
+
+    return HttpResponse.json({
+      success: true,
+      data: mockAiStatsSuggestions,
+    })
+  }),
+
   // Auth handlers
   http.post(`${BASE_URL}/api/v1/admin/auth/login`, async ({ request }) => {
     const body = (await request.json()) as { email: string; password: string }
@@ -282,4 +390,11 @@ export const handlers = [
   }),
 ]
 
-export { mockAdmin, mockUsers, mockReports }
+export {
+  mockAdmin,
+  mockUsers,
+  mockReports,
+  mockAiStatsQueryResponse,
+  mockAiStatsHistory,
+  mockAiStatsSuggestions
+}

@@ -17,6 +17,7 @@ const config: Config = {
     '<rootDir>/.next/',
     '<rootDir>/src/__tests__/utils/',
     '<rootDir>/src/__tests__/__mocks__/',
+    '<rootDir>/src/__tests__/mocks/',
   ],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
