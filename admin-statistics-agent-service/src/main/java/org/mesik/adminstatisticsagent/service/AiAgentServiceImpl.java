@@ -1,6 +1,7 @@
 package org.mesik.adminstatisticsagent.service;
 
-import com.anthropic.models.*;
+import com.anthropic.core.JsonValue;
+import com.anthropic.models.messages.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -13,10 +14,7 @@ import org.mesik.adminstatisticsagent.tool.ToolRegistry;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * AI Agent 서비스 구현체
@@ -78,16 +76,21 @@ public class AiAgentServiceImpl implements AiAgentService {
             long startTime
     ) {
         // Tool Use Block 찾기
-        ToolUseBlock toolUseBlock = message.content().stream()
-                .filter(block -> block instanceof ToolUseBlock)
-                .map(block -> (ToolUseBlock) block)
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.AI_QUERY_FAILED,
-                        "Tool Use 응답에서 ToolUseBlock을 찾을 수 없습니다."));
+        Optional<ToolUseBlock> toolUseBlockOpt = message.content().stream()
+                .map(ContentBlock::toolUse)
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .findFirst();
 
+        if (toolUseBlockOpt.isEmpty()) {
+            return Mono.error(new BusinessException(ErrorCode.AI_QUERY_FAILED,
+                    "Tool Use 응답에서 ToolUseBlock을 찾을 수 없습니다."));
+        }
+
+        ToolUseBlock toolUseBlock = toolUseBlockOpt.get();
         String toolName = toolUseBlock.name();
         String toolId = toolUseBlock.id();
-        Object inputObj = toolUseBlock.input();
+        Object inputObj = toolUseBlock._input();
 
         log.info("Tool 사용 요청: toolName={}, toolId={}", toolName, toolId);
 
@@ -121,20 +124,34 @@ public class AiAgentServiceImpl implements AiAgentService {
                     }
 
                     // Assistant의 Tool Use 응답 추가
+                    List<ContentBlockParam> assistantContent = new ArrayList<>();
+                    for (ContentBlock block : message.content()) {
+                        block.text().ifPresent(tb ->
+                                assistantContent.add(ContentBlockParam.ofText(
+                                        TextBlockParam.builder().text(tb.text()).build())));
+                        block.toolUse().ifPresent(tu ->
+                                assistantContent.add(ContentBlockParam.ofToolUse(
+                                        ToolUseBlockParam.builder()
+                                                .id(tu.id())
+                                                .name(tu.name())
+                                                .input(tu._input())
+                                                .build())));
+                    }
+
                     newHistory.add(MessageParam.builder()
                             .role(MessageParam.Role.ASSISTANT)
-                            .content(message.content().stream()
-                                    .map(this::toContentBlockParam)
-                                    .toList())
+                            .content(MessageParam.Content.ofBlockParams(assistantContent))
                             .build());
 
                     // Tool 결과를 User 메시지로 추가
                     newHistory.add(MessageParam.builder()
                             .role(MessageParam.Role.USER)
-                            .content(List.of(ToolResultBlockParam.builder()
-                                    .toolUseId(toolId)
-                                    .content(resultJson)
-                                    .build()))
+                            .content(MessageParam.Content.ofBlockParams(List.of(
+                                    ContentBlockParam.ofToolResult(
+                                            ToolResultBlockParam.builder()
+                                                    .toolUseId(toolId)
+                                                    .content(ToolResultBlockParam.Content.ofString(resultJson))
+                                                    .build()))))
                             .build());
 
                     // Claude에 다시 전달
@@ -162,8 +179,10 @@ public class AiAgentServiceImpl implements AiAgentService {
     ) {
         // 텍스트 응답 추출
         String answer = message.content().stream()
-                .filter(block -> block instanceof TextBlock)
-                .map(block -> ((TextBlock) block).text())
+                .map(ContentBlock::text)
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .map(TextBlock::text)
                 .findFirst()
                 .orElse("");
 
@@ -197,32 +216,22 @@ public class AiAgentServiceImpl implements AiAgentService {
                 .name(statisticsTool.getName())
                 .description(statisticsTool.getDescription())
                 .inputSchema(Tool.InputSchema.builder()
-                        .properties(convertInputSchema(statisticsTool.getInputSchema()))
+                        .putAdditionalProperty("type", JsonValue.from("object"))
+                        .putAdditionalProperty("properties", JsonValue.from(
+                                convertInputSchemaToMap(statisticsTool.getInputSchema())))
                         .build())
                 .build();
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> convertInputSchema(com.fasterxml.jackson.databind.JsonNode schema) {
+    private Map<String, Object> convertInputSchemaToMap(com.fasterxml.jackson.databind.JsonNode schema) {
         try {
-            return objectMapper.convertValue(schema.get("properties"), Map.class);
+            if (schema != null && schema.has("properties")) {
+                return objectMapper.convertValue(schema.get("properties"), Map.class);
+            }
+            return Map.of();
         } catch (Exception e) {
             return Map.of();
         }
-    }
-
-    private ContentBlockParam toContentBlockParam(ContentBlock block) {
-        if (block instanceof TextBlock textBlock) {
-            return TextBlockParam.builder()
-                    .text(textBlock.text())
-                    .build();
-        } else if (block instanceof ToolUseBlock toolUseBlock) {
-            return ToolUseBlockParam.builder()
-                    .id(toolUseBlock.id())
-                    .name(toolUseBlock.name())
-                    .input(toolUseBlock.input())
-                    .build();
-        }
-        throw new IllegalArgumentException("Unsupported content block type: " + block.getClass());
     }
 }

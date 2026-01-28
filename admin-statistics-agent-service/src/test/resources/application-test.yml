@@ -1,0 +1,8 @@
+spring:
+  main:
+    allow-bean-definition-overriding: true
+
+claude:
+  api-key: test-api-key
+  model: claude-sonnet-4-20250514
+  max-tokens: 4096

@@ -1,9 +1,7 @@
 package org.mesik.adminstatisticsagent.service;
 
-import com.anthropic.models.Message;
-import com.anthropic.models.StopReason;
-import com.anthropic.models.TextBlock;
-import com.anthropic.models.ToolUseBlock;
+import com.anthropic.core.JsonValue;
+import com.anthropic.models.messages.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +23,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,12 +48,6 @@ class AiAgentServiceTest {
     @Mock
     private Message mockFinalMessage;
 
-    @Mock
-    private ToolUseBlock mockToolUseBlock;
-
-    @Mock
-    private TextBlock mockTextBlock;
-
     private AiAgentServiceImpl aiAgentService;
     private ObjectMapper objectMapper;
 
@@ -73,8 +66,14 @@ class AiAgentServiceTest {
         String query = "안녕하세요";
         Long adminId = 1L;
 
-        when(mockTextBlock.text()).thenReturn("안녕하세요! 어떤 통계 정보를 원하시나요?");
-        when(mockFinalMessage.content()).thenReturn(List.of(mockTextBlock));
+        TextBlock textBlock = mock(TextBlock.class);
+        when(textBlock.text()).thenReturn("안녕하세요! 어떤 통계 정보를 원하시나요?");
+
+        ContentBlock contentBlock = mock(ContentBlock.class);
+        when(contentBlock.text()).thenReturn(Optional.of(textBlock));
+        when(contentBlock.toolUse()).thenReturn(Optional.empty());
+
+        when(mockFinalMessage.content()).thenReturn(List.of(contentBlock));
         when(mockFinalMessage.stopReason()).thenReturn(Optional.of(StopReason.END_TURN));
 
         when(claudeService.sendMessage(any(), any())).thenReturn(Mono.just(mockFinalMessage));
@@ -97,10 +96,16 @@ class AiAgentServiceTest {
         Long adminId = 1L;
 
         // Tool Use 응답 설정
-        when(mockToolUseBlock.name()).thenReturn("getRestaurantRanking");
-        when(mockToolUseBlock.id()).thenReturn("tool-use-id-1");
-        when(mockToolUseBlock.input()).thenReturn(Map.of("limit", 10, "criteria", "reviewCount"));
-        when(mockToolUseMessage.content()).thenReturn(List.of(mockToolUseBlock));
+        ToolUseBlock toolUseBlock = mock(ToolUseBlock.class);
+        when(toolUseBlock.name()).thenReturn("getRestaurantRanking");
+        when(toolUseBlock.id()).thenReturn("tool-use-id-1");
+        when(toolUseBlock._input()).thenReturn(JsonValue.from(Map.of("limit", 10, "criteria", "reviewCount")));
+
+        ContentBlock toolUseContentBlock = mock(ContentBlock.class);
+        when(toolUseContentBlock.text()).thenReturn(Optional.empty());
+        when(toolUseContentBlock.toolUse()).thenReturn(Optional.of(toolUseBlock));
+
+        when(mockToolUseMessage.content()).thenReturn(List.of(toolUseContentBlock));
         when(mockToolUseMessage.stopReason()).thenReturn(Optional.of(StopReason.TOOL_USE));
 
         // Tool 실행 결과 설정
@@ -114,8 +119,14 @@ class AiAgentServiceTest {
                         "getRestaurantRanking", toolResult, 100L)));
 
         // 최종 응답 설정
-        when(mockTextBlock.text()).thenReturn("리뷰가 많은 음식점 순위입니다.");
-        when(mockFinalMessage.content()).thenReturn(List.of(mockTextBlock));
+        TextBlock textBlock = mock(TextBlock.class);
+        when(textBlock.text()).thenReturn("리뷰가 많은 음식점 순위입니다.");
+
+        ContentBlock textContentBlock = mock(ContentBlock.class);
+        when(textContentBlock.text()).thenReturn(Optional.of(textBlock));
+        when(textContentBlock.toolUse()).thenReturn(Optional.empty());
+
+        when(mockFinalMessage.content()).thenReturn(List.of(textContentBlock));
         when(mockFinalMessage.stopReason()).thenReturn(Optional.of(StopReason.END_TURN));
 
         when(claudeService.sendMessage(any(), any()))
@@ -147,8 +158,14 @@ class AiAgentServiceTest {
         String query = "테스트 질의";
         Long adminId = 1L;
 
-        when(mockTextBlock.text()).thenReturn("응답");
-        when(mockFinalMessage.content()).thenReturn(List.of(mockTextBlock));
+        TextBlock textBlock = mock(TextBlock.class);
+        when(textBlock.text()).thenReturn("응답");
+
+        ContentBlock contentBlock = mock(ContentBlock.class);
+        when(contentBlock.text()).thenReturn(Optional.of(textBlock));
+        when(contentBlock.toolUse()).thenReturn(Optional.empty());
+
+        when(mockFinalMessage.content()).thenReturn(List.of(contentBlock));
         when(mockFinalMessage.stopReason()).thenReturn(Optional.of(StopReason.END_TURN));
         when(claudeService.sendMessage(any(), any())).thenReturn(Mono.just(mockFinalMessage));
 
