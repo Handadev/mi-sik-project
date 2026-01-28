@@ -86,6 +86,20 @@ class JwtAuthenticationFilterTest {
                 .compact();
     }
 
+    private String generateAdminToken(Long adminId, String email) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + 900000); // 15분
+
+        return Jwts.builder()
+                .subject(String.valueOf(adminId))
+                .claim("email", email)
+                .claim("role", "ADMIN")
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(privateKey, Jwts.SIG.RS256)
+                .compact();
+    }
+
     private WebFilterChain mockChain() {
         return exchange -> Mono.empty();
     }
@@ -274,6 +288,76 @@ class JwtAuthenticationFilterTest {
                 assertThat(ex.getRequest().getHeaders().getFirst("X-User-Id")).isEqualTo("123");
                 assertThat(ex.getRequest().getHeaders().getFirst("X-User-Email")).isEqualTo("test@example.com");
                 assertThat(ex.getRequest().getHeaders().getFirst("X-User-Role")).isEqualTo("USER");
+                return Mono.empty();
+            };
+
+            StepVerifier.create(filter.filter(exchange, chainWithHeaderCheck))
+                    .verifyComplete();
+        }
+    }
+
+    @Nested
+    @DisplayName("관리자 헤더 테스트")
+    class AdminHeaderTests {
+
+        @Test
+        @DisplayName("ADMIN role 토큰으로 X-Admin-Id 헤더 추가 확인")
+        void adminPath_shouldAddAdminIdHeader_withAdminToken() {
+            String adminToken = generateAdminToken(999L, "admin@example.com");
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .post("/api/v1/ai-stats/query")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            // 체인에서 헤더 확인
+            WebFilterChain chainWithHeaderCheck = ex -> {
+                assertThat(ex.getRequest().getHeaders().getFirst("X-User-Id")).isEqualTo("999");
+                assertThat(ex.getRequest().getHeaders().getFirst("X-User-Email")).isEqualTo("admin@example.com");
+                assertThat(ex.getRequest().getHeaders().getFirst("X-User-Role")).isEqualTo("ADMIN");
+                assertThat(ex.getRequest().getHeaders().getFirst("X-Admin-Id")).isEqualTo("999");
+                return Mono.empty();
+            };
+
+            StepVerifier.create(filter.filter(exchange, chainWithHeaderCheck))
+                    .verifyComplete();
+        }
+
+        @Test
+        @DisplayName("USER role 토큰으로는 X-Admin-Id 헤더 미설정")
+        void userPath_shouldNotAddAdminIdHeader_withUserToken() {
+            String userToken = generateValidToken(123L, "user@example.com");
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/users/me")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + userToken)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            // 체인에서 헤더 확인
+            WebFilterChain chainWithHeaderCheck = ex -> {
+                assertThat(ex.getRequest().getHeaders().getFirst("X-User-Id")).isEqualTo("123");
+                assertThat(ex.getRequest().getHeaders().getFirst("X-User-Role")).isEqualTo("USER");
+                assertThat(ex.getRequest().getHeaders().getFirst("X-Admin-Id")).isNull();
+                return Mono.empty();
+            };
+
+            StepVerifier.create(filter.filter(exchange, chainWithHeaderCheck))
+                    .verifyComplete();
+        }
+
+        @Test
+        @DisplayName("ADMIN role 사용자가 일반 API 호출 시에도 X-Admin-Id 설정")
+        void adminUser_shouldHaveAdminIdHeader_onAnyPath() {
+            String adminToken = generateAdminToken(999L, "admin@example.com");
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/users/me")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            // 체인에서 헤더 확인
+            WebFilterChain chainWithHeaderCheck = ex -> {
+                assertThat(ex.getRequest().getHeaders().getFirst("X-Admin-Id")).isEqualTo("999");
                 return Mono.empty();
             };
 

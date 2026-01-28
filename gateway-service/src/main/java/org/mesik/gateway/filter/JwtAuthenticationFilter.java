@@ -39,6 +39,8 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
     private static final String X_USER_ID_HEADER = "X-User-Id";
     private static final String X_USER_EMAIL_HEADER = "X-User-Email";
     private static final String X_USER_ROLE_HEADER = "X-User-Role";
+    private static final String X_ADMIN_ID_HEADER = "X-Admin-Id";
+    private static final String ADMIN_ROLE = "ADMIN";
 
     private final RSAPublicKey publicKey;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
@@ -89,11 +91,17 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
             log.debug("JWT validated for user: {} ({})", userId, email);
 
             // 하위 서비스용 헤더 추가
-            ServerHttpRequest mutatedRequest = request.mutate()
+            ServerHttpRequest.Builder requestBuilder = request.mutate()
                     .header(X_USER_ID_HEADER, userId)
                     .header(X_USER_EMAIL_HEADER, email)
-                    .header(X_USER_ROLE_HEADER, role != null ? role : "USER")
-                    .build();
+                    .header(X_USER_ROLE_HEADER, role != null ? role : "USER");
+
+            // ADMIN role일 경우 X-Admin-Id 헤더 추가
+            if (ADMIN_ROLE.equals(role)) {
+                requestBuilder.header(X_ADMIN_ID_HEADER, userId);
+            }
+
+            ServerHttpRequest mutatedRequest = requestBuilder.build();
 
             ServerWebExchange mutatedExchange = exchange.mutate()
                     .request(mutatedRequest)

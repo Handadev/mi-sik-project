@@ -150,6 +150,15 @@ class GatewayIntegrationTest {
         };
     }
 
+    private WebFilterChain mockChainWithAdminHeaderCapture(String[] capturedHeaders) {
+        return exchange -> {
+            capturedHeaders[0] = exchange.getRequest().getHeaders().getFirst("X-User-Id");
+            capturedHeaders[1] = exchange.getRequest().getHeaders().getFirst("X-User-Role");
+            capturedHeaders[2] = exchange.getRequest().getHeaders().getFirst("X-Admin-Id");
+            return Mono.empty();
+        };
+    }
+
     @Nested
     @DisplayName("JWT 인증 통합 테스트")
     class JwtAuthenticationIntegrationTests {
@@ -404,6 +413,125 @@ class GatewayIntegrationTest {
                     .verifyComplete();
 
             assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+    }
+
+    @Nested
+    @DisplayName("AI Stats API 통합 테스트")
+    class AiStatsRoutingIntegrationTests {
+
+        @Test
+        @DisplayName("관리자가 AI Stats API 호출 시 X-Admin-Id 헤더 전달")
+        void aiStatsApi_shouldIncludeAdminIdHeader_forAdmin() {
+            String token = generateValidToken(999L, "admin@example.com", "ADMIN");
+            String[] capturedHeaders = new String[3];
+
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .post("/api/v1/ai-stats/query")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(jwtFilter.filter(exchange, mockChainWithAdminHeaderCapture(capturedHeaders)))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(capturedHeaders[0]).isEqualTo("999"); // X-User-Id
+            assertThat(capturedHeaders[1]).isEqualTo("ADMIN"); // X-User-Role
+            assertThat(capturedHeaders[2]).isEqualTo("999"); // X-Admin-Id
+        }
+
+        @Test
+        @DisplayName("일반 사용자가 AI Stats API 호출 시 X-Admin-Id 헤더 미설정")
+        void aiStatsApi_shouldNotIncludeAdminIdHeader_forUser() {
+            String token = generateValidToken(123L, "user@example.com", "USER");
+            String[] capturedHeaders = new String[3];
+
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .post("/api/v1/ai-stats/query")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(jwtFilter.filter(exchange, mockChainWithAdminHeaderCapture(capturedHeaders)))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(capturedHeaders[0]).isEqualTo("123"); // X-User-Id
+            assertThat(capturedHeaders[1]).isEqualTo("USER"); // X-User-Role
+            assertThat(capturedHeaders[2]).isNull(); // X-Admin-Id는 미설정
+        }
+
+        @Test
+        @DisplayName("AI Stats History 조회 시 관리자 헤더 전달")
+        void aiStatsHistory_shouldIncludeAdminIdHeader() {
+            String token = generateValidToken(888L, "admin2@example.com", "ADMIN");
+            String[] capturedHeaders = new String[3];
+
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/ai-stats/history")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(jwtFilter.filter(exchange, mockChainWithAdminHeaderCapture(capturedHeaders)))
+                    .verifyComplete();
+
+            assertThat(capturedHeaders[2]).isEqualTo("888"); // X-Admin-Id
+        }
+
+        @Test
+        @DisplayName("AI Stats Suggestions 조회 시 관리자 헤더 전달")
+        void aiStatsSuggestions_shouldIncludeAdminIdHeader() {
+            String token = generateValidToken(777L, "admin3@example.com", "ADMIN");
+            String[] capturedHeaders = new String[3];
+
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/ai-stats/suggestions")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(jwtFilter.filter(exchange, mockChainWithAdminHeaderCapture(capturedHeaders)))
+                    .verifyComplete();
+
+            assertThat(capturedHeaders[2]).isEqualTo("777"); // X-Admin-Id
+        }
+
+        @Test
+        @DisplayName("AI Stats Rate Limiting - 관리자당 제한 적용")
+        void aiStatsApi_shouldApplyAdminRateLimit() {
+            String adminId = "admin-user-ai-999";
+            String ip = "192.168.1.200";
+
+            // 3번 요청 (admin AI 제한 내)
+            for (int i = 0; i < 3; i++) {
+                MockServerHttpRequest req = MockServerHttpRequest
+                        .post("/api/v1/ai-stats/query")
+                        .remoteAddress(new InetSocketAddress(ip, 12345))
+                        .header("X-User-Id", adminId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .build();
+                MockServerWebExchange ex = MockServerWebExchange.from(req);
+                rateLimitFilter.filter(ex, mockChain()).block();
+                assertThat(ex.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+            }
+
+            // 4번째 요청 (제한 초과)
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .post("/api/v1/ai-stats/query")
+                    .remoteAddress(new InetSocketAddress(ip, 12345))
+                    .header("X-User-Id", adminId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(rateLimitFilter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         }
     }
 
