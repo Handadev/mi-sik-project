@@ -1,82 +1,13 @@
 # claude-mat-zip Docker Compose
 # 개발 환경용 기본 설정
+#
+# DB(MariaDB, MongoDB, Valkey)는 외부 Docker에서 별도 운영
+# 경로: /Users/handa/Desktop/project/personal/doc/docker
+#   - mariadb_compose.yml (mariadb:11.8.5, root/handaDev!1, user handa)
+#   - mongo_compose.yml   (mongo, handa/handaDev!1)
+#   - valkey_compose.yml  (valkey:8.0-alpine, password handaDev!1)
 
 services:
-  # ============================================
-  # Database Services
-  # ============================================
-
-  mariadb:
-    image: mariadb:11.4
-    container_name: matzip-mariadb
-    restart: unless-stopped
-    environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-matzip123}
-      MARIADB_CHARACTER_SET_SERVER: utf8mb4
-      MARIADB_COLLATION_SERVER: utf8mb4_unicode_ci
-      TZ: Asia/Seoul
-    ports:
-      - "${MARIADB_PORT:-3306}:3306"
-    volumes:
-      - mariadb_data:/var/lib/mysql
-      - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
-    networks:
-      - matzip-network
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-
-  mongodb:
-    image: mongo:7.0
-    container_name: matzip-mongodb
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGODB_USERNAME:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:-matzip123}
-      MONGO_INITDB_DATABASE: matzip
-      TZ: Asia/Seoul
-    ports:
-      - "${MONGODB_PORT:-27017}:27017"
-    volumes:
-      - mongodb_data:/data/db
-      - ./docker/mongodb/init:/docker-entrypoint-initdb.d:ro
-    networks:
-      - matzip-network
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-
-  valkey:
-    image: valkey/valkey:8.0-alpine
-    container_name: matzip-valkey
-    restart: unless-stopped
-    command: >
-      valkey-server
-      --requirepass ${VALKEY_PASSWORD:-matzip123}
-      --maxmemory ${VALKEY_MAXMEMORY:-256mb}
-      --maxmemory-policy allkeys-lru
-      --appendonly yes
-    environment:
-      TZ: Asia/Seoul
-    ports:
-      - "${VALKEY_PORT:-6379}:6379"
-    volumes:
-      - valkey_data:/data
-    networks:
-      - matzip-network
-    healthcheck:
-      test: ["CMD", "valkey-cli", "-a", "${VALKEY_PASSWORD:-matzip123}", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
   # ============================================
   # Application Services
   # ============================================
@@ -101,10 +32,10 @@ services:
       ADMIN_SERVICE_PORT: 8084
       STATS_SERVICE_HOST: stats-service
       STATS_SERVICE_PORT: 8085
-      # Valkey (Rate Limiting)
-      VALKEY_HOST: valkey
+      # Valkey (Rate Limiting) - 외부 Docker
+      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JWT (Public Key Only)
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
       # JVM
@@ -117,9 +48,6 @@ services:
       - "${GATEWAY_SERVICE_PORT:-8080}:8080"
     networks:
       - matzip-network
-    depends_on:
-      valkey:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 30s
@@ -137,15 +65,15 @@ services:
       # Server
       USER_SERVICE_PORT: 8081
       USER_GRPC_PORT: 9091
-      # Database
-      MARIADB_HOST: mariadb
+      # Database - 외부 Docker MariaDB
+      MARIADB_HOST: ${MARIADB_HOST:-host.docker.internal}
       MARIADB_PORT: 3306
       MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
-      MARIADB_PASSWORD: ${MARIADB_ROOT_PASSWORD:-matzip123}
-      # Valkey (Redis)
-      VALKEY_HOST: valkey
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-handaDev!1}
+      # Valkey (Redis) - 외부 Docker
+      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JWT
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
@@ -166,11 +94,6 @@ services:
       - "${USER_SERVICE_GRPC_PORT:-9091}:9091"
     networks:
       - matzip-network
-    depends_on:
-      mariadb:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
       interval: 30s
@@ -188,16 +111,16 @@ services:
       # Server
       RESTAURANT_SERVICE_PORT: 8082
       RESTAURANT_GRPC_PORT: 9092
-      # MongoDB
-      MONGODB_HOST: mongodb
+      # MongoDB - 외부 Docker
+      MONGODB_HOST: ${MONGODB_HOST:-host.docker.internal}
       MONGODB_PORT: 27017
-      MONGODB_USERNAME: ${MONGODB_USERNAME:-root}
-      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-matzip123}
+      MONGODB_USERNAME: ${MONGODB_USERNAME:-handa}
+      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-handaDev!1}
       MONGODB_DATABASE: ${MONGODB_DATABASE:-matzip}
-      # Valkey (Redis)
-      VALKEY_HOST: valkey
+      # Valkey (Redis) - 외부 Docker
+      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JVM
       JAVA_OPTS: >-
         -XX:+UseContainerSupport
@@ -209,11 +132,6 @@ services:
       - "${RESTAURANT_SERVICE_GRPC_PORT:-9092}:9092"
     networks:
       - matzip-network
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
       interval: 30s
@@ -230,16 +148,16 @@ services:
     environment:
       # Server
       CRAWLING_SERVICE_PORT: 8086
-      # MongoDB
-      MONGODB_HOST: mongodb
+      # MongoDB - 외부 Docker
+      MONGODB_HOST: ${MONGODB_HOST:-host.docker.internal}
       MONGODB_PORT: 27017
-      MONGODB_USERNAME: ${MONGODB_USERNAME:-root}
-      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-matzip123}
+      MONGODB_USERNAME: ${MONGODB_USERNAME:-handa}
+      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-handaDev!1}
       MONGODB_DATABASE: ${MONGODB_DATABASE:-matzip}
-      # Valkey (Redis - Geospatial)
-      VALKEY_HOST: valkey
+      # Valkey (Redis - Geospatial) - 외부 Docker
+      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # Playwright
       PLAYWRIGHT_BROWSERS_PATH: /home/appuser/.cache/ms-playwright
       # JVM (more memory for Playwright browser)
@@ -252,11 +170,6 @@ services:
       - "${CRAWLING_SERVICE_PORT:-8086}:8086"
     networks:
       - matzip-network
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
       interval: 30s
@@ -273,15 +186,15 @@ services:
     environment:
       # Server
       ADMIN_SERVICE_PORT: 8084
-      # Database
-      MARIADB_HOST: mariadb
+      # Database - 외부 Docker MariaDB
+      MARIADB_HOST: ${MARIADB_HOST:-host.docker.internal}
       MARIADB_PORT: 3306
       MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
-      MARIADB_PASSWORD: ${MARIADB_ROOT_PASSWORD:-matzip123}
-      # Valkey (Redis)
-      VALKEY_HOST: valkey
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-handaDev!1}
+      # Valkey (Redis) - 외부 Docker
+      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JWT
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
@@ -302,11 +215,6 @@ services:
       - "${ADMIN_SERVICE_PORT:-8084}:8084"
     networks:
       - matzip-network
-    depends_on:
-      mariadb:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
       interval: 30s
@@ -332,10 +240,10 @@ services:
       RESTAURANT_GRPC_PORT: 9092
       REVIEW_GRPC_HOST: review-service
       REVIEW_GRPC_PORT: 9093
-      # Valkey (Rate Limiting, 캐싱)
-      VALKEY_HOST: valkey
+      # Valkey (Rate Limiting, 캐싱) - 외부 Docker
+      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JVM
       JAVA_OPTS: >-
         -XX:+UseContainerSupport
@@ -350,8 +258,6 @@ services:
       user-service:
         condition: service_healthy
       restaurant-service:
-        condition: service_healthy
-      valkey:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
@@ -437,15 +343,3 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/16
-
-# ============================================
-# Volumes
-# ============================================
-
-volumes:
-  mariadb_data:
-    name: matzip-mariadb-data
-  mongodb_data:
-    name: matzip-mongodb-data
-  valkey_data:
-    name: matzip-valkey-data
