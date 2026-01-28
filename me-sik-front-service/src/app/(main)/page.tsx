@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { RestaurantList, RestaurantListSkeleton } from '@/components/restaurant'
+import { RecommendationSectionSkeleton } from '@/components/recommendation'
 import MapSkeleton from '@/components/map/MapSkeleton'
 import { mockRestaurants } from '@/lib/mocks/restaurant'
 
@@ -14,6 +15,12 @@ import { mockRestaurants } from '@/lib/mocks/restaurant'
 const MapContainer = dynamic(
   () => import('@/components/map/MapContainer'),
   { ssr: false, loading: () => <MapSkeleton /> }
+)
+
+// 추천 컴포넌트 동적 임포트 (QueryClient 필요)
+const HomeRecommendations = dynamic(
+  () => import('@/components/recommendation/HomeRecommendations').then((mod) => mod.HomeRecommendations),
+  { ssr: false, loading: () => <RecommendationSectionSkeleton count={3} /> }
 )
 
 const CATEGORIES = [
@@ -78,6 +85,11 @@ export default function HomePage() {
               {category}
             </Badge>
           ))}
+        </div>
+
+        {/* 추천 섹션 */}
+        <div className="border-b px-4">
+          <HomeRecommendations />
         </div>
 
         {/* 레스토랑 목록 */}
