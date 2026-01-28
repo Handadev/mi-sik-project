@@ -80,9 +80,11 @@ export function RecommendationCard({
             ))}
           </div>
 
-          <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">
-            {recommendationReason.text}
-          </p>
+          {recommendationReason?.text && (
+            <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">
+              {recommendationReason.text}
+            </p>
+          )}
 
           {showDistance && distance != null && (
             <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">

@@ -1,8 +1,8 @@
-import { apiClient, publicApiClient } from './client'
+import { publicApiClient } from './client'
+import type { Restaurant, PageInfo } from '@/types/restaurant'
 import type {
   RecommendationListResponse,
   RecommendedRestaurant,
-  RecommendationParams,
   PopularRecommendationParams,
   NearbyRecommendationParams,
 } from '@/types/recommendation'
@@ -12,39 +12,33 @@ interface ApiResponseWrapper<T> {
   data: T
 }
 
-interface BackendRecommendationResponse {
-  recommendations: RecommendedRestaurant[]
-  recommendationType: string
-  totalCount: number
-  hasMore: boolean
+interface BackendRestaurantListResponse {
+  content: Restaurant[]
+  page: PageInfo
 }
 
-function transformResponse(
-  response: ApiResponseWrapper<BackendRecommendationResponse>
+function transformToRecommendations(
+  response: ApiResponseWrapper<BackendRestaurantListResponse>,
+  type: 'popular' | 'nearby'
 ): RecommendationListResponse {
+  const defaultReasonText = type === 'popular' ? '인기 맛집' : '내 주변 맛집'
+
+  const recommendations: RecommendedRestaurant[] = response.data.content.map(
+    (restaurant) => ({
+      ...restaurant,
+      recommendationReason: {
+        type,
+        text: defaultReasonText,
+      },
+    })
+  )
+
   return {
-    recommendations: response.data.recommendations,
-    recommendationType: response.data.recommendationType as RecommendationListResponse['recommendationType'],
-    totalCount: response.data.totalCount,
-    hasMore: response.data.hasMore,
+    recommendations,
+    recommendationType: type,
+    totalCount: response.data.page.totalElements,
+    hasMore: response.data.page.hasNext,
   }
-}
-
-export async function getPersonalizedRecommendations(
-  params: RecommendationParams = {}
-): Promise<RecommendationListResponse> {
-  const queryParams = new URLSearchParams()
-
-  if (params.lat !== undefined) queryParams.set('lat', params.lat.toString())
-  if (params.lng !== undefined) queryParams.set('lng', params.lng.toString())
-  if (params.size !== undefined) queryParams.set('size', params.size.toString())
-
-  const queryString = queryParams.toString()
-  const endpoint = `/api/v1/recommendations${queryString ? `?${queryString}` : ''}`
-
-  const response =
-    await apiClient<ApiResponseWrapper<BackendRecommendationResponse>>(endpoint)
-  return transformResponse(response)
 }
 
 export async function getPopularRecommendations(
@@ -55,11 +49,11 @@ export async function getPopularRecommendations(
   if (params.size !== undefined) queryParams.set('size', params.size.toString())
 
   const queryString = queryParams.toString()
-  const endpoint = `/api/v1/recommendations/popular${queryString ? `?${queryString}` : ''}`
+  const endpoint = `/api/v1/restaurants/popular${queryString ? `?${queryString}` : ''}`
 
   const response =
-    await publicApiClient<ApiResponseWrapper<BackendRecommendationResponse>>(endpoint)
-  return transformResponse(response)
+    await publicApiClient<ApiResponseWrapper<BackendRestaurantListResponse>>(endpoint)
+  return transformToRecommendations(response, 'popular')
 }
 
 export async function getNearbyRecommendations(
@@ -73,9 +67,9 @@ export async function getNearbyRecommendations(
     queryParams.set('radius', params.radius.toString())
   if (params.size !== undefined) queryParams.set('size', params.size.toString())
 
-  const endpoint = `/api/v1/recommendations/nearby?${queryParams.toString()}`
+  const endpoint = `/api/v1/restaurants/nearby?${queryParams.toString()}`
 
   const response =
-    await publicApiClient<ApiResponseWrapper<BackendRecommendationResponse>>(endpoint)
-  return transformResponse(response)
+    await publicApiClient<ApiResponseWrapper<BackendRestaurantListResponse>>(endpoint)
+  return transformToRecommendations(response, 'nearby')
 }

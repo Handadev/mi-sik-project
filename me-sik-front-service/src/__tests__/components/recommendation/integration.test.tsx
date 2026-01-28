@@ -3,23 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
 import { HomeRecommendations } from '@/components/recommendation/HomeRecommendations'
 import * as recommendationApi from '@/lib/api/recommendation'
-import {
-  mockPersonalizedResponse,
-  mockPopularResponse,
-} from '@/lib/mocks/recommendation'
+import { mockPopularResponse } from '@/lib/mocks/recommendation'
 
 jest.mock('@/lib/api/recommendation')
-jest.mock('@/lib/hooks/useGeolocation', () => ({
-  __esModule: true,
-  default: () => ({
-    position: null,
-    error: null,
-    isLoading: false,
-    isSupported: true,
-    getCurrentPosition: jest.fn(),
-    clearError: jest.fn(),
-  }),
-}))
 
 const mockRecommendationApi = recommendationApi as jest.Mocked<
   typeof recommendationApi
@@ -47,57 +33,7 @@ describe('HomeRecommendations 통합 테스트', () => {
     jest.clearAllMocks()
   })
 
-  describe('로그인 사용자', () => {
-    beforeEach(() => {
-      mockUseSession.mockReturnValue({
-        data: { user: { name: '홍길동' } },
-        status: 'authenticated',
-      })
-    })
-
-    it('개인화 추천 섹션을 표시한다', async () => {
-      mockRecommendationApi.getPersonalizedRecommendations.mockResolvedValueOnce(
-        mockPersonalizedResponse
-      )
-
-      render(<HomeRecommendations />, { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(
-          screen.getByRole('heading', { name: /홍길동님을 위한 맛집 추천/ })
-        ).toBeInTheDocument()
-      })
-    })
-
-    it('추천 카드들을 표시한다', async () => {
-      mockRecommendationApi.getPersonalizedRecommendations.mockResolvedValueOnce(
-        mockPersonalizedResponse
-      )
-
-      render(<HomeRecommendations />, { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        const articles = screen.getAllByRole('article')
-        expect(articles.length).toBeGreaterThan(0)
-      })
-    })
-
-    it('추천 이유를 표시한다', async () => {
-      mockRecommendationApi.getPersonalizedRecommendations.mockResolvedValueOnce(
-        mockPersonalizedResponse
-      )
-
-      render(<HomeRecommendations />, { wrapper: createWrapper() })
-
-      await waitFor(() => {
-        expect(
-          screen.getByText('일식을 자주 드셔서 추천해요')
-        ).toBeInTheDocument()
-      })
-    })
-  })
-
-  describe('비로그인 사용자', () => {
+  describe('인기 맛집 표시', () => {
     beforeEach(() => {
       mockUseSession.mockReturnValue({
         data: null,
@@ -119,7 +55,7 @@ describe('HomeRecommendations 통합 테스트', () => {
       })
     })
 
-    it('인기 추천 카드들을 표시한다', async () => {
+    it('추천 카드들을 표시한다', async () => {
       mockRecommendationApi.getPopularRecommendations.mockResolvedValueOnce(
         mockPopularResponse
       )
@@ -129,6 +65,18 @@ describe('HomeRecommendations 통합 테스트', () => {
       await waitFor(() => {
         const articles = screen.getAllByRole('article')
         expect(articles.length).toBeGreaterThan(0)
+      })
+    })
+
+    it('추천 이유를 표시한다', async () => {
+      mockRecommendationApi.getPopularRecommendations.mockResolvedValueOnce(
+        mockPopularResponse
+      )
+
+      render(<HomeRecommendations />, { wrapper: createWrapper() })
+
+      await waitFor(() => {
+        expect(screen.getByText('이번 주 인기 맛집')).toBeInTheDocument()
       })
     })
   })

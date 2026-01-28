@@ -10,7 +10,7 @@ export interface RecommendationReason {
 }
 
 export interface RecommendedRestaurant extends Restaurant {
-  recommendationReason: RecommendationReason
+  recommendationReason?: RecommendationReason
 }
 
 export interface RecommendationListResponse {
@@ -20,13 +20,8 @@ export interface RecommendationListResponse {
   hasMore: boolean
 }
 
-export interface RecommendationParams {
-  lat?: number
-  lng?: number
-  size?: number
-}
-
 export interface PopularRecommendationParams {
+  page?: number
   size?: number
 }
 
@@ -34,5 +29,6 @@ export interface NearbyRecommendationParams {
   lat: number
   lng: number
   radius?: number
+  page?: number
   size?: number
 }
