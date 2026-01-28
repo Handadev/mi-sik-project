@@ -1,4 +1,11 @@
+// Polyfills are now loaded via jest.polyfills.ts (setupFiles)
 import '@testing-library/jest-dom'
+import { server } from './src/__tests__/mocks/server'
+
+// MSW Server Setup
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+afterEach(() => server.resetHandlers())
+afterAll(() => server.close())
 
 // Create shared mock functions that can be accessed from tests
 const mockPush = jest.fn()

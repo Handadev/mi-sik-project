@@ -25,4 +25,20 @@ const config: Config = {
   ],
 }
 
-export default createJestConfig(config)
+// Custom config that ensures polyfills are loaded first
+async function jestConfig() {
+  const nextConfig = await createJestConfig(config)()
+  return {
+    ...nextConfig,
+    setupFiles: [
+      '<rootDir>/jest.polyfills.ts',
+      ...(nextConfig.setupFiles || []),
+    ],
+    // Transform ESM packages used by MSW
+    transformIgnorePatterns: [
+      '/node_modules/(?!(until-async|@mswjs|msw)/)',
+    ],
+  }
+}
+
+export default jestConfig

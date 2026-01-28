@@ -8,6 +8,7 @@ import {
   Store,
   MessageSquare,
   Flag,
+  BarChart2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -22,6 +23,11 @@ const MENU_ITEMS = [
     href: '/',
     label: '대시보드',
     icon: LayoutDashboard,
+  },
+  {
+    href: '/ai-stats',
+    label: 'AI 통계',
+    icon: BarChart2,
   },
   {
     href: '/users',
