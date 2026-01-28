@@ -23,8 +23,16 @@ spring:
 jwt:
   private-key: ${JWT_PRIVATE_KEY:}
   public-key: ${JWT_PUBLIC_KEY:}
-  access-token-expiry: ${JWT_ACCESS_TOKEN_EXPIRY:15m}
-  refresh-token-expiry: ${JWT_REFRESH_TOKEN_EXPIRY:7d}
+  access-token-expiry: ${JWT_ACCESS_TOKEN_EXPIRY:30m}
+  temp-token-expiry: ${JWT_TEMP_TOKEN_EXPIRY:5m}
+  refresh-token-expiry: ${JWT_REFRESH_TOKEN_EXPIRY:1d}
+  inactivity-timeout: ${JWT_INACTIVITY_TIMEOUT:30m}
+
+mail:
+  from-address: ${MAIL_FROM_ADDRESS:noreply@matzip.com}
+  from-name: ${MAIL_FROM_NAME:맛집 관리자}
+  verification-expiry: ${MAIL_VERIFICATION_EXPIRY:24h}
+  base-url: ${ADMIN_FRONT_URL:http://localhost:3001}
 
 otp:
   issuer: MatzipAdmin
