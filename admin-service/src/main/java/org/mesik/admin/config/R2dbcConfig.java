@@ -17,6 +17,9 @@ import org.springframework.data.r2dbc.dialect.DialectResolver;
 import org.springframework.data.r2dbc.dialect.R2dbcDialect;
 import org.springframework.lang.NonNull;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,6 +55,10 @@ public class R2dbcConfig {
         // ReportStatus converters
         converters.add(new ReportStatusReadConverter());
         converters.add(new ReportStatusWriteConverter());
+
+        // Instant converters (MariaDB TIMESTAMP 호환)
+        converters.add(new InstantReadConverter());
+        converters.add(new InstantWriteConverter());
 
         return R2dbcCustomConversions.of(dialect, converters);
     }
@@ -155,6 +162,23 @@ public class R2dbcConfig {
         @Override
         public String convert(@NonNull ReportStatus source) {
             return source.name();
+        }
+    }
+
+    // Instant Converters (MariaDB TIMESTAMP 호환)
+    @ReadingConverter
+    static class InstantReadConverter implements Converter<LocalDateTime, Instant> {
+        @Override
+        public Instant convert(@NonNull LocalDateTime source) {
+            return source.atZone(ZoneId.systemDefault()).toInstant();
+        }
+    }
+
+    @WritingConverter
+    static class InstantWriteConverter implements Converter<Instant, LocalDateTime> {
+        @Override
+        public LocalDateTime convert(@NonNull Instant source) {
+            return LocalDateTime.ofInstant(source, ZoneId.systemDefault());
         }
     }
 }

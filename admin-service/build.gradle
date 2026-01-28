@@ -82,6 +82,19 @@ dependencies {
     testImplementation 'io.projectreactor:reactor-test'
     testImplementation 'io.r2dbc:r2dbc-h2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // WebFlux Test (Spring Boot 4.0)
+    testImplementation 'org.springframework.boot:spring-boot-starter-webflux-test'
+
+    // Testcontainers (통합 테스트)
+    testImplementation 'org.testcontainers:testcontainers:1.20.4'
+    testImplementation 'org.testcontainers:mariadb:1.20.4'
+    testImplementation 'org.testcontainers:junit-jupiter:1.20.4'
+    testImplementation 'org.testcontainers:r2dbc:1.20.4'
+    testImplementation 'org.mariadb.jdbc:mariadb-java-client:3.5.1'
+
+    // JSON processing
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind'
 }
 
 protobuf {
