@@ -59,3 +59,117 @@ message DataPoint {
   double value = 2;
   map<string, string> metadata = 3;
 }
+
+// ============================================
+// AI 통계 분석 확장 메시지 (Phase 7)
+// ============================================
+
+// 차트 타입 정의
+enum ChartType {
+  CHART_TYPE_UNSPECIFIED = 0;
+  CHART_TYPE_BAR = 1;         // 막대 차트
+  CHART_TYPE_LINE = 2;        // 선 차트
+  CHART_TYPE_PIE = 3;         // 파이 차트
+  CHART_TYPE_DOUGHNUT = 4;    // 도넛 차트
+  CHART_TYPE_RADAR = 5;       // 레이더 차트
+  CHART_TYPE_HEATMAP = 6;     // 히트맵
+}
+
+// 차트 데이터셋
+message ChartDataset {
+  string label = 1;                       // 데이터셋 라벨
+  repeated double data = 2;               // 데이터 값 배열
+  repeated string background_color = 3;    // 배경색 배열
+  string border_color = 4;                // 테두리색
+  int32 border_width = 5;                 // 테두리 두께
+}
+
+// 차트 데이터
+message ChartData {
+  repeated string labels = 1;             // X축 라벨 배열
+  repeated ChartDataset datasets = 2;     // 데이터셋 배열
+}
+
+// 차트 옵션
+message ChartOptions {
+  bool responsive = 1;                    // 반응형 여부
+  bool maintain_aspect_ratio = 2;         // 비율 유지 여부
+  string title = 3;                       // 차트 제목
+  string legend_position = 4;             // 범례 위치 (top, bottom, left, right)
+  bool show_legend = 5;                   // 범례 표시 여부
+  string x_axis_label = 6;                // X축 라벨
+  string y_axis_label = 7;                // Y축 라벨
+}
+
+// 차트 스펙 (프론트엔드 렌더링용)
+message ChartSpec {
+  ChartType chart_type = 1;               // 차트 타입
+  string title = 2;                       // 차트 제목
+  ChartData data = 3;                     // 차트 데이터
+  ChartOptions options = 4;               // 차트 옵션
+}
+
+// AI 통계 질의 요청 (확장)
+message AiStatsQueryRequest {
+  string query = 1;                       // 자연어 질의
+  string context = 2;                     // 추가 컨텍스트
+  string admin_id = 3;                    // 요청 관리자 ID
+  int32 max_results = 4;                  // 최대 결과 수 (기본: 10)
+  string date_range = 5;                  // 날짜 범위 (TODAY, WEEK, MONTH, QUARTER, YEAR)
+}
+
+// AI 통계 질의 응답 (확장)
+message AiStatsQueryResponse {
+  string query_id = 1;                    // 질의 ID (히스토리용)
+  string analysis = 2;                    // AI 분석 결과 텍스트
+  ChartSpec chart_spec = 3;               // 차트 렌더링 스펙
+  repeated DataPoint data_points = 4;     // 원본 데이터 포인트
+  repeated SuggestedQuestion suggestions = 5;  // 후속 추천 질문
+  int64 processing_time_ms = 6;           // 처리 시간 (밀리초)
+  string created_at = 7;                  // 생성 시간 (ISO 8601)
+}
+
+// 추천 질문
+message SuggestedQuestion {
+  string question = 1;                    // 추천 질문 텍스트
+  string category = 2;                    // 카테고리 (ranking, trend, distribution, comparison)
+  int32 priority = 3;                     // 우선순위 (1=높음)
+}
+
+// 질의 히스토리
+message QueryHistory {
+  string query_id = 1;                    // 질의 ID
+  string admin_id = 2;                    // 관리자 ID
+  string query = 3;                       // 원본 질의
+  string analysis_summary = 4;            // 분석 요약
+  ChartType chart_type = 5;               // 사용된 차트 타입
+  int64 processing_time_ms = 6;           // 처리 시간
+  string created_at = 7;                  // 생성 시간
+  bool is_bookmarked = 8;                 // 북마크 여부
+}
+
+// 질의 히스토리 목록 요청
+message QueryHistoryListRequest {
+  string admin_id = 1;                    // 관리자 ID
+  int32 page = 2;                         // 페이지 번호 (0부터)
+  int32 size = 3;                         // 페이지 크기
+  bool bookmarked_only = 4;               // 북마크만 조회
+}
+
+// 질의 히스토리 목록 응답
+message QueryHistoryListResponse {
+  repeated QueryHistory histories = 1;
+  common.PageInfo page_info = 2;
+}
+
+// 추천 질문 목록 요청
+message SuggestedQuestionsRequest {
+  string admin_id = 1;                    // 관리자 ID (개인화용)
+  int32 limit = 2;                        // 최대 개수 (기본: 5)
+}
+
+// 추천 질문 목록 응답
+message SuggestedQuestionsResponse {
+  repeated SuggestedQuestion static_suggestions = 1;   // 정적 추천
+  repeated SuggestedQuestion dynamic_suggestions = 2;  // 동적 추천 (히스토리 기반)
+}

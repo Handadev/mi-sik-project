@@ -314,6 +314,52 @@ services:
       retries: 5
       start_period: 60s
 
+  stats-service:
+    build:
+      context: .
+      dockerfile: admin-statistics-agent-service/Dockerfile
+    container_name: matzip-stats-service
+    restart: unless-stopped
+    environment:
+      # Server
+      STATS_SERVICE_PORT: 8085
+      # Anthropic Claude API
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # gRPC Client (다른 서비스 연동)
+      USER_GRPC_HOST: user-service
+      USER_GRPC_PORT: 9091
+      RESTAURANT_GRPC_HOST: restaurant-service
+      RESTAURANT_GRPC_PORT: 9092
+      REVIEW_GRPC_HOST: review-service
+      REVIEW_GRPC_PORT: 9093
+      # Valkey (Rate Limiting, 캐싱)
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-matzip123}
+      # JVM
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -XX:InitialRAMPercentage=50.0
+      TZ: Asia/Seoul
+    ports:
+      - "${STATS_SERVICE_PORT:-8085}:8085"
+    networks:
+      - matzip-network
+    depends_on:
+      user-service:
+        condition: service_healthy
+      restaurant-service:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   # ============================================
   # Frontend Services
   # ============================================
