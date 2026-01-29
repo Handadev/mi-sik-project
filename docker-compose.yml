@@ -200,11 +200,9 @@ services:
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
       JWT_ACCESS_TOKEN_EXPIRY: ${ADMIN_JWT_ACCESS_TOKEN_EXPIRY:-30m}
       JWT_REFRESH_TOKEN_EXPIRY: ${ADMIN_JWT_REFRESH_TOKEN_EXPIRY:-1d}
-      # Email (SMTP)
-      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      # Email (SMTP) - mailpit for local dev
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
       # JVM
       JAVA_OPTS: >-
         -XX:+UseContainerSupport
@@ -331,6 +329,22 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+
+  # ============================================
+  # Development Tools
+  # ============================================
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: matzip-mailpit
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"   # SMTP
+      - "${MAILPIT_WEB_PORT:-8025}:8025"    # Web UI
+    networks:
+      - matzip-network
 
 # ============================================
 # Networks
