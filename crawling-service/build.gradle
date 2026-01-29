@@ -31,6 +31,12 @@ dependencies {
     // Spring Batch (스케줄링)
     implementation 'org.springframework.boot:spring-boot-starter-batch'
 
+    // H2 (Spring Batch 메타데이터 저장용)
+    runtimeOnly 'com.h2database:h2'
+
+    // JDBC (Spring Batch 트랜잭션 매니저용)
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+
     // Playwright (크롤링)
     implementation 'com.microsoft.playwright:playwright:1.49.0'
 

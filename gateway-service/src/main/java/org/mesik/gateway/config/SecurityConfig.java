@@ -2,7 +2,6 @@ package org.mesik.gateway.config;
 
 import lombok.RequiredArgsConstructor;
 import org.mesik.gateway.filter.JwtAuthenticationFilter;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,9 +22,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
-
-    @Value("${security.public-paths}")
-    private List<String> publicPaths;
+    private final SecurityProperties securityProperties;
 
     @Bean
     public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
@@ -35,7 +32,7 @@ public class SecurityConfig {
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         // 공개 경로
-                        .pathMatchers(publicPaths.toArray(new String[0])).permitAll()
+                        .pathMatchers(securityProperties.getPublicPaths().toArray(new String[0])).permitAll()
                         // GET 요청 레스토랑 조회 (비회원 허용)
                         .pathMatchers(HttpMethod.GET, "/api/v1/restaurants/**").permitAll()
                         // 헬스체크

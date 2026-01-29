@@ -5,9 +5,8 @@ import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.SignatureException;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import org.mesik.gateway.config.SecurityProperties;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -32,7 +31,6 @@ import java.util.List;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class JwtAuthenticationFilter implements WebFilter, Ordered {
 
     private static final String BEARER_PREFIX = "Bearer ";
@@ -43,10 +41,13 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
     private static final String ADMIN_ROLE = "ADMIN";
 
     private final RSAPublicKey publicKey;
+    private final SecurityProperties securityProperties;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
-    @Value("${security.public-paths}")
-    private List<String> publicPaths;
+    public JwtAuthenticationFilter(RSAPublicKey publicKey, SecurityProperties securityProperties) {
+        this.publicKey = publicKey;
+        this.securityProperties = securityProperties;
+    }
 
     @Override
     public int getOrder() {
@@ -136,7 +137,7 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
         }
 
         // 설정된 공개 경로 체크
-        for (String publicPath : publicPaths) {
+        for (String publicPath : securityProperties.getPublicPaths()) {
             if (pathMatcher.match(publicPath, path)) {
                 return true;
             }

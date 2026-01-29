@@ -231,3 +231,6 @@ surefire-reports/
 
 # JRebel
 rebel.xml
+
+# JWT Keys (보안)
+keys/
