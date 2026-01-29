@@ -56,6 +56,9 @@ dependencies {
     // Actuator
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
+    // Netty DNS resolver for macOS (Apple Silicon 지원)
+    runtimeOnly 'io.netty:netty-resolver-dns-native-macos::osx-aarch_64'
+
     // Resilience4j
     implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
     implementation 'io.github.resilience4j:resilience4j-reactor:2.2.0'

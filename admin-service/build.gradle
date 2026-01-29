@@ -72,6 +72,9 @@ dependencies {
     // Actuator
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
+    // Netty DNS resolver for macOS (Apple Silicon 지원)
+    runtimeOnly 'io.netty:netty-resolver-dns-native-macos::osx-aarch_64'
+
     // Lombok
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

@@ -116,7 +116,7 @@ services:
       MONGODB_PORT: 27017
       MONGODB_USERNAME: ${MONGODB_USERNAME:-handa}
       MONGODB_PASSWORD: ${MONGODB_PASSWORD:-handaDev!1}
-      MONGODB_DATABASE: ${MONGODB_DATABASE:-matzip}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-matZip}
       # Valkey (Redis) - 외부 Docker
       VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379
@@ -153,7 +153,7 @@ services:
       MONGODB_PORT: 27017
       MONGODB_USERNAME: ${MONGODB_USERNAME:-handa}
       MONGODB_PASSWORD: ${MONGODB_PASSWORD:-handaDev!1}
-      MONGODB_DATABASE: ${MONGODB_DATABASE:-matzip}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-matZip}
       # Valkey (Redis - Geospatial) - 외부 Docker
       VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
       VALKEY_PORT: 6379

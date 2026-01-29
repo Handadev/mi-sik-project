@@ -7,7 +7,6 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://${MONGODB_USERNAME:handa}:${MONGODB_PASSWORD:handaDev!1}@${MONGODB_HOST:localhost}:${MONGODB_PORT:27017}/${MONGODB_DATABASE:matzip}?authSource=admin
       auto-index-creation: true
 
     redis:
@@ -20,6 +19,8 @@ spring:
       initialize-schema: never
     job:
       enabled: false
+  mongodb:
+    uri: mongodb://${MONGODB_USERNAME:handa}:${MONGODB_PASSWORD:handaDev!1}@${MONGODB_HOST:localhost}:${MONGODB_PORT:27017}/${MONGODB_DATABASE:matZip}?authSource=admin
 
 # Playwright configuration
 playwright:
