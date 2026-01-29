@@ -67,7 +67,7 @@ export function MainLayout({
         <main
           id="main-content"
           role="main"
-          className="flex-1 min-h-[calc(100vh-3.5rem)]"
+          className="flex-1 h-[calc(100vh-3.5rem)] overflow-hidden"
         >
           {children}
         </main>

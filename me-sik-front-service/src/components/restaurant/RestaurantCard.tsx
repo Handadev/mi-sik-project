@@ -92,7 +92,7 @@ export function RestaurantCard({
           </div>
 
           {/* 카테고리 태그 */}
-          <div className="mt-1 flex flex-wrap gap-1">
+          <div className="mt-2 flex flex-wrap gap-1">
             {foodTypes.slice(0, 3).map((type) => (
               <Badge key={type} variant="secondary" className="text-xs">
                 {type}
@@ -129,7 +129,7 @@ export function RestaurantCard({
           </div>
 
           {/* 주소 + 거리 */}
-          <div className="mt-auto flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
             <MapPin className="h-3 w-3" aria-hidden="true" />
             <span className="truncate">{address}</span>
             {showDistance && distance != null && (
