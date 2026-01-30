@@ -12,7 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.parameters.JobParameters;
-import org.springframework.batch.core.launch.JobLauncher;
+import org.springframework.batch.core.launch.JobOperator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.*;
 class CrawlSchedulerTest {
 
     @Mock
-    private JobLauncher jobLauncher;
+    private JobOperator jobOperator;
 
     @Mock
     private Job blueRibbonCrawlJob;
@@ -51,15 +51,15 @@ class CrawlSchedulerTest {
     void runBlueRibbonCrawl_whenEnabled_shouldLaunchJob() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
         );
-        when(jobLauncher.run(eq(blueRibbonCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
+        when(jobOperator.start(eq(blueRibbonCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
 
         // when
         scheduler.runBlueRibbonCrawl();
 
         // then
-        verify(jobLauncher).run(eq(blueRibbonCrawlJob), any(JobParameters.class));
+        verify(jobOperator).start(eq(blueRibbonCrawlJob), any(JobParameters.class));
     }
 
     @Test
@@ -67,14 +67,14 @@ class CrawlSchedulerTest {
     void runBlueRibbonCrawl_whenDisabled_shouldNotLaunchJob() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
         );
 
         // when
         scheduler.runBlueRibbonCrawl();
 
         // then
-        verify(jobLauncher, never()).run(any(), any());
+        verify(jobOperator, never()).start(any(Job.class), any(JobParameters.class));
     }
 
     @Test
@@ -82,15 +82,15 @@ class CrawlSchedulerTest {
     void runSikSinCrawl_whenEnabled_shouldLaunchJob() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
         );
-        when(jobLauncher.run(eq(sikSinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
+        when(jobOperator.start(eq(sikSinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
 
         // when
         scheduler.runSikSinCrawl();
 
         // then
-        verify(jobLauncher).run(eq(sikSinCrawlJob), any(JobParameters.class));
+        verify(jobOperator).start(eq(sikSinCrawlJob), any(JobParameters.class));
     }
 
     @Test
@@ -98,15 +98,15 @@ class CrawlSchedulerTest {
     void runMichelinCrawl_whenEnabled_shouldLaunchJob() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
         );
-        when(jobLauncher.run(eq(michelinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
+        when(jobOperator.start(eq(michelinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
 
         // when
         scheduler.runMichelinCrawl();
 
         // then
-        verify(jobLauncher).run(eq(michelinCrawlJob), any(JobParameters.class));
+        verify(jobOperator).start(eq(michelinCrawlJob), any(JobParameters.class));
     }
 
     @Test
@@ -114,16 +114,16 @@ class CrawlSchedulerTest {
     void runCrawlManually_blueRibbon_shouldLaunchJob() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
         );
-        when(jobLauncher.run(eq(blueRibbonCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
+        when(jobOperator.start(eq(blueRibbonCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
 
         // when
         JobExecution result = scheduler.runCrawlManually(CpType.BLUE_RIBBON);
 
         // then
         assertThat(result).isEqualTo(jobExecution);
-        verify(jobLauncher).run(eq(blueRibbonCrawlJob), any(JobParameters.class));
+        verify(jobOperator).start(eq(blueRibbonCrawlJob), any(JobParameters.class));
     }
 
     @Test
@@ -131,16 +131,16 @@ class CrawlSchedulerTest {
     void runCrawlManually_sikSin_shouldLaunchJob() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
         );
-        when(jobLauncher.run(eq(sikSinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
+        when(jobOperator.start(eq(sikSinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
 
         // when
         JobExecution result = scheduler.runCrawlManually(CpType.SIK_SIN);
 
         // then
         assertThat(result).isEqualTo(jobExecution);
-        verify(jobLauncher).run(eq(sikSinCrawlJob), any(JobParameters.class));
+        verify(jobOperator).start(eq(sikSinCrawlJob), any(JobParameters.class));
     }
 
     @Test
@@ -148,16 +148,16 @@ class CrawlSchedulerTest {
     void runCrawlManually_michelin_shouldLaunchJob() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
         );
-        when(jobLauncher.run(eq(michelinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
+        when(jobOperator.start(eq(michelinCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
 
         // when
         JobExecution result = scheduler.runCrawlManually(CpType.MICHELIN);
 
         // then
         assertThat(result).isEqualTo(jobExecution);
-        verify(jobLauncher).run(eq(michelinCrawlJob), any(JobParameters.class));
+        verify(jobOperator).start(eq(michelinCrawlJob), any(JobParameters.class));
     }
 
     @Test
@@ -165,16 +165,16 @@ class CrawlSchedulerTest {
     void runCrawlManually_shouldIncludeTimestampInJobParameters() throws Exception {
         // given
         CrawlScheduler scheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
         );
-        when(jobLauncher.run(eq(blueRibbonCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
+        when(jobOperator.start(eq(blueRibbonCrawlJob), any(JobParameters.class))).thenReturn(jobExecution);
         ArgumentCaptor<JobParameters> parametersCaptor = ArgumentCaptor.forClass(JobParameters.class);
 
         // when
         scheduler.runCrawlManually(CpType.BLUE_RIBBON);
 
         // then
-        verify(jobLauncher).run(eq(blueRibbonCrawlJob), parametersCaptor.capture());
+        verify(jobOperator).start(eq(blueRibbonCrawlJob), parametersCaptor.capture());
         JobParameters capturedParams = parametersCaptor.getValue();
         assertThat(capturedParams.getLong("timestamp")).isNotNull();
     }
@@ -184,10 +184,10 @@ class CrawlSchedulerTest {
     void isScheduleEnabled_shouldReturnConfiguredValue() {
         // given
         CrawlScheduler enabledScheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, enabledProperties
         );
         CrawlScheduler disabledScheduler = new CrawlScheduler(
-            jobLauncher, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
+            jobOperator, blueRibbonCrawlJob, sikSinCrawlJob, michelinCrawlJob, disabledProperties
         );
 
         // then
