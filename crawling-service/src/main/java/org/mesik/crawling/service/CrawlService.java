@@ -6,13 +6,12 @@ import org.mesik.crawling.crawler.CrawlResult;
 import org.mesik.crawling.crawler.Crawler;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
+import org.mesik.crawling.repository.DynamicCollectionRepository.BulkUpsertResult;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -38,18 +37,20 @@ public class CrawlService {
         Crawler crawler = crawlerOpt.get();
         List<CrawlResult> results = crawler.crawl();
 
-        int successCount = 0;
-        int failureCount = 0;
+        // 성공/실패 분리
+        List<Map<String, Object>> successData = results.stream()
+                .filter(CrawlResult::success)
+                .map(CrawlResult::rawData)
+                .collect(Collectors.toList());
 
-        for (CrawlResult result : results) {
-            if (result.success()) {
-                repository.saveToTempCollection(cpType, result.cpId(), result.rawData());
-                successCount++;
-            } else {
-                log.warn("Crawl failed for {} id={}: {}", cpType, result.cpId(), result.errorMessage());
-                failureCount++;
-            }
-        }
+        int failureCount = (int) results.stream()
+                .filter(r -> !r.success())
+                .peek(r -> log.warn("Crawl failed for {} id={}: {}", cpType, r.cpId(), r.errorMessage()))
+                .count();
+
+        // Bulk upsert
+        BulkUpsertResult bulkResult = repository.bulkUpsertToTempCollection(cpType, successData);
+        int successCount = bulkResult.total();
 
         LocalDateTime endTime = LocalDateTime.now();
         CrawlSummary summary = new CrawlSummary(cpType, results.size(), successCount, failureCount, startTime, endTime);

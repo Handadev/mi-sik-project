@@ -1,9 +1,11 @@
 package org.mesik.crawling.repository;
 
+import com.mongodb.bulk.BulkWriteResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.Document;
 import org.mesik.crawling.domain.CpType;
+import org.springframework.data.mongodb.core.BulkOperations;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -38,21 +40,54 @@ public class DynamicCollectionRepository {
         mongoTemplate.save(document, collectionName);
     }
 
-    public void bulkSaveToTempCollection(CpType cpType, List<Map<String, Object>> dataList) {
+    public BulkUpsertResult bulkUpsertToTempCollection(CpType cpType, List<Map<String, Object>> dataList) {
+        if (dataList == null || dataList.isEmpty()) {
+            return new BulkUpsertResult(0, 0, 0);
+        }
+
         String collectionName = cpType.getTempCollectionName();
-        log.debug("Bulk saving {} items to temp collection: {}", dataList.size(), collectionName);
+        log.debug("Bulk upserting {} items to temp collection: {}", dataList.size(), collectionName);
+
+        BulkOperations bulkOps = mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, collectionName);
+        LocalDateTime now = LocalDateTime.now();
 
         for (Map<String, Object> data : dataList) {
-            Document document = new Document(data);
-            document.put("status", "PENDING");
-            document.put("updatedAt", LocalDateTime.now());
-
             Object id = data.get("_id");
-            if (id != null && !mongoTemplate.exists(Query.query(Criteria.where("_id").is(id)), collectionName)) {
-                document.put("createdAt", LocalDateTime.now());
+            if (id == null) {
+                log.warn("Skipping document without _id");
+                continue;
             }
 
-            mongoTemplate.save(document, collectionName);
+            Query query = Query.query(Criteria.where("_id").is(id));
+
+            Update update = new Update();
+            for (Map.Entry<String, Object> entry : data.entrySet()) {
+                if (!"_id".equals(entry.getKey())) {
+                    update.set(entry.getKey(), entry.getValue());
+                }
+            }
+            update.set("status", "PENDING");
+            update.set("updatedAt", now);
+            update.setOnInsert("createdAt", now);
+
+            bulkOps.upsert(query, update);
+        }
+
+        BulkWriteResult result = bulkOps.execute();
+
+        int matched = result.getMatchedCount();
+        int modified = result.getModifiedCount();
+        int upserted = result.getUpserts().size();
+
+        log.info("Bulk upsert completed for {}: matched={}, modified={}, inserted={}",
+                collectionName, matched, modified, upserted);
+
+        return new BulkUpsertResult(matched, modified, upserted);
+    }
+
+    public record BulkUpsertResult(int matched, int modified, int inserted) {
+        public int total() {
+            return modified + inserted;
         }
     }
 

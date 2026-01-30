@@ -251,35 +251,13 @@ public class SikSinCrawler implements Crawler {
         return results;
     }
 
+    @SuppressWarnings("unchecked")
     private Map<String, Object> parseRestaurant(JsonNode hp) {
-        Map<String, Object> rawData = new HashMap<>();
+        // 원본 데이터 그대로 변환
+        Map<String, Object> rawData = objectMapper.convertValue(hp, Map.class);
 
-        // pid 필드 사용 (hpIdx가 아님)
+        // pid → _id 변환
         rawData.put("_id", hp.get("pid").asLong());
-        rawData.put("pname", getTextOrNull(hp, "pname"));
-        rawData.put("addr", getTextOrNull(hp, "addr"));
-        rawData.put("addr2", getTextOrNull(hp, "addr2"));
-        rawData.put("lat", getDoubleOrNull(hp, "lat"));
-        rawData.put("lng", getDoubleOrNull(hp, "lng"));
-        rawData.put("bestOrd", getIntOrNull(hp, "bestOrd"));
-        rawData.put("score", getDoubleOrNull(hp, "score"));
-        rawData.put("hpSchCateNm", getTextOrNull(hp, "hpSchCateNm"));
-        rawData.put("parkingYn", getTextOrNull(hp, "parkingYn"));
-        rawData.put("valletYn", getTextOrNull(hp, "valletYn"));
-
-        // menu
-        JsonNode menuNode = hp.get("menu");
-        if (menuNode != null && menuNode.isArray()) {
-            List<Map<String, Object>> menus = new ArrayList<>();
-            for (JsonNode menuItem : menuNode) {
-                Map<String, Object> menu = new HashMap<>();
-                menu.put("menuNm", getTextOrNull(menuItem, "menuNm"));
-                menu.put("price", getLongOrNull(menuItem, "price"));
-                menus.add(menu);
-            }
-            rawData.put("menu", menus);
-        }
-
         return rawData;
     }
 

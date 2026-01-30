@@ -177,62 +177,14 @@ public class MichelinCrawler implements Crawler {
         return null;
     }
 
+    @SuppressWarnings("unchecked")
     private Map<String, Object> parseRestaurant(JsonNode hit, Long id) {
-        Map<String, Object> rawData = new HashMap<>();
+        // 원본 데이터 그대로 변환
+        Map<String, Object> rawData = objectMapper.convertValue(hit, Map.class);
 
+        // objectID → _id 변환
         rawData.put("_id", id);
-        rawData.put("name", getTextOrNull(hit, "name"));
-
-        // _geoloc
-        JsonNode geoloc = hit.get("_geoloc");
-        if (geoloc != null) {
-            Map<String, Object> coords = new HashMap<>();
-            coords.put("lat", getDoubleOrNull(geoloc, "lat"));
-            coords.put("lng", getDoubleOrNull(geoloc, "lng"));
-            rawData.put("_geoloc", coords);
-        }
-
-        // city
-        JsonNode city = hit.get("city");
-        if (city != null) {
-            Map<String, Object> cityMap = new HashMap<>();
-            cityMap.put("name", getTextOrNull(city, "name"));
-            rawData.put("city", cityMap);
-        }
-
-        // cuisines
-        JsonNode cuisines = hit.get("cuisines");
-        if (cuisines != null && cuisines.isArray()) {
-            List<Map<String, String>> cuisineList = new ArrayList<>();
-            for (JsonNode cuisine : cuisines) {
-                Map<String, String> c = new HashMap<>();
-                c.put("label", getTextOrNull(cuisine, "label"));
-                cuisineList.add(c);
-            }
-            rawData.put("cuisines", cuisineList);
-        }
-
-        // awards
-        rawData.put("michelin_award", getTextOrNull(hit, "michelin_award"));
-        rawData.put("green_star", getTextOrNull(hit, "green_star"));
-        rawData.put("url", getTextOrNull(hit, "url"));
 
         return rawData;
-    }
-
-    private String getTextOrNull(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        return value.asText();
-    }
-
-    private Double getDoubleOrNull(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        return value.asDouble();
     }
 }

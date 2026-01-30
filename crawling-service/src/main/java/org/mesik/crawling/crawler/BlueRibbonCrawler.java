@@ -175,80 +175,14 @@ public class BlueRibbonCrawler implements Crawler {
         return results;
     }
 
+    @SuppressWarnings("unchecked")
     private Map<String, Object> parseRestaurant(JsonNode restaurant) {
-        Map<String, Object> rawData = new HashMap<>();
+        // 원본 데이터 그대로 변환
+        Map<String, Object> rawData = objectMapper.convertValue(restaurant, Map.class);
 
+        // id → _id 변환
         rawData.put("_id", restaurant.get("id").asLong());
 
-        // headerInfo
-        JsonNode headerInfo = restaurant.get("headerInfo");
-        if (headerInfo != null) {
-            Map<String, Object> header = new HashMap<>();
-            header.put("nameKR", getTextOrNull(headerInfo, "nameKR"));
-            header.put("ribbonType", getTextOrNull(headerInfo, "ribbonType"));
-            rawData.put("headerInfo", header);
-        }
-
-        // defaultInfo
-        JsonNode defaultInfo = restaurant.get("defaultInfo");
-        if (defaultInfo != null) {
-            Map<String, Object> info = new HashMap<>();
-            info.put("phone", getTextOrNull(defaultInfo, "phone"));
-            info.put("website", getTextOrNull(defaultInfo, "website"));
-            info.put("websiteInstagram", getTextOrNull(defaultInfo, "websiteInstagram"));
-            rawData.put("defaultInfo", info);
-        }
-
-        // juso
-        JsonNode juso = restaurant.get("juso");
-        if (juso != null) {
-            Map<String, Object> address = new HashMap<>();
-            address.put("roadAddrPart1", getTextOrNull(juso, "roadAddrPart1"));
-            address.put("jibunAddr", getTextOrNull(juso, "jibunAddr"));
-            address.put("siNm", getTextOrNull(juso, "siNm"));
-            rawData.put("juso", address);
-        }
-
-        // gps
-        JsonNode gps = restaurant.get("gps");
-        if (gps != null) {
-            Map<String, Object> coords = new HashMap<>();
-            coords.put("latitude", gps.get("latitude") != null && !gps.get("latitude").isNull()
-                    ? gps.get("latitude").asDouble() : null);
-            coords.put("longitude", gps.get("longitude") != null && !gps.get("longitude").isNull()
-                    ? gps.get("longitude").asDouble() : null);
-            rawData.put("gps", coords);
-        }
-
-        // statusInfo
-        JsonNode statusInfo = restaurant.get("statusInfo");
-        if (statusInfo != null) {
-            Map<String, Object> status = new HashMap<>();
-            status.put("parking", getTextOrNull(statusInfo, "parking"));
-            status.put("menu", getTextOrNull(statusInfo, "menu"));
-            rawData.put("statusInfo", status);
-        }
-
-        // foodTypes
-        JsonNode foodTypes = restaurant.get("foodTypes");
-        if (foodTypes != null && foodTypes.isArray()) {
-            List<String> types = new ArrayList<>();
-            for (JsonNode type : foodTypes) {
-                if (!type.isNull()) {
-                    types.add(type.asText());
-                }
-            }
-            rawData.put("foodTypes", types);
-        }
-
         return rawData;
-    }
-
-    private String getTextOrNull(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        return value.asText();
     }
 }
