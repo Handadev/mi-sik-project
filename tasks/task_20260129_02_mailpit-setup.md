@@ -30,9 +30,9 @@
   - starttls: false
 
 ### 3. 검증
-- [ ] Mailpit 컨테이너 실행 확인
-- [ ] Web UI (localhost:8025) 접속 확인
-- [ ] 이메일 발송 테스트
+- [x] Mailpit 컨테이너 실행 확인 (2026-01-30)
+- [x] Web UI (localhost:8025) 접속 확인 (HTTP 200)
+- [x] 이메일 발송 테스트 (SMTP → Mailpit 수신 확인)
 
 ---
 
