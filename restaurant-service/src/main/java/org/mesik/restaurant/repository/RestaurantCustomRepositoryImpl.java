@@ -19,9 +19,12 @@ import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.NearQuery;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.time.LocalDateTime;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -277,5 +280,16 @@ public class RestaurantCustomRepositoryImpl implements RestaurantCustomRepositor
     @Override
     public Mono<Long> countAll() {
         return mongoTemplate.count(new Query(), Restaurant.class);
+    }
+
+    @Override
+    public Mono<Boolean> updateRating(String restaurantId, double avgRating, long reviewCount) {
+        Query query = new Query(Criteria.where("_id").is(restaurantId));
+        Update update = new Update()
+                .set("avgRating", avgRating)
+                .set("reviewCount", reviewCount)
+                .set("ratingUpdatedAt", LocalDateTime.now());
+        return mongoTemplate.updateFirst(query, update, Restaurant.class)
+                .map(result -> result.getModifiedCount() > 0);
     }
 }

@@ -59,6 +59,13 @@ public class Restaurant {
 
     private Menu menu;
 
+    @Indexed
+    private Double avgRating;
+
+    private Long reviewCount;
+
+    private LocalDateTime ratingUpdatedAt;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;

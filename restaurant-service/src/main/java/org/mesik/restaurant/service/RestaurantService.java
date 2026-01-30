@@ -93,4 +93,17 @@ public class RestaurantService {
                     return RestaurantListResponse.of(content, pageInfo);
                 });
     }
+
+    public Mono<Boolean> updateRestaurantRating(String restaurantId, double avgRating, long reviewCount) {
+        if (avgRating < 0.0 || avgRating > 5.0) {
+            return Mono.error(new IllegalArgumentException("평점은 0.0에서 5.0 사이여야 합니다"));
+        }
+        return restaurantRepository.existsById(restaurantId)
+                .flatMap(exists -> {
+                    if (!exists) {
+                        return Mono.just(false);
+                    }
+                    return restaurantCustomRepository.updateRating(restaurantId, avgRating, reviewCount);
+                });
+    }
 }

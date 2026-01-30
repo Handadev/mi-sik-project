@@ -20,6 +20,8 @@ public record RestaurantResponse(
         ScoreDto score,
         OperatingHourDto operatingHour,
         MenuResponse menu,
+        Double avgRating,
+        Long reviewCount,
         Double distance,
         LocalDateTime createdAt
 ) {
@@ -42,6 +44,8 @@ public record RestaurantResponse(
                 ScoreDto.from(restaurant.getScore()),
                 OperatingHourDto.from(restaurant.getOperatingHour()),
                 MenuResponse.from(restaurant.getMenu()),
+                restaurant.getAvgRating(),
+                restaurant.getReviewCount(),
                 distance,
                 restaurant.getCreatedAt()
         );

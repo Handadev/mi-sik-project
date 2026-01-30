@@ -36,4 +36,6 @@ public interface RestaurantCustomRepository {
     Mono<Long> countWithFilters(SearchRequest request);
 
     Mono<Long> countAll();
+
+    Mono<Boolean> updateRating(String restaurantId, double avgRating, long reviewCount);
 }

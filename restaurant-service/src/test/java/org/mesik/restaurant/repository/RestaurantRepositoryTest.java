@@ -35,6 +35,9 @@ class RestaurantRepositoryTest {
     private RestaurantRepository restaurantRepository;
 
     @Autowired
+    private RestaurantCustomRepository restaurantCustomRepository;
+
+    @Autowired
     private ReactiveMongoTemplate mongoTemplate;
 
     @BeforeEach
@@ -212,5 +215,42 @@ class RestaurantRepositoryTest {
                 .province(Province.SEOUL)
                 .createdAt(LocalDateTime.now())
                 .build();
+    }
+
+    @Test
+    @DisplayName("레스토랑 평점을 업데이트할 수 있다")
+    void shouldUpdateRating() {
+        // given
+        Restaurant restaurant = createTestRestaurant("rating-test-id", "평점 테스트 식당", Province.SEOUL);
+
+        // when & then
+        StepVerifier.create(
+                restaurantRepository.save(restaurant)
+                        .then(restaurantCustomRepository.updateRating("rating-test-id", 4.5, 100L))
+        )
+                .expectNext(true)
+                .verifyComplete();
+
+        // verify the rating was updated
+        StepVerifier.create(restaurantRepository.findById("rating-test-id"))
+                .expectNextMatches(r ->
+                        r.getAvgRating() != null &&
+                        r.getAvgRating() == 4.5 &&
+                        r.getReviewCount() != null &&
+                        r.getReviewCount() == 100L &&
+                        r.getRatingUpdatedAt() != null
+                )
+                .verifyComplete();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 레스토랑 평점 업데이트 시 false 반환")
+    void shouldReturnFalseForNonExistentRestaurantRatingUpdate() {
+        // when & then
+        StepVerifier.create(
+                restaurantCustomRepository.updateRating("non-existent-id", 4.0, 50L)
+        )
+                .expectNext(false)
+                .verifyComplete();
     }
 }

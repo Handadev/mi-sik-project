@@ -174,10 +174,10 @@ secrets/
 # ================================
 # gRPC / Protocol Buffers
 # ================================
-# Generated code
+# Generated code (exclude manual server implementations)
 **/generated/
-**/src/main/java/**/grpc/
 **/src/generated/
+# Note: grpc/ directories with manual implementations should be added with git add -f
 
 # ================================
 # Playwright (Crawler)
