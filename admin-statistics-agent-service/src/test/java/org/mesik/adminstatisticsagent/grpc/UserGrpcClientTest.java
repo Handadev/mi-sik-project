@@ -7,8 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.user.grpc.*;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.List;
@@ -18,26 +17,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class UserGrpcClientTest {
 
     @Mock
-    private UserServiceGrpc.UserServiceBlockingStub blockingStub;
-
-    @Mock
-    private UserResponse mockUserResponse;
-
-    @Mock
-    private UsersResponse mockUsersResponse;
-
-    @Mock
-    private ExistsUserResponse mockExistsUserResponse;
+    private ReactorUserServiceGrpc.ReactorUserServiceStub reactorStub;
 
     private UserGrpcClient userGrpcClient;
 
     @BeforeEach
     void setUp() {
-        userGrpcClient = new UserGrpcClient(blockingStub);
+        userGrpcClient = new UserGrpcClient(reactorStub);
     }
 
     @Test
@@ -45,10 +34,13 @@ class UserGrpcClientTest {
     void shouldGetUserById() {
         // given
         long userId = 123L;
-        when(mockUserResponse.getId()).thenReturn(userId);
-        when(mockUserResponse.getNickname()).thenReturn("테스트유저");
-        when(blockingStub.getUserById(any(UserIdRequest.class)))
-                .thenReturn(mockUserResponse);
+        UserResponse expectedResponse = UserResponse.newBuilder()
+                .setId(userId)
+                .setNickname("테스트유저")
+                .build();
+
+        when(reactorStub.getUserById(any(Mono.class)))
+                .thenReturn(Mono.just(expectedResponse));
 
         // when & then
         StepVerifier.create(userGrpcClient.getUserById(userId))
@@ -64,9 +56,14 @@ class UserGrpcClientTest {
     void shouldGetUsersByIds() {
         // given
         List<Long> userIds = List.of(1L, 2L, 3L);
-        when(mockUsersResponse.getUsersCount()).thenReturn(3);
-        when(blockingStub.getUsersByIds(any(UserIdsRequest.class)))
-                .thenReturn(mockUsersResponse);
+        UsersResponse expectedResponse = UsersResponse.newBuilder()
+                .addUsers(UserResponse.newBuilder().setId(1L).build())
+                .addUsers(UserResponse.newBuilder().setId(2L).build())
+                .addUsers(UserResponse.newBuilder().setId(3L).build())
+                .build();
+
+        when(reactorStub.getUsersByIds(any(Mono.class)))
+                .thenReturn(Mono.just(expectedResponse));
 
         // when & then
         StepVerifier.create(userGrpcClient.getUsersByIds(userIds))
@@ -81,9 +78,12 @@ class UserGrpcClientTest {
     void shouldCheckUserExists() {
         // given
         long userId = 123L;
-        when(mockExistsUserResponse.getExists()).thenReturn(true);
-        when(blockingStub.existsUser(any(UserIdRequest.class)))
-                .thenReturn(mockExistsUserResponse);
+        ExistsUserResponse expectedResponse = ExistsUserResponse.newBuilder()
+                .setExists(true)
+                .build();
+
+        when(reactorStub.existsUser(any(Mono.class)))
+                .thenReturn(Mono.just(expectedResponse));
 
         // when & then
         StepVerifier.create(userGrpcClient.existsUser(userId))

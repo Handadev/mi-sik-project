@@ -1,0 +1,9 @@
+spring:
+  grpc:
+    server:
+      port: 0
+    client:
+      channels:
+        restaurant-service:
+          address: static://localhost:9999
+          negotiation-type: PLAINTEXT

@@ -49,17 +49,18 @@ otp:
   time-step: 30
   code-digits: 6
 
-grpc:
-  client:
-    user-service:
-      host: ${USER_GRPC_HOST:localhost}
-      port: ${USER_GRPC_PORT:9091}
-    restaurant-service:
-      host: ${RESTAURANT_GRPC_HOST:localhost}
-      port: ${RESTAURANT_GRPC_PORT:9092}
-    review-service:
-      host: ${REVIEW_GRPC_HOST:localhost}
-      port: ${REVIEW_GRPC_PORT:9093}
+  grpc:
+    client:
+      channels:
+        user-service:
+          address: static://${USER_GRPC_HOST:localhost}:${USER_GRPC_PORT:9091}
+          negotiation-type: PLAINTEXT
+        restaurant-service:
+          address: static://${RESTAURANT_GRPC_HOST:localhost}:${RESTAURANT_GRPC_PORT:9092}
+          negotiation-type: PLAINTEXT
+        review-service:
+          address: static://${REVIEW_GRPC_HOST:localhost}:${REVIEW_GRPC_PORT:9093}
+          negotiation-type: PLAINTEXT
 
 logging:
   level:

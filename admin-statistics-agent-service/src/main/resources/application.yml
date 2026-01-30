@@ -20,17 +20,18 @@ spring:
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:}
 
-grpc:
-  client:
-    user-service:
-      address: static://${USER_SERVICE_HOST:localhost}:${USER_GRPC_PORT:9091}
-      negotiation-type: plaintext
-    restaurant-service:
-      address: static://${RESTAURANT_SERVICE_HOST:localhost}:${RESTAURANT_GRPC_PORT:9092}
-      negotiation-type: plaintext
-    review-service:
-      address: static://${REVIEW_SERVICE_HOST:localhost}:${REVIEW_GRPC_PORT:9093}
-      negotiation-type: plaintext
+  grpc:
+    client:
+      channels:
+        user-service:
+          address: static://${USER_SERVICE_HOST:localhost}:${USER_GRPC_PORT:9091}
+          negotiation-type: PLAINTEXT
+        restaurant-service:
+          address: static://${RESTAURANT_SERVICE_HOST:localhost}:${RESTAURANT_GRPC_PORT:9092}
+          negotiation-type: PLAINTEXT
+        review-service:
+          address: static://${REVIEW_SERVICE_HOST:localhost}:${REVIEW_GRPC_PORT:9093}
+          negotiation-type: PLAINTEXT
 
 statistics:
   cache:

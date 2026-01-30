@@ -16,8 +16,9 @@ java {
 }
 
 ext {
-    grpcVersion = '1.68.2'
-    protobufVersion = '4.29.2'
+    grpcVersion = '1.77.1'
+    protobufVersion = '4.33.2'
+    reactorGrpcVersion = '1.2.4'
 }
 
 repositories {
@@ -35,17 +36,22 @@ dependencies {
     // Redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
 
-    // gRPC
+    // Spring gRPC
+    implementation 'org.springframework.grpc:spring-grpc-spring-boot-starter:1.0.1'
+
+    // gRPC Core
     implementation "io.grpc:grpc-netty-shaded:${grpcVersion}"
     implementation "io.grpc:grpc-protobuf:${grpcVersion}"
     implementation "io.grpc:grpc-stub:${grpcVersion}"
-    implementation 'net.devh:grpc-spring-boot-starter:3.1.0.RELEASE'
+
+    // Reactor gRPC (Reactive Stub 지원)
+    implementation "com.salesforce.servicelibs:reactor-grpc-stub:${reactorGrpcVersion}"
 
     // Protobuf
     implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
 
     // javax.annotation for gRPC generated code
-    implementation 'javax.annotation:javax.annotation-api:1.3.2'
+    compileOnly 'javax.annotation:javax.annotation-api:1.3.2'
 
     // Validation
     implementation 'org.springframework.boot:spring-boot-starter-validation'
@@ -96,10 +102,14 @@ protobuf {
         grpc {
             artifact = "io.grpc:protoc-gen-grpc-java:${grpcVersion}"
         }
+        reactor {
+            artifact = "com.salesforce.servicelibs:reactor-grpc:${reactorGrpcVersion}"
+        }
     }
     generateProtoTasks {
         all()*.plugins {
             grpc {}
+            reactor {}
         }
     }
 }

@@ -1,6 +1,5 @@
 package org.mesik.restaurant.grpc;
 
-import io.grpc.stub.StreamObserver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,16 +7,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.rating.grpc.UpdateRatingRequest;
 import org.mesik.rating.grpc.UpdateRatingResponse;
 import org.mesik.restaurant.service.RestaurantService;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,9 +24,6 @@ class RatingServiceGrpcServerTest {
 
     @Mock
     private RestaurantService restaurantService;
-
-    @Mock
-    private StreamObserver<UpdateRatingResponse> responseObserver;
 
     private RatingServiceGrpcServer grpcServer;
 
@@ -51,17 +46,13 @@ class RatingServiceGrpcServerTest {
         when(restaurantService.updateRestaurantRating("restaurant-123", 4.5, 100))
                 .thenReturn(Mono.just(true));
 
-        // when
-        grpcServer.updateRestaurantRating(request, responseObserver);
-
-        // then
-        ArgumentCaptor<UpdateRatingResponse> responseCaptor = ArgumentCaptor.forClass(UpdateRatingResponse.class);
-        verify(responseObserver).onNext(responseCaptor.capture());
-        verify(responseObserver).onCompleted();
-
-        UpdateRatingResponse response = responseCaptor.getValue();
-        assertThat(response.getSuccess()).isTrue();
-        assertThat(response.getErrorMessage()).isEmpty();
+        // when & then
+        StepVerifier.create(grpcServer.updateRestaurantRating(Mono.just(request)))
+                .assertNext(response -> {
+                    assertThat(response.getSuccess()).isTrue();
+                    assertThat(response.getErrorMessage()).isEmpty();
+                })
+                .verifyComplete();
     }
 
     @Test
@@ -78,17 +69,13 @@ class RatingServiceGrpcServerTest {
         when(restaurantService.updateRestaurantRating("non-existent-id", 4.0, 50))
                 .thenReturn(Mono.just(false));
 
-        // when
-        grpcServer.updateRestaurantRating(request, responseObserver);
-
-        // then
-        ArgumentCaptor<UpdateRatingResponse> responseCaptor = ArgumentCaptor.forClass(UpdateRatingResponse.class);
-        verify(responseObserver).onNext(responseCaptor.capture());
-        verify(responseObserver).onCompleted();
-
-        UpdateRatingResponse response = responseCaptor.getValue();
-        assertThat(response.getSuccess()).isFalse();
-        assertThat(response.getErrorMessage()).isEqualTo("Restaurant not found");
+        // when & then
+        StepVerifier.create(grpcServer.updateRestaurantRating(Mono.just(request)))
+                .assertNext(response -> {
+                    assertThat(response.getSuccess()).isFalse();
+                    assertThat(response.getErrorMessage()).isEqualTo("Restaurant not found");
+                })
+                .verifyComplete();
     }
 
     @Test
@@ -105,16 +92,12 @@ class RatingServiceGrpcServerTest {
         when(restaurantService.updateRestaurantRating(anyString(), anyDouble(), anyLong()))
                 .thenReturn(Mono.error(new IllegalArgumentException("평점은 0.0에서 5.0 사이여야 합니다")));
 
-        // when
-        grpcServer.updateRestaurantRating(request, responseObserver);
-
-        // then
-        ArgumentCaptor<UpdateRatingResponse> responseCaptor = ArgumentCaptor.forClass(UpdateRatingResponse.class);
-        verify(responseObserver).onNext(responseCaptor.capture());
-        verify(responseObserver).onCompleted();
-
-        UpdateRatingResponse response = responseCaptor.getValue();
-        assertThat(response.getSuccess()).isFalse();
-        assertThat(response.getErrorMessage()).contains("0.0에서 5.0 사이");
+        // when & then
+        StepVerifier.create(grpcServer.updateRestaurantRating(Mono.just(request)))
+                .assertNext(response -> {
+                    assertThat(response.getSuccess()).isFalse();
+                    assertThat(response.getErrorMessage()).contains("0.0에서 5.0 사이");
+                })
+                .verifyComplete();
     }
 }

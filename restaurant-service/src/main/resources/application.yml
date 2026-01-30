@@ -15,9 +15,9 @@ spring:
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:}
 
-grpc:
-  server:
-    port: ${RESTAURANT_GRPC_PORT:9092}
+  grpc:
+    server:
+      port: ${RESTAURANT_GRPC_PORT:9092}
 
 logging:
   level:

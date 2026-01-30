@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.review.grpc.*;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -19,13 +20,13 @@ import static org.mockito.Mockito.when;
 class ReviewServiceGrpcClientTest {
 
     @Mock
-    private ReviewServiceGrpc.ReviewServiceBlockingStub blockingStub;
+    private ReactorReviewServiceGrpc.ReactorReviewServiceStub reactorStub;
 
     private ReviewServiceGrpcClient grpcClient;
 
     @BeforeEach
     void setUp() {
-        grpcClient = new ReviewServiceGrpcClient(blockingStub);
+        grpcClient = new ReviewServiceGrpcClient(reactorStub);
     }
 
     @Nested
@@ -48,8 +49,8 @@ class ReviewServiceGrpcClientTest {
                     .setRating1Count(3)
                     .build();
 
-            when(blockingStub.getReviewStatsByRestaurant(any(RestaurantReviewRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getReviewStatsByRestaurant(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getReviewStatsByRestaurant(restaurantId))
@@ -65,8 +66,8 @@ class ReviewServiceGrpcClientTest {
         void shouldHandleUnavailableError() {
             // given
             String restaurantId = "rest-123";
-            when(blockingStub.getReviewStatsByRestaurant(any(RestaurantReviewRequest.class)))
-                    .thenThrow(new StatusRuntimeException(Status.UNAVAILABLE));
+            when(reactorStub.getReviewStatsByRestaurant(any(Mono.class)))
+                    .thenReturn(Mono.error(new StatusRuntimeException(Status.UNAVAILABLE)));
 
             // when & then
             StepVerifier.create(grpcClient.getReviewStatsByRestaurant(restaurantId))
@@ -88,8 +89,8 @@ class ReviewServiceGrpcClientTest {
                     .setCount(25)
                     .build();
 
-            when(blockingStub.getReviewCountByUser(any(UserReviewRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getReviewCountByUser(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getReviewCountByUser(userId))
@@ -111,8 +112,8 @@ class ReviewServiceGrpcClientTest {
                     .setCount(150)
                     .build();
 
-            when(blockingStub.getReviewCountByRestaurant(any(RestaurantReviewRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getReviewCountByRestaurant(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getReviewCountByRestaurant(restaurantId))
@@ -147,8 +148,8 @@ class ReviewServiceGrpcClientTest {
                             .build())
                     .build();
 
-            when(blockingStub.getRecentReviews(any(RecentReviewsRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getRecentReviews(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getRecentReviews(limit))
@@ -165,8 +166,8 @@ class ReviewServiceGrpcClientTest {
             int limit = 10;
             RecentReviewsResponse expectedResponse = RecentReviewsResponse.newBuilder().build();
 
-            when(blockingStub.getRecentReviews(any(RecentReviewsRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getRecentReviews(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getRecentReviews(limit))
@@ -190,8 +191,8 @@ class ReviewServiceGrpcClientTest {
                     .setTotalCount(100)
                     .build();
 
-            when(blockingStub.getReportStats(any(EmptyRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getReportStats(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getReportStats())

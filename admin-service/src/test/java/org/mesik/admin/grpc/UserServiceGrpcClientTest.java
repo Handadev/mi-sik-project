@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.user.grpc.*;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.List;
@@ -21,13 +22,13 @@ import static org.mockito.Mockito.when;
 class UserServiceGrpcClientTest {
 
     @Mock
-    private UserServiceGrpc.UserServiceBlockingStub blockingStub;
+    private ReactorUserServiceGrpc.ReactorUserServiceStub reactorStub;
 
     private UserServiceGrpcClient grpcClient;
 
     @BeforeEach
     void setUp() {
-        grpcClient = new UserServiceGrpcClient(blockingStub);
+        grpcClient = new UserServiceGrpcClient(reactorStub);
     }
 
     @Nested
@@ -46,8 +47,8 @@ class UserServiceGrpcClientTest {
                     .setStatus("ACTIVE")
                     .build();
 
-            when(blockingStub.getUserById(any(UserIdRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getUserById(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getUserById(userId))
@@ -63,8 +64,8 @@ class UserServiceGrpcClientTest {
         void shouldThrowErrorWhenUserNotFound() {
             // given
             long userId = 999L;
-            when(blockingStub.getUserById(any(UserIdRequest.class)))
-                    .thenThrow(new StatusRuntimeException(Status.NOT_FOUND));
+            when(reactorStub.getUserById(any(Mono.class)))
+                    .thenReturn(Mono.error(new StatusRuntimeException(Status.NOT_FOUND)));
 
             // when & then
             StepVerifier.create(grpcClient.getUserById(userId))
@@ -77,8 +78,8 @@ class UserServiceGrpcClientTest {
         void shouldHandleUnavailableError() {
             // given
             long userId = 1L;
-            when(blockingStub.getUserById(any(UserIdRequest.class)))
-                    .thenThrow(new StatusRuntimeException(Status.UNAVAILABLE));
+            when(reactorStub.getUserById(any(Mono.class)))
+                    .thenReturn(Mono.error(new StatusRuntimeException(Status.UNAVAILABLE)));
 
             // when & then
             StepVerifier.create(grpcClient.getUserById(userId))
@@ -102,8 +103,8 @@ class UserServiceGrpcClientTest {
                     .addUsers(UserResponse.newBuilder().setId(3L).setEmail("user3@test.com").build())
                     .build();
 
-            when(blockingStub.getUsersByIds(any(UserIdsRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getUsersByIds(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getUsersByIds(userIds))
@@ -120,8 +121,8 @@ class UserServiceGrpcClientTest {
             List<Long> userIds = List.of();
             UsersResponse expectedResponse = UsersResponse.newBuilder().build();
 
-            when(blockingStub.getUsersByIds(any(UserIdsRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getUsersByIds(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getUsersByIds(userIds))
@@ -144,8 +145,8 @@ class UserServiceGrpcClientTest {
                     .setStatus("ACTIVE")
                     .build();
 
-            when(blockingStub.validateUser(any(ValidateUserRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.validateUser(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.validateUser(userId))
@@ -165,8 +166,8 @@ class UserServiceGrpcClientTest {
                     .setStatus("INACTIVE")
                     .build();
 
-            when(blockingStub.validateUser(any(ValidateUserRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.validateUser(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.validateUser(userId))
@@ -190,8 +191,8 @@ class UserServiceGrpcClientTest {
                     .setExists(true)
                     .build();
 
-            when(blockingStub.existsUser(any(UserIdRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.existsUser(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.existsUser(userId))
@@ -208,8 +209,8 @@ class UserServiceGrpcClientTest {
                     .setExists(false)
                     .build();
 
-            when(blockingStub.existsUser(any(UserIdRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.existsUser(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.existsUser(userId))

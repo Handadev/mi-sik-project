@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.restaurant.grpc.*;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.List;
@@ -21,13 +22,13 @@ import static org.mockito.Mockito.when;
 class RestaurantServiceGrpcClientTest {
 
     @Mock
-    private RestaurantServiceGrpc.RestaurantServiceBlockingStub blockingStub;
+    private ReactorRestaurantServiceGrpc.ReactorRestaurantServiceStub reactorStub;
 
     private RestaurantServiceGrpcClient grpcClient;
 
     @BeforeEach
     void setUp() {
-        grpcClient = new RestaurantServiceGrpcClient(blockingStub);
+        grpcClient = new RestaurantServiceGrpcClient(reactorStub);
     }
 
     @Nested
@@ -46,8 +47,8 @@ class RestaurantServiceGrpcClientTest {
                     .setProvince("서울")
                     .build();
 
-            when(blockingStub.getRestaurantById(any(RestaurantIdRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getRestaurantById(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getRestaurantById(restaurantId))
@@ -62,8 +63,8 @@ class RestaurantServiceGrpcClientTest {
         void shouldThrowErrorWhenRestaurantNotFound() {
             // given
             String restaurantId = "not-exist";
-            when(blockingStub.getRestaurantById(any(RestaurantIdRequest.class)))
-                    .thenThrow(new StatusRuntimeException(Status.NOT_FOUND));
+            when(reactorStub.getRestaurantById(any(Mono.class)))
+                    .thenReturn(Mono.error(new StatusRuntimeException(Status.NOT_FOUND)));
 
             // when & then
             StepVerifier.create(grpcClient.getRestaurantById(restaurantId))
@@ -87,8 +88,8 @@ class RestaurantServiceGrpcClientTest {
                     .addRestaurants(RestaurantResponse.newBuilder().setId("rest-3").setName("레스토랑3").build())
                     .build();
 
-            when(blockingStub.getRestaurantsByIds(any(RestaurantIdsRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getRestaurantsByIds(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getRestaurantsByIds(restaurantIds))
@@ -112,8 +113,8 @@ class RestaurantServiceGrpcClientTest {
                     .setExists(true)
                     .build();
 
-            when(blockingStub.existsRestaurant(any(RestaurantIdRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.existsRestaurant(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.existsRestaurant(restaurantId))
@@ -130,8 +131,8 @@ class RestaurantServiceGrpcClientTest {
                     .setExists(false)
                     .build();
 
-            when(blockingStub.existsRestaurant(any(RestaurantIdRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.existsRestaurant(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.existsRestaurant(restaurantId))
@@ -156,8 +157,8 @@ class RestaurantServiceGrpcClientTest {
                     .setFavoriteCount(200)
                     .build();
 
-            when(blockingStub.getRestaurantStats(any(RestaurantIdRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getRestaurantStats(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getRestaurantStats(restaurantId))
@@ -183,8 +184,8 @@ class RestaurantServiceGrpcClientTest {
                     .setTotalCount(1800)
                     .build();
 
-            when(blockingStub.getRestaurantCountByProvince(any(EmptyRequest.class)))
-                    .thenReturn(expectedResponse);
+            when(reactorStub.getRestaurantCountByProvince(any(Mono.class)))
+                    .thenReturn(Mono.just(expectedResponse));
 
             // when & then
             StepVerifier.create(grpcClient.getRestaurantCountByProvince())

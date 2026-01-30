@@ -14,4 +14,7 @@ public interface ReportRepository extends R2dbcRepository<Report, Long> {
     Flux<Report> findByTargetTypeAndTargetId(ReportTargetType targetType, Long targetId);
 
     Mono<Boolean> existsByReporterIdAndTargetTypeAndTargetId(Long reporterId, ReportTargetType targetType, Long targetId);
+
+    // gRPC 서버용 메서드
+    Mono<Long> countByStatus(ReportStatus status);
 }

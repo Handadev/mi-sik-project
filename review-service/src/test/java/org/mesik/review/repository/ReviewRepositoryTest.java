@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.mesik.review.domain.Review;
 import org.mesik.review.domain.enums.ReviewStatus;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.mesik.review.config.TestGrpcConfig;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.testcontainers.containers.MariaDBContainer;
@@ -20,6 +22,7 @@ import java.util.List;
 
 @SpringBootTest
 @Testcontainers
+@Import(TestGrpcConfig.class)
 @DisplayName("ReviewRepository 테스트")
 class ReviewRepositoryTest {
 

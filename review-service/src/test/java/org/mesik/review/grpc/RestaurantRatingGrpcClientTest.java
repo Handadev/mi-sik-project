@@ -6,11 +6,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mesik.rating.grpc.RatingServiceGrpc;
+import org.mesik.rating.grpc.ReactorRatingServiceGrpc;
 import org.mesik.rating.grpc.UpdateRatingRequest;
 import org.mesik.rating.grpc.UpdateRatingResponse;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -21,13 +22,13 @@ import static org.mockito.Mockito.when;
 class RestaurantRatingGrpcClientTest {
 
     @Mock
-    private RatingServiceGrpc.RatingServiceBlockingStub blockingStub;
+    private ReactorRatingServiceGrpc.ReactorRatingServiceStub reactorStub;
 
     private RestaurantRatingGrpcClient grpcClient;
 
     @BeforeEach
     void setUp() {
-        grpcClient = new RestaurantRatingGrpcClient(blockingStub);
+        grpcClient = new RestaurantRatingGrpcClient(reactorStub);
     }
 
     @Test
@@ -43,8 +44,8 @@ class RestaurantRatingGrpcClientTest {
                 .setSuccess(true)
                 .build();
 
-        when(blockingStub.updateRestaurantRating(any(UpdateRatingRequest.class)))
-                .thenReturn(response);
+        when(reactorStub.updateRestaurantRating(any(Mono.class)))
+                .thenReturn(Mono.just(response));
 
         // when & then
         StepVerifier.create(grpcClient.updateRestaurantRating(restaurantId, avgRating, reviewCount, triggeredBy))
@@ -66,8 +67,8 @@ class RestaurantRatingGrpcClientTest {
                 .setErrorMessage("Restaurant not found")
                 .build();
 
-        when(blockingStub.updateRestaurantRating(any(UpdateRatingRequest.class)))
-                .thenReturn(response);
+        when(reactorStub.updateRestaurantRating(any(Mono.class)))
+                .thenReturn(Mono.just(response));
 
         // when & then
         StepVerifier.create(grpcClient.updateRestaurantRating(restaurantId, avgRating, reviewCount, triggeredBy))
@@ -84,8 +85,8 @@ class RestaurantRatingGrpcClientTest {
         long reviewCount = 10;
         String triggeredBy = "REVIEW_CREATED";
 
-        when(blockingStub.updateRestaurantRating(any(UpdateRatingRequest.class)))
-                .thenThrow(new StatusRuntimeException(Status.UNAVAILABLE));
+        when(reactorStub.updateRestaurantRating(any(Mono.class)))
+                .thenReturn(Mono.error(new StatusRuntimeException(Status.UNAVAILABLE)));
 
         // when & then
         StepVerifier.create(grpcClient.updateRestaurantRating(restaurantId, avgRating, reviewCount, triggeredBy))

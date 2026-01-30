@@ -38,17 +38,18 @@ spring:
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:}
 
+  grpc:
+    server:
+      port: ${REVIEW_GRPC_PORT:9093}
+    client:
+      channels:
+        restaurant-service:
+          address: ${RESTAURANT_GRPC_HOST:localhost}:${RESTAURANT_GRPC_PORT:9092}
+          negotiation-type: PLAINTEXT
+
 review:
   cache:
     rating-ttl: PT10M  # 10분
-
-grpc:
-  server:
-    port: ${REVIEW_GRPC_PORT:9093}
-  client:
-    restaurant-service:
-      host: ${RESTAURANT_GRPC_HOST:localhost}
-      port: ${RESTAURANT_GRPC_PORT:9092}
 
 resilience4j:
   retry:

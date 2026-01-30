@@ -38,4 +38,16 @@ public interface ReviewRepository extends R2dbcRepository<Review, Long> {
     }
 
     record RatingCount(Integer rating, Long count) {}
+
+    // gRPC 서버용 메서드
+    Mono<Long> countByUserId(Long userId);
+
+    Mono<Long> countByRestaurantId(String restaurantId);
+
+    @Query("SELECT * FROM reviews WHERE status = :status ORDER BY created_at DESC LIMIT :limit")
+    Flux<Review> findTopByStatusOrderByCreatedAtDesc(ReviewStatus status, int limit);
+
+    Flux<Review> findByStatus(ReviewStatus status);
+
+    Mono<Long> countByStatus(ReviewStatus status);
 }
