@@ -91,14 +91,14 @@ public class DynamicCollectionRepository {
         }
     }
 
-    public Optional<Document> findById(CpType cpType, Long id, boolean fromTemp) {
-        String collectionName = fromTemp ? cpType.getTempCollectionName() : cpType.getCollectionName();
+    public Optional<Document> findById(CpType cpType, Long id) {
+        String collectionName = cpType.getTempCollectionName();
         Document result = mongoTemplate.findById(id, Document.class, collectionName);
         return Optional.ofNullable(result);
     }
 
-    public List<Document> findAll(CpType cpType, boolean fromTemp) {
-        String collectionName = fromTemp ? cpType.getTempCollectionName() : cpType.getCollectionName();
+    public List<Document> findAll(CpType cpType) {
+        String collectionName = cpType.getTempCollectionName();
         return mongoTemplate.findAll(Document.class, collectionName);
     }
 

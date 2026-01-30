@@ -5,17 +5,13 @@ public enum CpType {
     SIK_SIN("sikSin"),
     MICHELIN("michelin");
 
-    private final String collectionName;
+    private final String tempCollectionName;
 
-    CpType(String collectionName) {
-        this.collectionName = collectionName;
-    }
-
-    public String getCollectionName() {
-        return collectionName;
+    CpType(String baseName) {
+        this.tempCollectionName = baseName + "_temp";
     }
 
     public String getTempCollectionName() {
-        return collectionName + "_temp";
+        return tempCollectionName;
     }
 }

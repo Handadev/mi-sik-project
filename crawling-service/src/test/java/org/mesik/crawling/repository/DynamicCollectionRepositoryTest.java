@@ -68,7 +68,7 @@ class DynamicCollectionRepositoryTest {
         when(mongoTemplate.findById(id, Document.class, "sikSin_temp")).thenReturn(expectedDoc);
 
         // when
-        var result = repository.findById(cpType, id, true);
+        var result = repository.findById(cpType, id);
 
         // then
         assertThat(result).isPresent();
