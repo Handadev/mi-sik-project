@@ -12,7 +12,7 @@ spring:
     redis:
       host: ${VALKEY_HOST:localhost}
       port: ${VALKEY_PORT:6379}
-      password: ${VALKEY_PASSWORD:}
+      password: ${VALKEY_PASSWORD:handaDev!1}
 
   batch:
     jdbc:
