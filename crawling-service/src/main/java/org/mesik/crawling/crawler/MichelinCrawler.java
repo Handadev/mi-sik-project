@@ -11,7 +11,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -20,7 +24,7 @@ import java.util.regex.Pattern;
 public class MichelinCrawler implements Crawler {
 
     private static final String DEFAULT_BASE_URL = "https://guide.michelin.com";
-    private static final String KOREA_RESTAURANTS_PATH = "/kr/ko/restaurants";
+        private static final String KOREA_RESTAURANTS_PATH = "/kr/ko/restaurants";
     private static final Pattern ALGOLIA_URL_PATTERN = Pattern.compile("algolia.*net.*queries", Pattern.CASE_INSENSITIVE);
     private static final Pattern OBJECT_ID_PATTERN = Pattern.compile("^[a-z]{2}-(\\d+)$");
     private static final int MAX_PAGES = 50;
@@ -55,16 +59,23 @@ public class MichelinCrawler implements Crawler {
             page = browserManager.createPage();
             AtomicInteger totalPages = new AtomicInteger(1);
             AtomicInteger currentPage = new AtomicInteger(0);
+            AtomicReference<CountDownLatch> responseLatch = new AtomicReference<>(new CountDownLatch(1));
+            AtomicBoolean reachedNonKorea = new AtomicBoolean(false);
 
             // Response interception 설정
-            final Page finalPage = page;
             page.onResponse(response -> {
                 String url = response.url();
                 if (isAlgoliaApiUrl(url)) {
                     try {
                         String body = response.text();
-                        List<CrawlResult> pageResults = parseAlgoliaResponse(body, seenIds);
-                        results.addAll(pageResults);
+                        ParseResult parseResult = parseAlgoliaResponse(body, seenIds);
+                        results.addAll(parseResult.results());
+
+                        // 마지막 데이터가 KR이 아니면 크롤링 중지 플래그 설정
+                        if (parseResult.lastItemNonKorea()) {
+                            reachedNonKorea.set(true);
+                            log.info("Reached non-Korea data, will stop after this page");
+                        }
 
                         // 총 페이지 수 업데이트
                         JsonNode root = objectMapper.readTree(body);
@@ -73,9 +84,12 @@ public class MichelinCrawler implements Crawler {
                         totalPages.set(nbPages);
 
                         log.debug("Captured {} restaurants from Algolia response (page {}/{})",
-                                pageResults.size(), currentPage.get() + 1, totalPages.get());
+                                parseResult.results().size(), currentPage.get() + 1, totalPages.get());
                     } catch (Exception e) {
                         log.error("Error processing Algolia response: {}", e.getMessage());
+                    } finally {
+                        // 응답 처리 완료 신호
+                        responseLatch.get().countDown();
                     }
                 }
             });
@@ -84,18 +98,21 @@ public class MichelinCrawler implements Crawler {
             String firstPageUrl = baseUrl + KOREA_RESTAURANTS_PATH;
             page.navigate(firstPageUrl);
             page.waitForLoadState();
-            Thread.sleep(PAGE_DELAY_MS);
+            waitForResponse(responseLatch, currentPage.get() + 1);
             currentPage.incrementAndGet();
 
-            // 나머지 페이지 순회
-            while (currentPage.get() < totalPages.get() && currentPage.get() < MAX_PAGES) {
+            // 나머지 페이지 순회 (한국 데이터가 끝나면 중지)
+            while (currentPage.get() < totalPages.get() && currentPage.get() < MAX_PAGES && !reachedNonKorea.get()) {
                 int nextPage = currentPage.get() + 1;
                 String pageUrl = baseUrl + KOREA_RESTAURANTS_PATH + "/page/" + nextPage;
+
+                // 다음 응답을 위한 새 latch 설정
+                responseLatch.set(new CountDownLatch(1));
 
                 log.debug("Navigating to page {}/{}", nextPage, totalPages.get());
                 page.navigate(pageUrl);
                 page.waitForLoadState();
-                Thread.sleep(PAGE_DELAY_MS);
+                waitForResponse(responseLatch, nextPage);
                 currentPage.incrementAndGet();
             }
 
@@ -109,26 +126,50 @@ public class MichelinCrawler implements Crawler {
         return new ArrayList<>(results);
     }
 
+    private void waitForResponse(AtomicReference<CountDownLatch> latchRef, int pageNum) {
+        try {
+            boolean completed = latchRef.get().await(10, TimeUnit.SECONDS);
+            if (!completed) {
+                log.warn("Timeout waiting for Algolia response on page {}", pageNum);
+            }
+            // 추가 안정화 대기
+            Thread.sleep(PAGE_DELAY_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("Interrupted while waiting for response on page {}", pageNum);
+        }
+    }
+
     private boolean isAlgoliaApiUrl(String url) {
         return url != null && ALGOLIA_URL_PATTERN.matcher(url).find();
     }
 
-    private List<CrawlResult> parseAlgoliaResponse(String responseBody, Set<Long> seenIds) {
+    private record ParseResult(List<CrawlResult> results, boolean lastItemNonKorea) {}
+
+    private ParseResult parseAlgoliaResponse(String responseBody, Set<Long> seenIds) {
         List<CrawlResult> results = new ArrayList<>();
+        boolean lastItemNonKorea = false;
 
         try {
             JsonNode root = objectMapper.readTree(responseBody);
             JsonNode resultsNode = root.get("results");
 
             if (resultsNode == null || !resultsNode.isArray() || resultsNode.isEmpty()) {
-                return results;
+                return new ParseResult(results, false);
             }
 
             JsonNode firstResult = resultsNode.get(0);
             JsonNode hits = firstResult.get("hits");
 
-            if (hits == null || !hits.isArray()) {
-                return results;
+            if (hits == null || !hits.isArray() || hits.isEmpty()) {
+                return new ParseResult(results, false);
+            }
+
+            // 마지막 데이터의 country 확인 (Python 원본 로직)
+            JsonNode lastHit = hits.get(hits.size() - 1);
+            JsonNode lastCountry = lastHit.get("country");
+            if (lastCountry == null || !"KR".equals(lastCountry.get("code").asText())) {
+                lastItemNonKorea = true;
             }
 
             for (JsonNode hit : hits) {
@@ -160,7 +201,7 @@ public class MichelinCrawler implements Crawler {
             log.error("Error parsing Algolia response: {}", e.getMessage());
         }
 
-        return results;
+        return new ParseResult(results, lastItemNonKorea);
     }
 
     private Long extractIdFromObjectId(String objectId) {
