@@ -48,19 +48,15 @@ class BlueRibbonCrawlerTest {
     @Test
     @DisplayName("API 응답이 비어있을 때 빈 결과 반환")
     void shouldReturnEmptyResultsWhenApiReturnsEmpty() {
-        // given
-        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                            {
-                                "ribbonCount": {
-                                    "RIBBON_THREE": 0,
-                                    "RIBBON_TWO": 0,
-                                    "RIBBON_ONE": 0
-                                }
-                            }
-                            """)));
+        // given - 각 리본 타입에 대해 빈 결과 반환
+        for (String ribbonType : List.of("RIBBON_THREE", "RIBBON_TWO", "RIBBON_ONE")) {
+            stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                    .withQueryParam("ribbonType", equalTo(ribbonType))
+                    .withQueryParam("page", equalTo("0"))
+                    .willReturn(aResponse()
+                            .withHeader("Content-Type", "application/json")
+                            .withBody(createEmptyResponse())));
+        }
 
         // when
         List<CrawlResult> results = crawler.crawl();
@@ -72,20 +68,7 @@ class BlueRibbonCrawlerTest {
     @Test
     @DisplayName("API 응답에서 식당 데이터를 파싱해야 한다")
     void shouldParseRestaurantDataFromApiResponse() {
-        // given
-        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                            {
-                                "ribbonCount": {
-                                    "RIBBON_THREE": 1,
-                                    "RIBBON_TWO": 0,
-                                    "RIBBON_ONE": 0
-                                }
-                            }
-                            """)));
-
+        // given - RIBBON_THREE에만 데이터 있음
         stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
                 .withQueryParam("ribbonType", equalTo("RIBBON_THREE"))
                 .withQueryParam("page", equalTo("0"))
@@ -133,6 +116,16 @@ class BlueRibbonCrawlerTest {
                             }
                             """)));
 
+        // 나머지 리본 타입은 빈 결과
+        for (String ribbonType : List.of("RIBBON_TWO", "RIBBON_ONE")) {
+            stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                    .withQueryParam("ribbonType", equalTo(ribbonType))
+                    .withQueryParam("page", equalTo("0"))
+                    .willReturn(aResponse()
+                            .withHeader("Content-Type", "application/json")
+                            .withBody(createEmptyResponse())));
+        }
+
         // when
         List<CrawlResult> results = crawler.crawl();
 
@@ -146,21 +139,17 @@ class BlueRibbonCrawlerTest {
     @Test
     @DisplayName("여러 페이지의 데이터를 수집해야 한다")
     void shouldCrawlMultiplePages() {
-        // given
-        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                            {
-                                "ribbonCount": {
-                                    "RIBBON_THREE": 0,
-                                    "RIBBON_TWO": 0,
-                                    "RIBBON_ONE": 35
-                                }
-                            }
-                            """)));
+        // given - RIBBON_THREE, RIBBON_TWO는 빈 결과
+        for (String ribbonType : List.of("RIBBON_THREE", "RIBBON_TWO")) {
+            stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                    .withQueryParam("ribbonType", equalTo(ribbonType))
+                    .withQueryParam("page", equalTo("0"))
+                    .willReturn(aResponse()
+                            .withHeader("Content-Type", "application/json")
+                            .withBody(createEmptyResponse())));
+        }
 
-        // 첫 페이지
+        // RIBBON_ONE 첫 페이지: 30개 (totalElements: 35, totalPages: 2)
         stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
                 .withQueryParam("ribbonType", equalTo("RIBBON_ONE"))
                 .withQueryParam("page", equalTo("0"))
@@ -168,7 +157,7 @@ class BlueRibbonCrawlerTest {
                         .withHeader("Content-Type", "application/json")
                         .withBody(createRestaurantsResponse(30, 0, 35))));
 
-        // 두 번째 페이지
+        // RIBBON_ONE 두 번째 페이지: 5개
         stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
                 .withQueryParam("ribbonType", equalTo("RIBBON_ONE"))
                 .withQueryParam("page", equalTo("1"))
@@ -184,18 +173,57 @@ class BlueRibbonCrawlerTest {
     }
 
     @Test
-    @DisplayName("API 오류 시 실패 결과를 반환해야 한다")
-    void shouldReturnFailureOnApiError() {
-        // given
-        stubFor(get(urlPathEqualTo("/api/v1/search-single-tab"))
-                .willReturn(aResponse()
-                        .withStatus(500)));
+    @DisplayName("API 오류 시 빈 결과를 반환해야 한다")
+    void shouldReturnEmptyOnApiError() {
+        // given - 모든 리본 타입에서 오류 발생
+        for (String ribbonType : List.of("RIBBON_THREE", "RIBBON_TWO", "RIBBON_ONE")) {
+            stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                    .withQueryParam("ribbonType", equalTo(ribbonType))
+                    .withQueryParam("page", equalTo("0"))
+                    .willReturn(aResponse()
+                            .withStatus(500)));
+        }
 
         // when
         List<CrawlResult> results = crawler.crawl();
 
         // then
         assertThat(results).isEmpty();
+    }
+
+    @Test
+    @DisplayName("page 정보가 없을 때 빈 결과를 반환해야 한다")
+    void shouldReturnEmptyWhenNoPageInfo() {
+        // given - page 정보 없는 응답
+        for (String ribbonType : List.of("RIBBON_THREE", "RIBBON_TWO", "RIBBON_ONE")) {
+            stubFor(get(urlPathEqualTo("/api/v1/restaurants"))
+                    .withQueryParam("ribbonType", equalTo(ribbonType))
+                    .withQueryParam("page", equalTo("0"))
+                    .willReturn(aResponse()
+                            .withHeader("Content-Type", "application/json")
+                            .withBody("""
+                                {
+                                    "_embedded": {
+                                        "restaurants": []
+                                    }
+                                }
+                                """)));
+        }
+
+        // when
+        List<CrawlResult> results = crawler.crawl();
+
+        // then
+        assertThat(results).isEmpty();
+    }
+
+    private String createEmptyResponse() {
+        return """
+            {
+                "_embedded": {"restaurants": []},
+                "page": {"size": 30, "totalElements": 0, "totalPages": 0, "number": 0}
+            }
+            """;
     }
 
     private String createRestaurantsResponse(int count, int page, int totalElements) {

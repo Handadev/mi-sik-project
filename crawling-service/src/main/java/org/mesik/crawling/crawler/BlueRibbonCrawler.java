@@ -10,7 +10,6 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,7 +18,6 @@ import java.util.Map;
 public class BlueRibbonCrawler implements Crawler {
 
     private static final String DEFAULT_BASE_URL = "https://www.bluer.co.kr";
-    private static final String SEARCH_TAB_PATH = "/api/v1/search-single-tab";
     private static final String RESTAURANTS_PATH = "/api/v1/restaurants";
     private static final int PAGE_SIZE = 30;
     private static final List<String> RIBBON_TYPES = List.of("RIBBON_THREE", "RIBBON_TWO", "RIBBON_ONE");
@@ -48,19 +46,11 @@ public class BlueRibbonCrawler implements Crawler {
         try {
             log.info("Starting BlueRibbon crawl via API");
 
-            Map<String, Integer> ribbonCounts = fetchRibbonCounts();
-            if (ribbonCounts.isEmpty()) {
-                log.warn("No ribbon counts found");
-                return results;
-            }
-
             for (String ribbonType : RIBBON_TYPES) {
-                int count = ribbonCounts.getOrDefault(ribbonType, 0);
-                if (count > 0) {
-                    log.info("Fetching {} restaurants of type {}", count, ribbonType);
-                    List<CrawlResult> typeResults = fetchRestaurantsByType(ribbonType, count);
-                    results.addAll(typeResults);
-                }
+                log.info("Fetching restaurants of type {}", ribbonType);
+                List<CrawlResult> typeResults = fetchRestaurantsByType(ribbonType);
+                results.addAll(typeResults);
+                log.info("Fetched {} restaurants for type {}", typeResults.size(), ribbonType);
             }
 
             log.info("BlueRibbon crawl completed: {} results", results.size());
@@ -71,76 +61,84 @@ public class BlueRibbonCrawler implements Crawler {
         return results;
     }
 
-    private Map<String, Integer> fetchRibbonCounts() {
-        Map<String, Integer> counts = new HashMap<>();
+    private List<CrawlResult> fetchRestaurantsByType(String ribbonType) {
+        List<CrawlResult> results = new ArrayList<>();
 
         try {
-            String response = webClient.get()
-                    .uri(baseUrl + SEARCH_TAB_PATH + "?searchMode=ribbonType")
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .block();
-
-            if (response == null) {
-                return counts;
+            // 첫 페이지(page=0) 호출하여 totalPages 정보 획득
+            String firstPageResponse = fetchPage(ribbonType, 0);
+            if (firstPageResponse == null) {
+                return results;
             }
 
-            JsonNode root = objectMapper.readTree(response);
-            JsonNode ribbonCount = root.get("ribbonCount");
+            JsonNode root = objectMapper.readTree(firstPageResponse);
+            JsonNode pageInfo = root.get("page");
 
-            if (ribbonCount != null) {
-                for (String type : RIBBON_TYPES) {
-                    JsonNode countNode = ribbonCount.get(type);
-                    if (countNode != null) {
-                        counts.put(type, countNode.asInt(0));
+            if (pageInfo == null) {
+                log.warn("No page info found for ribbonType: {}", ribbonType);
+                return results;
+            }
+
+            int totalPages = pageInfo.get("totalPages").asInt(0);
+            int totalElements = pageInfo.get("totalElements").asInt(0);
+
+            if (totalElements == 0) {
+                log.debug("No restaurants found for ribbonType: {}", ribbonType);
+                return results;
+            }
+
+            log.info("Found {} restaurants ({} pages) for type {}", totalElements, totalPages, ribbonType);
+
+            // 첫 페이지 결과 파싱
+            List<CrawlResult> firstPageResults = parseRestaurantsResponse(firstPageResponse);
+            results.addAll(firstPageResults);
+            log.debug("Fetched page 1/{} for {}: {} restaurants", totalPages, ribbonType, firstPageResults.size());
+
+            // 나머지 페이지 조회
+            for (int page = 1; page < totalPages; page++) {
+                try {
+                    String response = fetchPage(ribbonType, page);
+                    if (response == null) {
+                        continue;
                     }
+
+                    List<CrawlResult> pageResults = parseRestaurantsResponse(response);
+                    results.addAll(pageResults);
+
+                    log.debug("Fetched page {}/{} for {}: {} restaurants",
+                            page + 1, totalPages, ribbonType, pageResults.size());
+
+                    // 서버 부하 방지를 위한 딜레이
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    log.warn("Crawling interrupted");
+                    break;
+                } catch (Exception e) {
+                    log.error("Error fetching restaurants page {}: {}", page, e.getMessage());
                 }
             }
         } catch (WebClientResponseException e) {
-            log.error("API error fetching ribbon counts: {} {}", e.getStatusCode(), e.getMessage());
+            log.error("API error fetching restaurants: {} {}", e.getStatusCode(), e.getMessage());
         } catch (Exception e) {
-            log.error("Error fetching ribbon counts: {}", e.getMessage());
-        }
-
-        return counts;
-    }
-
-    private List<CrawlResult> fetchRestaurantsByType(String ribbonType, int totalCount) {
-        List<CrawlResult> results = new ArrayList<>();
-        int totalPages = (int) Math.ceil((double) totalCount / PAGE_SIZE);
-
-        for (int page = 0; page < totalPages; page++) {
-            try {
-                String url = baseUrl + RESTAURANTS_PATH +
-                        "?ribbonType=" + ribbonType +
-                        "&page=" + page +
-                        "&size=" + PAGE_SIZE +
-                        "&searchMode=ribbonType";
-
-                String response = webClient.get()
-                        .uri(url)
-                        .retrieve()
-                        .bodyToMono(String.class)
-                        .block();
-
-                if (response == null) {
-                    continue;
-                }
-
-                List<CrawlResult> pageResults = parseRestaurantsResponse(response);
-                results.addAll(pageResults);
-
-                log.debug("Fetched page {}/{} for {}: {} restaurants",
-                        page + 1, totalPages, ribbonType, pageResults.size());
-            } catch (WebClientResponseException e) {
-                log.error("API error fetching restaurants page {}: {} {}",
-                        page, e.getStatusCode(), e.getMessage());
-            } catch (Exception e) {
-                log.error("Error fetching restaurants page {}: {}", page, e.getMessage());
-            }
+            log.error("Error fetching restaurants: {}", e.getMessage());
         }
 
         return results;
+    }
+
+    private String fetchPage(String ribbonType, int page) {
+        String url = baseUrl + RESTAURANTS_PATH +
+                "?ribbonType=" + ribbonType +
+                "&page=" + page +
+                "&size=" + PAGE_SIZE +
+                "&searchMode=ribbonType";
+
+        return webClient.get()
+                .uri(url)
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
     }
 
     private List<CrawlResult> parseRestaurantsResponse(String response) {

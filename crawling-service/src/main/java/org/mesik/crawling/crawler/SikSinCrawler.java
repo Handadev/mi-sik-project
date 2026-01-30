@@ -328,37 +328,6 @@ public class SikSinCrawler implements Crawler {
         return VALID_PROVINCES.contains(province);
     }
 
-    private String getTextOrNull(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        return value.asText();
-    }
-
-    private Double getDoubleOrNull(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        return value.asDouble();
-    }
-
-    private Integer getIntOrNull(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        return value.asInt();
-    }
-
-    private Long getLongOrNull(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        return value.asLong();
-    }
 
     private record Area(int id, int bestCnt) {}
 }
