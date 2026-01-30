@@ -1,0 +1,53 @@
+# E2E 테스트용 설정
+# review-service → restaurant-service gRPC 통신 테스트
+
+spring:
+  grpc:
+    server:
+      port: 0  # 동적 포트 할당
+    client:
+      channels:
+        restaurant-service:
+          address: ${restaurant.grpc.address:static://localhost:9092}
+          negotiation-type: PLAINTEXT
+
+  # Redis 비활성화 (E2E 테스트에서는 필요 없음)
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+  # SQL 초기화 비활성화 (테스트 코드에서 직접 처리)
+  sql:
+    init:
+      mode: never
+
+# Resilience4j 설정 (테스트용)
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 2
+    instances:
+      restaurantRatingGrpc:
+        baseConfig: default
+  retry:
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 100ms
+        retryExceptions:
+          - io.grpc.StatusRuntimeException
+    instances:
+      restaurantRatingGrpc:
+        baseConfig: default
+
+logging:
+  level:
+    org.mesik.review: DEBUG
+    org.springframework.grpc: DEBUG
+    io.grpc: INFO

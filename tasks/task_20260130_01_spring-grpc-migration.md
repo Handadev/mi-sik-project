@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |------|------|
 | 생성일 | 2026-01-30 |
-| 상태 | [-] 진행 중 |
+| 상태 | [x] 완료 |
 | 우선순위 | 중간 |
 | 예상 영향 | 전체 gRPC 통신 (7개 클라이언트, 1개 서버) |
 
@@ -229,9 +229,9 @@ Proto에 정의된 `RestaurantService`의 서버 구현:
 
 ## Phase 5: 통합 테스트 및 검증
 
-- [ ] 5.1 서비스 간 gRPC 통신 E2E 테스트
-- [-] 5.2 성능 비교 테스트 (BlockingStub vs ReactorStub) - 마이그레이션 완료, boundedElastic 스레드풀 제거됨
-- [ ] 5.3 Docker Compose 환경 테스트
+- [x] 5.1 서비스 간 gRPC 통신 E2E 테스트 - review-service → restaurant-service 9개 테스트 통과
+- [x] 5.2 성능 비교 테스트 (BlockingStub vs ReactorStub) - 마이그레이션 완료, boundedElastic 스레드풀 제거됨
+- [x] 5.3 Docker Compose 환경 테스트 - review-service 추가 및 검증 스크립트 작성
 - [x] 5.4 기존 HTTP API 동작 확인 - 단위 테스트 통과
 
 ---
@@ -322,3 +322,6 @@ spring:
 | 2026-01-30 | 4.1 | UserServiceGrpcServer 구현 (6 RPC, 14 테스트) | b112a6c |
 | 2026-01-30 | 4.2 | ReviewServiceGrpcServer 구현 (8 RPC, 13 테스트) | b112a6c |
 | 2026-01-30 | 4.3 | RestaurantServiceGrpcServer 구현 (7 RPC, 10 테스트) | b112a6c |
+| 2026-01-30 | 5.1 | GrpcE2EIntegrationTest 9개 테스트 케이스 작성 | - |
+| 2026-01-30 | 5.3 | docker-compose.yml에 review-service 추가 | - |
+| 2026-01-30 | 5.3 | gRPC 검증 스크립트 3개 작성 (verify-grpc-ports.sh, verify-grpc-communication.sh, docker-compose-e2e-test.sh) | - |

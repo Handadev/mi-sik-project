@@ -139,6 +139,49 @@ services:
       retries: 5
       start_period: 60s
 
+  review-service:
+    build:
+      context: .
+      dockerfile: review-service/Dockerfile
+    container_name: matzip-review-service
+    restart: unless-stopped
+    environment:
+      # Server
+      REVIEW_SERVICE_PORT: 8083
+      REVIEW_GRPC_PORT: 9093
+      # Database - 외부 Docker MariaDB
+      MARIADB_HOST: ${MARIADB_HOST:-host.docker.internal}
+      MARIADB_PORT: 3306
+      MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-handaDev!1}
+      # Valkey (Redis) - 외부 Docker
+      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
+      VALKEY_PORT: 6379
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
+      # gRPC Client - restaurant-service
+      RESTAURANT_GRPC_HOST: restaurant-service
+      RESTAURANT_GRPC_PORT: 9092
+      # JVM
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -XX:InitialRAMPercentage=50.0
+      TZ: Asia/Seoul
+    ports:
+      - "${REVIEW_SERVICE_HTTP_PORT:-8083}:8083"
+      - "${REVIEW_SERVICE_GRPC_PORT:-9093}:9093"
+    networks:
+      - matzip-network
+    depends_on:
+      restaurant-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   crawling-service:
     build:
       context: .
