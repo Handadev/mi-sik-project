@@ -6,6 +6,7 @@ import org.mesik.restaurant.dto.request.NearbySearchRequest;
 import org.mesik.restaurant.dto.request.PopularRequest;
 import org.mesik.restaurant.dto.request.SearchRequest;
 import org.mesik.restaurant.dto.response.CategoryResponse;
+import org.mesik.restaurant.dto.response.MainCategoryResponse;
 import org.mesik.restaurant.dto.response.PageInfo;
 import org.mesik.restaurant.dto.response.RestaurantListResponse;
 import org.mesik.restaurant.dto.response.RestaurantResponse;
@@ -73,6 +74,10 @@ public class RestaurantService {
 
     public Mono<List<CategoryResponse.CategoryItem>> getCategories() {
         return restaurantCustomRepository.findAllCategories();
+    }
+
+    public Mono<List<MainCategoryResponse.MainCategoryItem>> getMainCategories() {
+        return restaurantCustomRepository.findAllMainCategories();
     }
 
     public Mono<RestaurantListResponse> getPopular(PopularRequest request) {

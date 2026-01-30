@@ -14,31 +14,36 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParams,
 }))
 
-// Mock useCategories hook
-const mockUseCategories = jest.fn()
+// Mock useMainCategories hook
+const mockUseMainCategories = jest.fn()
 
 jest.mock('@/lib/hooks/useRestaurants', () => ({
-  useCategories: () => mockUseCategories(),
+  useMainCategories: () => mockUseMainCategories(),
 }))
 
-const mockCategories = [
-  { name: '한식', count: 100 },
-  { name: '일식', count: 80 },
-  { name: '중식', count: 60 },
-  { name: '양식', count: 40 },
+const mockMainCategories = [
+  { code: 'KOREAN', label: '한식', count: 100 },
+  { code: 'JAPANESE', label: '일식', count: 80 },
+  { code: 'CHINESE', label: '중식', count: 60 },
+  { code: 'WESTERN', label: '양식', count: 40 },
+  { code: 'ASIAN', label: '아시안', count: 30 },
+  { code: 'CAFE', label: '카페', count: 25 },
+  { code: 'MEAT', label: '고기', count: 45 },
+  { code: 'SEAFOOD', label: '해산물', count: 35 },
+  { code: 'OTHER', label: '기타', count: 15 },
 ]
 
 describe('CategoryFilter 컴포넌트', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockUseCategories.mockReturnValue({
-      data: mockCategories,
+    mockUseMainCategories.mockReturnValue({
+      data: mockMainCategories,
       isLoading: false,
       error: null,
     })
   })
 
-  it('카테고리 목록이 렌더링되어야 한다', async () => {
+  it('대분류 카테고리 목록이 렌더링되어야 한다', async () => {
     const CategoryFilter = (
       await import('@/components/search/CategoryFilter')
     ).default
@@ -49,10 +54,15 @@ describe('CategoryFilter 컴포넌트', () => {
     expect(screen.getByText('일식')).toBeInTheDocument()
     expect(screen.getByText('중식')).toBeInTheDocument()
     expect(screen.getByText('양식')).toBeInTheDocument()
+    expect(screen.getByText('아시안')).toBeInTheDocument()
+    expect(screen.getByText('카페')).toBeInTheDocument()
+    expect(screen.getByText('고기')).toBeInTheDocument()
+    expect(screen.getByText('해산물')).toBeInTheDocument()
+    expect(screen.getByText('기타')).toBeInTheDocument()
   })
 
   it('로딩 중일 때 스켈레톤이 표시되어야 한다', async () => {
-    mockUseCategories.mockReturnValue({
+    mockUseMainCategories.mockReturnValue({
       data: undefined,
       isLoading: true,
       error: null,
@@ -66,7 +76,7 @@ describe('CategoryFilter 컴포넌트', () => {
     expect(screen.getByTestId('category-skeleton')).toBeInTheDocument()
   })
 
-  it('카테고리 클릭 시 onCategoryChange가 호출되어야 한다', async () => {
+  it('카테고리 클릭 시 onCategoryChange가 code와 함께 호출되어야 한다', async () => {
     const onCategoryChange = jest.fn()
     const CategoryFilter = (
       await import('@/components/search/CategoryFilter')
@@ -76,14 +86,14 @@ describe('CategoryFilter 컴포넌트', () => {
     const koreanTab = screen.getByText('한식')
     fireEvent.click(koreanTab)
 
-    expect(onCategoryChange).toHaveBeenCalledWith('한식')
+    expect(onCategoryChange).toHaveBeenCalledWith('KOREAN')
   })
 
-  it('선택된 카테고리가 표시되어야 한다', async () => {
+  it('선택된 카테고리가 code로 하이라이트되어야 한다', async () => {
     const CategoryFilter = (
       await import('@/components/search/CategoryFilter')
     ).default
-    render(<CategoryFilter selectedCategory="일식" />)
+    render(<CategoryFilter selectedCategory="JAPANESE" />)
 
     const japaneseTab = screen.getByRole('tab', { name: /일식/i })
     expect(japaneseTab).toHaveAttribute('aria-selected', 'true')
@@ -97,7 +107,7 @@ describe('CategoryFilter 컴포넌트', () => {
     render(
       <CategoryFilter
         onCategoryChange={onCategoryChange}
-        selectedCategory="한식"
+        selectedCategory="KOREAN"
       />
     )
 
@@ -116,13 +126,34 @@ describe('CategoryFilter 컴포넌트', () => {
     expect(screen.getByRole('tablist')).toBeInTheDocument()
   })
 
-  it('각 카테고리에 개수가 표시되어야 한다', async () => {
+  it('각 대분류 카테고리에 개수가 표시되어야 한다', async () => {
     const CategoryFilter = (
       await import('@/components/search/CategoryFilter')
     ).default
     render(<CategoryFilter showCount />)
 
-    expect(screen.getByText(/100/)).toBeInTheDocument()
-    expect(screen.getByText(/80/)).toBeInTheDocument()
+    expect(screen.getByText(/100/)).toBeInTheDocument() // 한식
+    expect(screen.getByText(/80/)).toBeInTheDocument() // 일식
+  })
+
+  it('9개의 대분류 카테고리가 정확한 순서로 표시되어야 한다', async () => {
+    const CategoryFilter = (
+      await import('@/components/search/CategoryFilter')
+    ).default
+    render(<CategoryFilter />)
+
+    const tabs = screen.getAllByRole('tab')
+    // 전체 + 9개 대분류 = 10개
+    expect(tabs).toHaveLength(10)
+    expect(tabs[0]).toHaveTextContent('전체')
+    expect(tabs[1]).toHaveTextContent('한식')
+    expect(tabs[2]).toHaveTextContent('일식')
+    expect(tabs[3]).toHaveTextContent('중식')
+    expect(tabs[4]).toHaveTextContent('양식')
+    expect(tabs[5]).toHaveTextContent('아시안')
+    expect(tabs[6]).toHaveTextContent('카페')
+    expect(tabs[7]).toHaveTextContent('고기')
+    expect(tabs[8]).toHaveTextContent('해산물')
+    expect(tabs[9]).toHaveTextContent('기타')
   })
 })

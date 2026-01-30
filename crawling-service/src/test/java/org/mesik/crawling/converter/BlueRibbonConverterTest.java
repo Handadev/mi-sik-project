@@ -7,6 +7,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.BlueRibbonRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.domain.enums.MainCategory;
+import org.mesik.crawling.service.CategoryMappingService;
 import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.Mock;
@@ -31,11 +33,14 @@ class BlueRibbonConverterTest {
     @Mock
     private AddressNormalizer addressNormalizer;
 
+    @Mock
+    private CategoryMappingService categoryMappingService;
+
     private BlueRibbonConverter converter;
 
     @BeforeEach
     void setUp() {
-        converter = new BlueRibbonConverter(h3IndexGenerator, addressNormalizer);
+        converter = new BlueRibbonConverter(h3IndexGenerator, addressNormalizer, categoryMappingService);
     }
 
     @Test
@@ -67,6 +72,7 @@ class BlueRibbonConverterTest {
 
         when(h3IndexGenerator.generate(anyDouble(), anyDouble())).thenReturn(mockH3Index);
         when(addressNormalizer.normalize(anyString())).thenReturn("서울 강서구 방화대로 94");
+        when(categoryMappingService.determineMainCategory(any())).thenReturn(MainCategory.KOREAN);
 
         // when
         Restaurant restaurant = converter.convert(rawData);
@@ -78,6 +84,7 @@ class BlueRibbonConverterTest {
         assertThat(restaurant.getScore().getBlueRibbonScore().getRibbonCount()).isEqualTo("RIBBON_THREE");
         assertThat(restaurant.getPhone()).isEqualTo("02-1234-5678");
         assertThat(restaurant.getFoodTypes()).containsExactly("한식", "한정식");
+        assertThat(restaurant.getMainCategory()).isEqualTo(MainCategory.KOREAN);
         assertThat(restaurant.getH3Index()).isNotNull();
     }
 
@@ -91,6 +98,7 @@ class BlueRibbonConverterTest {
                 null, null, null, null, null
         );
         when(addressNormalizer.normalize(any())).thenReturn("");
+        when(categoryMappingService.determineMainCategory(any())).thenReturn(MainCategory.OTHER);
 
         // when
         Restaurant restaurant = converter.convert(rawData);
@@ -99,5 +107,6 @@ class BlueRibbonConverterTest {
         assertThat(restaurant).isNotNull();
         assertThat(restaurant.getName()).isEqualTo("테스트 식당");
         assertThat(restaurant.getCoordinates()).isNull();
+        assertThat(restaurant.getMainCategory()).isEqualTo(MainCategory.OTHER);
     }
 }

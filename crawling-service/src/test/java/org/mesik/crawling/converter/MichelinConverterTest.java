@@ -7,6 +7,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.MichelinRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.domain.enums.MainCategory;
+import org.mesik.crawling.service.CategoryMappingService;
 import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.Mock;
@@ -29,11 +31,14 @@ class MichelinConverterTest {
     @Mock
     private AddressNormalizer addressNormalizer;
 
+    @Mock
+    private CategoryMappingService categoryMappingService;
+
     private MichelinConverter converter;
 
     @BeforeEach
     void setUp() {
-        converter = new MichelinConverter(h3IndexGenerator, addressNormalizer);
+        converter = new MichelinConverter(h3IndexGenerator, addressNormalizer, categoryMappingService);
     }
 
     @Test
@@ -63,6 +68,7 @@ class MichelinConverterTest {
 
         when(h3IndexGenerator.generate(anyDouble(), anyDouble())).thenReturn(mockH3Index);
         when(addressNormalizer.normalize(any())).thenReturn("");
+        when(categoryMappingService.determineMainCategory(any())).thenReturn(MainCategory.KOREAN);
 
         // when
         Restaurant restaurant = converter.convert(rawData);
@@ -74,6 +80,7 @@ class MichelinConverterTest {
         assertThat(restaurant.getScore().getMichelinScore().getMichelinType()).isEqualTo("THREE_STAR");
         assertThat(restaurant.getScore().getMichelinScore().getIsGreenStar()).isTrue();
         assertThat(restaurant.getProvince()).isEqualTo("SEOUL");
+        assertThat(restaurant.getMainCategory()).isEqualTo(MainCategory.KOREAN);
     }
 
     @Test
@@ -84,11 +91,13 @@ class MichelinConverterTest {
                 1L, "Restaurant", null, null, null, "ONE_STAR", null, null
         );
         when(addressNormalizer.normalize(any())).thenReturn("");
+        when(categoryMappingService.determineMainCategory(any())).thenReturn(MainCategory.OTHER);
 
         // when
         Restaurant restaurant = converter.convert(rawData);
 
         // then
         assertThat(restaurant.getScore().getMichelinScore().getIsGreenStar()).isFalse();
+        assertThat(restaurant.getMainCategory()).isEqualTo(MainCategory.OTHER);
     }
 }

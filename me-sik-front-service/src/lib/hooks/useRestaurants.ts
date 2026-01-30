@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   searchRestaurants,
   getCategories,
+  getMainCategories,
   getPopularRestaurants,
   getNearbyRestaurants,
   getRestaurantById,
@@ -13,6 +14,7 @@ import type {
   PopularParams,
   RestaurantListResponse,
   CategoryResponse,
+  MainCategoryResponse,
   Restaurant,
 } from '@/types/restaurant'
 
@@ -36,6 +38,7 @@ export const restaurantKeys = {
     size?: number
   }) => [...restaurantKeys.all, 'nearby', params] as const,
   categories: () => [...restaurantKeys.all, 'categories'] as const,
+  mainCategories: () => [...restaurantKeys.all, 'mainCategories'] as const,
 }
 
 export function useSearchRestaurants(params: SearchParams = {}) {
@@ -50,6 +53,14 @@ export function useCategories() {
     queryKey: restaurantKeys.categories(),
     queryFn: getCategories,
     staleTime: 5 * 60 * 1000, // 5분간 캐시
+  })
+}
+
+export function useMainCategories() {
+  return useQuery<MainCategoryResponse>({
+    queryKey: restaurantKeys.mainCategories(),
+    queryFn: getMainCategories,
+    staleTime: 10 * 60 * 1000, // 10분간 캐시 (대분류는 거의 변경되지 않음)
   })
 }
 

@@ -1,6 +1,7 @@
 package org.mesik.restaurant.dto.response;
 
 import org.mesik.restaurant.domain.document.Restaurant;
+import org.mesik.restaurant.domain.enums.MainCategory;
 import org.mesik.restaurant.domain.enums.ParkingStatus;
 import org.mesik.restaurant.domain.enums.Province;
 
@@ -14,6 +15,8 @@ public record RestaurantResponse(
         CoordinatesDto coordinates,
         String phone,
         List<String> foodTypes,
+        MainCategory mainCategory,
+        String mainCategoryLabel,
         ParkingStatus parkingYn,
         ParkingStatus valetYn,
         Province province,
@@ -31,6 +34,7 @@ public record RestaurantResponse(
     }
 
     public static RestaurantResponse from(Restaurant restaurant, Double distance) {
+        MainCategory mainCat = restaurant.getMainCategory();
         return new RestaurantResponse(
                 restaurant.getId(),
                 restaurant.getName(),
@@ -38,6 +42,8 @@ public record RestaurantResponse(
                 CoordinatesDto.from(restaurant.getCoordinates()),
                 restaurant.getPhone(),
                 restaurant.getFoodTypes(),
+                mainCat,
+                mainCat != null ? mainCat.getLabel() : null,
                 restaurant.getParkingYn(),
                 restaurant.getValetYn(),
                 restaurant.getProvince(),

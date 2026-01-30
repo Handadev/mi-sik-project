@@ -16,6 +16,7 @@ import org.mesik.crawling.repository.DynamicCollectionRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
 import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
+import org.mesik.crawling.service.CategoryMappingService;
 import org.mesik.crawling.service.CrawlService;
 import org.mesik.crawling.service.DataSetService;
 import org.mesik.crawling.service.DataSetServiceImpl;
@@ -75,7 +76,8 @@ class CrawlE2EIntegrationTest {
     void setUp() {
         H3IndexGenerator h3Generator = new H3IndexGenerator();
         AddressNormalizer addressNormalizer = new AddressNormalizer();
-        blueRibbonConverter = new BlueRibbonConverter(h3Generator, addressNormalizer);
+        CategoryMappingService categoryMappingService = new CategoryMappingService();
+        blueRibbonConverter = new BlueRibbonConverter(h3Generator, addressNormalizer, categoryMappingService);
 
         List<Crawler> crawlers = List.of(blueRibbonCrawler);
         crawlService = new CrawlService(crawlers, dynamicRepository);

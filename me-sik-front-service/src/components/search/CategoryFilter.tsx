@@ -1,6 +1,6 @@
 'use client'
 
-import { useCategories } from '@/lib/hooks/useRestaurants'
+import { useMainCategories } from '@/lib/hooks/useRestaurants'
 
 interface CategoryFilterProps {
   selectedCategory?: string
@@ -15,11 +15,11 @@ export default function CategoryFilter({
   showCount = false,
   className = '',
 }: CategoryFilterProps) {
-  const { data: categories, isLoading } = useCategories()
+  const { data: mainCategories, isLoading } = useMainCategories()
 
-  const handleCategoryClick = (category: string) => {
+  const handleCategoryClick = (categoryCode: string) => {
     if (onCategoryChange) {
-      onCategoryChange(category)
+      onCategoryChange(categoryCode)
     }
   }
 
@@ -31,7 +31,7 @@ export default function CategoryFilter({
         role="tablist"
         aria-label="카테고리 필터"
       >
-        {[...Array(5)].map((_, i) => (
+        {[...Array(10)].map((_, i) => (
           <div
             key={i}
             className="h-9 w-16 animate-pulse rounded-full bg-gray-200"
@@ -41,7 +41,10 @@ export default function CategoryFilter({
     )
   }
 
-  const allCategories = [{ name: '전체', count: 0 }, ...(categories || [])]
+  const allCategories = [
+    { code: '', label: '전체', count: 0 },
+    ...(mainCategories || []),
+  ]
 
   return (
     <div
@@ -50,27 +53,22 @@ export default function CategoryFilter({
       aria-label="카테고리 필터"
     >
       {allCategories.map((category) => {
-        const isSelected =
-          category.name === '전체'
-            ? selectedCategory === ''
-            : selectedCategory === category.name
+        const isSelected = selectedCategory === category.code
 
         return (
           <button
-            key={category.name}
+            key={category.code || 'all'}
             role="tab"
             aria-selected={isSelected}
-            onClick={() =>
-              handleCategoryClick(category.name === '전체' ? '' : category.name)
-            }
+            onClick={() => handleCategoryClick(category.code)}
             className={`flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
               isSelected
                 ? 'bg-primary text-white'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
             }`}
           >
-            <span>{category.name}</span>
-            {showCount && category.name !== '전체' && category.count > 0 && (
+            <span>{category.label}</span>
+            {showCount && category.code !== '' && category.count > 0 && (
               <span
                 className={`text-xs ${isSelected ? 'text-white/80' : 'text-gray-500'}`}
               >

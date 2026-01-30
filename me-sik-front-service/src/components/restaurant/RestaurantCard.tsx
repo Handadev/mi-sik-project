@@ -36,7 +36,17 @@ export function RestaurantCard({
   onFavoriteClick,
   className,
 }: RestaurantCardProps) {
-  const { id, name, address, foodTypes, score, distance, imageUrl } = restaurant
+  const {
+    id,
+    name,
+    address,
+    foodTypes,
+    mainCategory,
+    mainCategoryLabel,
+    score,
+    distance,
+    imageUrl,
+  } = restaurant
 
   const userScore = score?.sikSin?.userScore
   const blueRibbon = score?.blueRibbon
@@ -79,7 +89,19 @@ export function RestaurantCard({
         <div className="flex min-w-0 flex-1 flex-col">
           {/* 상단: 이름 + 즐겨찾기 */}
           <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-base font-semibold">{name}</h3>
+            <div className="flex items-center gap-2">
+              {/* 대분류 카테고리 배지 */}
+              {mainCategory && mainCategoryLabel && (
+                <Badge
+                  data-testid="main-category-badge"
+                  variant="default"
+                  className="bg-primary/90 text-xs"
+                >
+                  {mainCategoryLabel}
+                </Badge>
+              )}
+              <h3 className="truncate text-base font-semibold">{name}</h3>
+            </div>
             <Button
               variant="ghost"
               size="icon"
@@ -91,10 +113,15 @@ export function RestaurantCard({
             </Button>
           </div>
 
-          {/* 카테고리 태그 */}
+          {/* 세부 카테고리 태그 (foodTypes) */}
           <div className="mt-2 flex flex-wrap gap-1">
             {foodTypes.slice(0, 3).map((type) => (
-              <Badge key={type} variant="secondary" className="text-xs">
+              <Badge
+                key={type}
+                data-testid="food-type-tag"
+                variant="secondary"
+                className="text-xs"
+              >
                 {type}
               </Badge>
             ))}

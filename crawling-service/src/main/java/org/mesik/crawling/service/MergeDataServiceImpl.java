@@ -41,6 +41,8 @@ public class MergeDataServiceImpl implements MergeDataService {
                 .site(mergeSite(existing.getSite(), incoming.getSite()))
                 .score(mergeScore(existing.getScore(), incoming.getScore()))
                 .menu(mergeMenu(existing.getMenu(), incoming.getMenu()))
+                // mainCategory
+                .mainCategory(nullFill(existing.getMainCategory(), incoming.getMainCategory()))
                 // 좌표 및 인덱스
                 .coordinates(nullFill(existing.getCoordinates(), incoming.getCoordinates()))
                 .h3Index(nullFill(existing.getH3Index(), incoming.getH3Index()))

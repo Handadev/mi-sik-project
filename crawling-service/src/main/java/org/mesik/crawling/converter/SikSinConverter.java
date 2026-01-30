@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.SikSinRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.domain.enums.MainCategory;
+import org.mesik.crawling.service.CategoryMappingService;
 import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
@@ -20,6 +22,7 @@ public class SikSinConverter implements RestaurantConverter<SikSinRawData> {
 
     private final H3IndexGenerator h3IndexGenerator;
     private final AddressNormalizer addressNormalizer;
+    private final CategoryMappingService categoryMappingService;
 
     @Override
     public CpType getCpType() {
@@ -59,6 +62,8 @@ public class SikSinConverter implements RestaurantConverter<SikSinRawData> {
                 ? List.of(rawData.hpSchCateNm().split(","))
                 : null;
 
+        MainCategory mainCategory = categoryMappingService.determineMainCategory(foodTypes);
+
         List<Restaurant.SikSinMenuItem> sikSinMenu = null;
         if (rawData.menu() != null) {
             sikSinMenu = rawData.menu().stream()
@@ -77,6 +82,7 @@ public class SikSinConverter implements RestaurantConverter<SikSinRawData> {
                 .normalizedAddress(normalizedAddress)
                 .coordinates(coordinates)
                 .foodTypes(foodTypes)
+                .mainCategory(mainCategory)
                 .parkingYn(parkingYn)
                 .valetYn(valetYn)
                 .province(province)

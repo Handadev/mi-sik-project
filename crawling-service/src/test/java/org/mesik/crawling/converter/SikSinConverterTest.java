@@ -7,6 +7,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.SikSinRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.domain.enums.MainCategory;
+import org.mesik.crawling.service.CategoryMappingService;
 import org.mesik.crawling.util.AddressNormalizer;
 import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.Mock;
@@ -15,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -29,11 +32,14 @@ class SikSinConverterTest {
     @Mock
     private AddressNormalizer addressNormalizer;
 
+    @Mock
+    private CategoryMappingService categoryMappingService;
+
     private SikSinConverter converter;
 
     @BeforeEach
     void setUp() {
-        converter = new SikSinConverter(h3IndexGenerator, addressNormalizer);
+        converter = new SikSinConverter(h3IndexGenerator, addressNormalizer, categoryMappingService);
     }
 
     @Test
@@ -61,6 +67,7 @@ class SikSinConverterTest {
 
         when(h3IndexGenerator.generate(anyDouble(), anyDouble())).thenReturn(mockH3Index);
         when(addressNormalizer.normalize(anyString())).thenReturn("서울 강남구 테헤란로 123");
+        when(categoryMappingService.determineMainCategory(any())).thenReturn(MainCategory.KOREAN);
 
         // when
         Restaurant restaurant = converter.convert(rawData);
@@ -72,5 +79,6 @@ class SikSinConverterTest {
         assertThat(restaurant.getScore().getSikSinScore().getSikSinCount()).isEqualTo(2);
         assertThat(restaurant.getScore().getSikSinScore().getUserScore()).isEqualTo(4.5);
         assertThat(restaurant.getParkingYn()).isEqualTo("AVAILABLE");
+        assertThat(restaurant.getMainCategory()).isEqualTo(MainCategory.KOREAN);
     }
 }

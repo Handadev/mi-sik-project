@@ -8,6 +8,8 @@ export const mockRestaurants: Restaurant[] = [
     coordinates: { longitude: 127.0276, latitude: 37.4979 },
     phone: '02-1234-5678',
     foodTypes: ['일식', '스시', '오마카세'],
+    mainCategory: 'JAPANESE',
+    mainCategoryLabel: '일식',
     parkingYn: 'AVAILABLE',
     valetYn: 'AVAILABLE',
     province: 'SEOUL',
@@ -32,6 +34,8 @@ export const mockRestaurants: Restaurant[] = [
       ],
     },
     distance: 850,
+    avgRating: 4.8,
+    reviewCount: 156,
     createdAt: '2024-01-15T10:00:00',
   },
   {
@@ -41,6 +45,8 @@ export const mockRestaurants: Restaurant[] = [
     coordinates: { longitude: 126.9857, latitude: 37.5636 },
     phone: '02-2345-6789',
     foodTypes: ['한식', '칼국수', '만두'],
+    mainCategory: 'KOREAN',
+    mainCategoryLabel: '한식',
     parkingYn: 'NOT_AVAILABLE',
     valetYn: 'NOT_AVAILABLE',
     province: 'SEOUL',
@@ -65,6 +71,8 @@ export const mockRestaurants: Restaurant[] = [
       ],
     },
     distance: 1200,
+    avgRating: 4.5,
+    reviewCount: 89,
     createdAt: '2024-02-10T10:00:00',
   },
   {
@@ -74,6 +82,8 @@ export const mockRestaurants: Restaurant[] = [
     coordinates: { longitude: 126.9241, latitude: 37.5563 },
     phone: '02-3456-7890',
     foodTypes: ['치킨', '호프'],
+    mainCategory: 'MEAT',
+    mainCategoryLabel: '고기',
     parkingYn: 'NOT_AVAILABLE',
     valetYn: 'NOT_AVAILABLE',
     province: 'SEOUL',
@@ -99,6 +109,8 @@ export const mockRestaurants: Restaurant[] = [
       ],
     },
     distance: 2500,
+    avgRating: 4.2,
+    reviewCount: 203,
     createdAt: '2024-03-20T10:00:00',
   },
   {
@@ -108,6 +120,8 @@ export const mockRestaurants: Restaurant[] = [
     coordinates: { longitude: 126.9946, latitude: 37.5347 },
     phone: '02-4567-8901',
     foodTypes: ['양식', '스테이크', '와인'],
+    mainCategory: 'WESTERN',
+    mainCategoryLabel: '양식',
     parkingYn: 'AVAILABLE',
     valetYn: 'AVAILABLE',
     province: 'SEOUL',
@@ -133,6 +147,8 @@ export const mockRestaurants: Restaurant[] = [
       ],
     },
     distance: 1800,
+    avgRating: 4.7,
+    reviewCount: 312,
     createdAt: '2024-01-05T10:00:00',
   },
   {
@@ -142,6 +158,8 @@ export const mockRestaurants: Restaurant[] = [
     coordinates: { longitude: 129.0326, latitude: 35.0998 },
     phone: '051-1234-5678',
     foodTypes: ['한식', '돼지국밥'],
+    mainCategory: 'KOREAN',
+    mainCategoryLabel: '한식',
     parkingYn: 'AVAILABLE',
     valetYn: 'NOT_AVAILABLE',
     province: 'BUSAN',
@@ -166,6 +184,8 @@ export const mockRestaurants: Restaurant[] = [
       ],
     },
     distance: null,
+    avgRating: 4.3,
+    reviewCount: 178,
     createdAt: '2024-02-01T10:00:00',
   },
 ]
@@ -178,6 +198,8 @@ export const mockRestaurantNoMenu: Restaurant = {
   coordinates: { longitude: 127.0276, latitude: 37.4979 },
   phone: '02-9999-9999',
   foodTypes: ['한식'],
+  mainCategory: 'KOREAN',
+  mainCategoryLabel: '한식',
   parkingYn: null,
   valetYn: null,
   province: 'SEOUL',
@@ -189,6 +211,8 @@ export const mockRestaurantNoMenu: Restaurant = {
   operatingHour: null,
   menu: null,
   distance: 500,
+  avgRating: 3.5,
+  reviewCount: 12,
   createdAt: '2024-04-01T10:00:00',
 }
 
@@ -200,6 +224,8 @@ export const mockRestaurantNoHours: Restaurant = {
   coordinates: { longitude: 126.8891, latitude: 37.5665 },
   phone: null,
   foodTypes: ['중식', '짜장면'],
+  mainCategory: 'CHINESE',
+  mainCategoryLabel: '중식',
   parkingYn: 'AVAILABLE',
   valetYn: 'NOT_AVAILABLE',
   province: 'SEOUL',
@@ -217,6 +243,8 @@ export const mockRestaurantNoHours: Restaurant = {
     ],
   },
   distance: 3200,
+  avgRating: 4.0,
+  reviewCount: 45,
   createdAt: '2024-03-15T10:00:00',
 }
 
@@ -256,39 +284,55 @@ export function generateMockRestaurants(count: number): Restaurant[] {
     ['카페', '디저트'],
   ]
 
-  return Array.from({ length: count }, (_, index) => ({
-    id: `mock-gen-${index + 1}`,
-    name: `테스트 레스토랑 ${index + 1}`,
-    address: `서울특별시 테스트구 테스트로 ${index + 1}`,
-    coordinates: {
-      longitude: 126.9 + Math.random() * 0.2,
-      latitude: 37.4 + Math.random() * 0.2,
-    },
-    phone: `02-0000-${String(index + 1).padStart(4, '0')}`,
-    foodTypes: foodTypeOptions[index % foodTypeOptions.length],
-    parkingYn: index % 2 === 0 ? 'AVAILABLE' : 'NOT_AVAILABLE',
-    valetYn: index % 3 === 0 ? 'AVAILABLE' : 'NOT_AVAILABLE',
-    province: 'SEOUL' as const,
-    score: {
-      blueRibbon: index % 5 === 0 ? { ribbonCount: 'RIBBON_ONE' as const, description: '1리본' } : null,
-      sikSin: { sikSinCount: (index % 3) + 1, userScore: 3.5 + (index % 15) * 0.1 },
-      michelin: null,
-    },
-    operatingHour: {
-      open: '10:00',
-      close: '22:00',
-      openWeekend: '10:00',
-      closeWeekend: '23:00',
-      dayOff: index % 7 === 0 ? '매주 일요일' : null,
-    },
-    menu: {
-      blueRibbonMenu: null,
-      sikSinMenu: [
-        { menuName: '대표 메뉴', price: 10000 + index * 1000 },
-        { menuName: '추천 메뉴', price: 12000 + index * 1000 },
-      ],
-    },
-    distance: 100 + index * 50,
-    createdAt: '2024-01-01T10:00:00',
-  }))
+  const mainCategoryOptions: Array<{ code: 'KOREAN' | 'JAPANESE' | 'CHINESE' | 'WESTERN' | 'MEAT' | 'CAFE', label: string }> = [
+    { code: 'KOREAN', label: '한식' },
+    { code: 'JAPANESE', label: '일식' },
+    { code: 'CHINESE', label: '중식' },
+    { code: 'WESTERN', label: '양식' },
+    { code: 'MEAT', label: '고기' },
+    { code: 'CAFE', label: '카페' },
+  ]
+
+  return Array.from({ length: count }, (_, index) => {
+    const mainCat = mainCategoryOptions[index % mainCategoryOptions.length]
+    return {
+      id: `mock-gen-${index + 1}`,
+      name: `테스트 레스토랑 ${index + 1}`,
+      address: `서울특별시 테스트구 테스트로 ${index + 1}`,
+      coordinates: {
+        longitude: 126.9 + Math.random() * 0.2,
+        latitude: 37.4 + Math.random() * 0.2,
+      },
+      phone: `02-0000-${String(index + 1).padStart(4, '0')}`,
+      foodTypes: foodTypeOptions[index % foodTypeOptions.length],
+      mainCategory: mainCat.code,
+      mainCategoryLabel: mainCat.label,
+      parkingYn: index % 2 === 0 ? 'AVAILABLE' : 'NOT_AVAILABLE',
+      valetYn: index % 3 === 0 ? 'AVAILABLE' : 'NOT_AVAILABLE',
+      province: 'SEOUL' as const,
+      score: {
+        blueRibbon: index % 5 === 0 ? { ribbonCount: 'RIBBON_ONE' as const, description: '1리본' } : null,
+        sikSin: { sikSinCount: (index % 3) + 1, userScore: 3.5 + (index % 15) * 0.1 },
+        michelin: null,
+      },
+      operatingHour: {
+        open: '10:00',
+        close: '22:00',
+        openWeekend: '10:00',
+        closeWeekend: '23:00',
+        dayOff: index % 7 === 0 ? '매주 일요일' : null,
+      },
+      menu: {
+        blueRibbonMenu: null,
+        sikSinMenu: [
+          { menuName: '대표 메뉴', price: 10000 + index * 1000 },
+          { menuName: '추천 메뉴', price: 12000 + index * 1000 },
+        ],
+      },
+      distance: 100 + index * 50,
+      avgRating: 3.5 + (index % 15) * 0.1,
+      reviewCount: 10 + index * 5,
+      createdAt: '2024-01-01T10:00:00',
+    }
+  })
 }

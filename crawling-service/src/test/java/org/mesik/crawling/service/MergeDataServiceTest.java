@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.domain.enums.MainCategory;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 
 import java.time.LocalDateTime;
@@ -239,6 +240,46 @@ class MergeDataServiceTest {
         assertThat(merged.getSite().getBlueRibbonSite()).isEqualTo("https://blueribbon.com/123"); // existing 우선
         assertThat(merged.getSite().getSikSinSite()).isEqualTo("https://siksin.com/789"); // null이었으므로 채움
         assertThat(merged.getSite().getMichelinSite()).isEqualTo("https://michelin.com/abc"); // null이었으므로 채움
+    }
+
+    @Test
+    @DisplayName("merge - mainCategory 병합: existing이 null이면 incoming 사용")
+    void merge_shouldMergeMainCategory() {
+        // given
+        Restaurant existing = Restaurant.builder()
+                .id("existing-id")
+                .mainCategory(null)
+                .build();
+
+        Restaurant incoming = Restaurant.builder()
+                .mainCategory(MainCategory.KOREAN)
+                .build();
+
+        // when
+        Restaurant merged = mergeDataService.merge(existing, incoming);
+
+        // then
+        assertThat(merged.getMainCategory()).isEqualTo(MainCategory.KOREAN);
+    }
+
+    @Test
+    @DisplayName("merge - mainCategory 병합: existing이 있으면 우선")
+    void merge_shouldPreserveExistingMainCategory() {
+        // given
+        Restaurant existing = Restaurant.builder()
+                .id("existing-id")
+                .mainCategory(MainCategory.JAPANESE)
+                .build();
+
+        Restaurant incoming = Restaurant.builder()
+                .mainCategory(MainCategory.KOREAN)
+                .build();
+
+        // when
+        Restaurant merged = mergeDataService.merge(existing, incoming);
+
+        // then
+        assertThat(merged.getMainCategory()).isEqualTo(MainCategory.JAPANESE);
     }
 
     @Test

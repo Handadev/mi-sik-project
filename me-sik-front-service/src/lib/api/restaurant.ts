@@ -3,6 +3,7 @@ import type {
   Restaurant,
   RestaurantListResponse,
   CategoryResponse,
+  MainCategoryResponse,
   SearchParams,
   PopularParams,
   PageInfo,
@@ -34,6 +35,7 @@ export async function searchRestaurants(
 
   if (params.q) queryParams.set('q', params.q)
   if (params.category) queryParams.set('category', params.category)
+  if (params.mainCategory) queryParams.set('mainCategory', params.mainCategory)
   if (params.minRating !== undefined)
     queryParams.set('minRating', params.minRating.toString())
   if (params.sort) queryParams.set('sort', params.sort)
@@ -54,6 +56,14 @@ export async function getCategories(): Promise<CategoryResponse> {
   const response =
     await publicApiClient<ApiResponseWrapper<CategoryResponse>>(
       '/api/v1/restaurants/categories'
+    )
+  return response.data
+}
+
+export async function getMainCategories(): Promise<MainCategoryResponse> {
+  const response =
+    await publicApiClient<ApiResponseWrapper<MainCategoryResponse>>(
+      '/api/v1/restaurants/main-categories'
     )
   return response.data
 }

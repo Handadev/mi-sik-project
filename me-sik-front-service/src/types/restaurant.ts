@@ -3,6 +3,16 @@
 export type RibbonType = 'RIBBON_ONE' | 'RIBBON_TWO' | 'RIBBON_THREE'
 export type MichelinType = 'ONE_STAR' | 'TWO_STAR' | 'THREE_STAR' | 'BIB_GOURMAND'
 export type ParkingStatus = 'AVAILABLE' | 'NOT_AVAILABLE'
+export type MainCategory =
+  | 'KOREAN'
+  | 'JAPANESE'
+  | 'CHINESE'
+  | 'WESTERN'
+  | 'ASIAN'
+  | 'CAFE'
+  | 'MEAT'
+  | 'SEAFOOD'
+  | 'OTHER'
 export type Province =
   | 'SEOUL'
   | 'BUSAN'
@@ -79,6 +89,8 @@ export interface Restaurant {
   coordinates: CoordinatesDto
   phone: string | null
   foodTypes: string[]
+  mainCategory: MainCategory | null
+  mainCategoryLabel: string | null
   parkingYn: ParkingStatus | null
   valetYn: ParkingStatus | null
   province: Province
@@ -86,6 +98,8 @@ export interface Restaurant {
   operatingHour: OperatingHour | null
   menu: MenuInfo | null
   distance: number | null // 미터 단위
+  avgRating: number | null
+  reviewCount: number | null
   imageUrl?: string | null // 대표 이미지 URL
   createdAt: string
 }
@@ -111,9 +125,18 @@ export interface CategoryItem {
 
 export type CategoryResponse = CategoryItem[]
 
+export interface MainCategoryItem {
+  code: string
+  label: string
+  count: number
+}
+
+export type MainCategoryResponse = MainCategoryItem[]
+
 export interface SearchParams {
   q?: string
   category?: string
+  mainCategory?: string
   minRating?: number
   sort?: 'rating' | 'distance' | 'review'
   page?: number
@@ -160,6 +183,32 @@ export const PROVINCE_DISPLAY: Record<Province, string> = {
   GYEONGNAM: '경남',
   JEJU: '제주',
 }
+
+// MainCategory 표시 텍스트
+export const MAIN_CATEGORY_DISPLAY: Record<MainCategory, string> = {
+  KOREAN: '한식',
+  JAPANESE: '일식',
+  CHINESE: '중식',
+  WESTERN: '양식',
+  ASIAN: '아시안',
+  CAFE: '카페',
+  MEAT: '고기',
+  SEAFOOD: '해산물',
+  OTHER: '기타',
+}
+
+// MainCategory 순서 (UI 표시용)
+export const MAIN_CATEGORY_ORDER: MainCategory[] = [
+  'KOREAN',
+  'JAPANESE',
+  'CHINESE',
+  'WESTERN',
+  'ASIAN',
+  'CAFE',
+  'MEAT',
+  'SEAFOOD',
+  'OTHER',
+]
 
 // Favorite Types
 export interface FavoriteRestaurant extends Restaurant {

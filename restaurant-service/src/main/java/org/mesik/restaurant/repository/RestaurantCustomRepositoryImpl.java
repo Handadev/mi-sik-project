@@ -3,9 +3,11 @@ package org.mesik.restaurant.repository;
 import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.mesik.restaurant.domain.document.Restaurant;
+import org.mesik.restaurant.domain.enums.MainCategory;
 import org.mesik.restaurant.dto.request.NearbySearchRequest;
 import org.mesik.restaurant.dto.request.SearchRequest;
 import org.mesik.restaurant.dto.response.CategoryResponse;
+import org.mesik.restaurant.dto.response.MainCategoryResponse;
 import org.mesik.restaurant.dto.response.RestaurantWithDistance;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -225,9 +227,15 @@ public class RestaurantCustomRepositoryImpl implements RestaurantCustomRepositor
             ));
         }
 
-        // 카테고리 필터
+        // 카테고리 필터 (foodTypes)
         if (request.category() != null && !request.category().isBlank()) {
             criteriaList.add(Criteria.where("foodTypes").is(request.category()));
+        }
+
+        // 대분류 카테고리 필터 (mainCategory)
+        if (request.mainCategory() != null && !request.mainCategory().isBlank()) {
+            MainCategory mainCat = MainCategory.fromCode(request.mainCategory());
+            criteriaList.add(Criteria.where("mainCategory").is(mainCat));
         }
 
         // 지역 필터
@@ -280,6 +288,24 @@ public class RestaurantCustomRepositoryImpl implements RestaurantCustomRepositor
     @Override
     public Mono<Long> countAll() {
         return mongoTemplate.count(new Query(), Restaurant.class);
+    }
+
+    @Override
+    public Mono<List<MainCategoryResponse.MainCategoryItem>> findAllMainCategories() {
+        Aggregation aggregation = Aggregation.newAggregation(
+                Aggregation.match(Criteria.where("mainCategory").exists(true).ne(null)),
+                Aggregation.group("mainCategory").count().as("count"),
+                Aggregation.sort(Sort.Direction.DESC, "count")
+        );
+
+        return mongoTemplate.aggregate(aggregation, "restaurant", Document.class)
+                .map(doc -> {
+                    String categoryName = doc.getString("_id");
+                    MainCategory category = MainCategory.valueOf(categoryName);
+                    long count = doc.getInteger("count").longValue();
+                    return MainCategoryResponse.MainCategoryItem.of(category, count);
+                })
+                .collectList();
     }
 
     @Override

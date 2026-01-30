@@ -12,6 +12,8 @@ public record SearchRequest(
 
         String category,
 
+        String mainCategory,
+
         String province,
 
         @DecimalMin(value = "0.0", message = "최소 평점은 0 이상이어야 합니다")

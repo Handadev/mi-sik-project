@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.mesik.restaurant.domain.enums.MainCategory;
 import org.mesik.restaurant.domain.enums.ParkingStatus;
 import org.mesik.restaurant.domain.enums.Province;
 import org.springframework.data.annotation.Id;
@@ -43,6 +44,9 @@ public class Restaurant {
 
     @Indexed
     private List<String> foodTypes;
+
+    @Indexed
+    private MainCategory mainCategory;
 
     private ParkingStatus parkingYn;
 

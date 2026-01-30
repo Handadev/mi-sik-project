@@ -13,7 +13,9 @@ describe('RestaurantCard', () => {
 
     it('카테고리 태그를 렌더링한다', () => {
       render(<RestaurantCard restaurant={restaurant} />)
-      expect(screen.getByText('일식')).toBeInTheDocument()
+      // foodTypes에서 첫 번째 태그가 렌더링되는지 확인
+      const foodTypeTags = screen.getAllByTestId('food-type-tag')
+      expect(foodTypeTags.length).toBeGreaterThan(0)
     })
 
     it('주소를 렌더링한다', () => {
@@ -25,6 +27,32 @@ describe('RestaurantCard', () => {
       render(<RestaurantCard restaurant={restaurant} />)
       // 식신 userScore가 4.8
       expect(screen.getByText('4.8')).toBeInTheDocument()
+    })
+  })
+
+  describe('대분류 카테고리 배지', () => {
+    it('대분류 카테고리 배지를 렌더링한다', () => {
+      render(<RestaurantCard restaurant={restaurant} />)
+      // mainCategoryLabel이 표시되어야 함
+      const categoryBadge = screen.getByTestId('main-category-badge')
+      expect(categoryBadge).toHaveTextContent('일식')
+    })
+
+    it('대분류 카테고리가 없는 경우 배지를 표시하지 않는다', () => {
+      const noMainCategoryRestaurant = {
+        ...restaurant,
+        mainCategory: null,
+        mainCategoryLabel: null,
+      }
+      render(<RestaurantCard restaurant={noMainCategoryRestaurant} />)
+      expect(screen.queryByTestId('main-category-badge')).not.toBeInTheDocument()
+    })
+
+    it('foodTypes를 세부 태그로 표시한다', () => {
+      render(<RestaurantCard restaurant={restaurant} />)
+      // foodTypes: ['일식', '스시', '오마카세']
+      const foodTypeTags = screen.getAllByTestId('food-type-tag')
+      expect(foodTypeTags.length).toBeGreaterThan(0)
     })
   })
 

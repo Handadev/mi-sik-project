@@ -7,6 +7,7 @@ import org.mesik.restaurant.dto.request.PopularRequest;
 import org.mesik.restaurant.dto.request.SearchRequest;
 import org.mesik.restaurant.dto.response.ApiResponse;
 import org.mesik.restaurant.dto.response.CategoryResponse;
+import org.mesik.restaurant.dto.response.MainCategoryResponse;
 import org.mesik.restaurant.dto.response.RestaurantListResponse;
 import org.mesik.restaurant.dto.response.RestaurantResponse;
 import org.mesik.restaurant.service.RestaurantService;
@@ -49,6 +50,12 @@ public class RestaurantController {
     @GetMapping("/categories")
     public Mono<ResponseEntity<ApiResponse<List<CategoryResponse.CategoryItem>>>> getCategories() {
         return restaurantService.getCategories()
+                .map(categories -> ResponseEntity.ok(ApiResponse.success(categories)));
+    }
+
+    @GetMapping("/main-categories")
+    public Mono<ResponseEntity<ApiResponse<List<MainCategoryResponse.MainCategoryItem>>>> getMainCategories() {
+        return restaurantService.getMainCategories()
                 .map(categories -> ResponseEntity.ok(ApiResponse.success(categories)));
     }
 

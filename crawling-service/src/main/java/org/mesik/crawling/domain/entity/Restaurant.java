@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.mesik.crawling.domain.enums.MainCategory;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -47,6 +48,9 @@ public class Restaurant {
     private Site site;
 
     private List<String> foodTypes;
+
+    @Indexed
+    private MainCategory mainCategory;
 
     private String parkingYn;
 
