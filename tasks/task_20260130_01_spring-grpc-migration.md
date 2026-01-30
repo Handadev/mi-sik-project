@@ -311,14 +311,14 @@ spring:
 
 | 날짜 | Phase | Task | Commit ID |
 |------|-------|------|-----------|
-| 2026-01-30 | 1 | build.gradle 업데이트 (4개 서비스) | - |
-| 2026-01-30 | 1 | reactor-grpc 플러그인 추가 | - |
-| 2026-01-30 | 1 | application.yml Spring gRPC 형식으로 변경 | - |
-| 2026-01-30 | 2 | RatingServiceGrpcServer ReactorStub 리팩토링 | - |
-| 2026-01-30 | 3.1 | RestaurantRatingGrpcClient ReactorStub 리팩토링 | - |
-| 2026-01-30 | 3.2 | admin-service gRPC 클라이언트 3개 ReactorStub 리팩토링 | - |
-| 2026-01-30 | 3.3 | admin-statistics-agent-service gRPC 클라이언트 3개 ReactorStub 리팩토링 | - |
-| 2026-01-30 | 4.0 | user-service Spring gRPC 마이그레이션 (build.gradle, application.yml) | - |
-| 2026-01-30 | 4.1 | UserServiceGrpcServer 구현 (6 RPC, 14 테스트) | - |
-| 2026-01-30 | 4.2 | ReviewServiceGrpcServer 구현 (8 RPC, 13 테스트) | - |
-| 2026-01-30 | 4.3 | RestaurantServiceGrpcServer 구현 (7 RPC, 10 테스트) | - |
+| 2026-01-30 | 1 | build.gradle 업데이트 (4개 서비스) | b112a6c |
+| 2026-01-30 | 1 | reactor-grpc 플러그인 추가 | b112a6c |
+| 2026-01-30 | 1 | application.yml Spring gRPC 형식으로 변경 | b112a6c |
+| 2026-01-30 | 2 | RatingServiceGrpcServer ReactorStub 리팩토링 | b112a6c |
+| 2026-01-30 | 3.1 | RestaurantRatingGrpcClient ReactorStub 리팩토링 | b112a6c |
+| 2026-01-30 | 3.2 | admin-service gRPC 클라이언트 3개 ReactorStub 리팩토링 | b112a6c |
+| 2026-01-30 | 3.3 | admin-statistics-agent-service gRPC 클라이언트 3개 ReactorStub 리팩토링 | b112a6c |
+| 2026-01-30 | 4.0 | user-service Spring gRPC 마이그레이션 (build.gradle, application.yml) | b112a6c |
+| 2026-01-30 | 4.1 | UserServiceGrpcServer 구현 (6 RPC, 14 테스트) | b112a6c |
+| 2026-01-30 | 4.2 | ReviewServiceGrpcServer 구현 (8 RPC, 13 테스트) | b112a6c |
+| 2026-01-30 | 4.3 | RestaurantServiceGrpcServer 구현 (7 RPC, 10 테스트) | b112a6c |
