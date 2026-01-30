@@ -109,7 +109,7 @@ public class BlueRibbonCrawler implements Crawler {
                             page + 1, totalPages, ribbonType, pageResults.size());
 
                     // 서버 부하 방지를 위한 딜레이
-                    Thread.sleep(1000);
+                    Thread.sleep(2000);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     log.warn("Crawling interrupted");

@@ -232,7 +232,7 @@ public class SikSinCrawler implements Crawler {
 
                 // 서버 부하 방지를 위한 딜레이
                 if (offset < totalCount) {
-                    Thread.sleep(3000);
+                    Thread.sleep(2000);
                 }
 
             } catch (WebClientResponseException e) {
