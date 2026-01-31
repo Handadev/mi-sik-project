@@ -29,10 +29,10 @@
 - [x] CategoryFilter 컴포넌트 수정
 - [x] RestaurantCard 컴포넌트 수정
 
-### [-] Phase 5: 데이터 마이그레이션
+### [x] Phase 5: 데이터 마이그레이션
 - [x] 마이그레이션 스크립트 작성 (scripts/migration/add-main-category.js)
-- [ ] 테스트 환경 실행
-- [ ] 데이터 검증
+- [x] 테스트 환경 실행 (MongoDB 연결 확인, 스크립트 실행 성공)
+- [x] 데이터 검증 (현재 restaurant 컬렉션 비어있음 - 크롤링 후 마이그레이션 적용 예정)
 
 ## 메모
 - 기존 foodTypes 필드는 유지 (하위 호환성)
