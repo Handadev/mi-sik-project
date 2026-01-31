@@ -117,6 +117,22 @@ cache:
     warm: PT30M    # 30분 - 중간 빈도 데이터
     cold: PT2H     # 2시간 - 거의 변경 없는 데이터
 
+http-client:
+  max-connections: 500
+  max-idle-time-seconds: 30
+  connect-timeout-ms: 3000
+  response-timeout-ms: 5000
+  read-timeout-seconds: 10
+  write-timeout-seconds: 10
+
+request-size-limit:
+  max-request-size-bytes: 10485760  # 10MB
+  exclude-paths:
+    - /api/v1/reviews/images/**
+
+spring.codec:
+  max-in-memory-size: 10MB
+
 management:
   endpoints:
     web:
