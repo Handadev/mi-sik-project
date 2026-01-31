@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Heart, MapPin, Star, Leaf } from 'lucide-react'
@@ -8,7 +9,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatDistance, formatRating } from '@/lib/utils/format'
+import { usePrefetchRestaurantDetail } from '@/lib/hooks/useRestaurants'
 import type { Restaurant } from '@/types/restaurant'
+
+const BLUR_DATA_URL =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAKAAoDASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABgUH/8QAIhAAAgIBBAIDAQAAAAAAAAAAAQIDEQQABRIhBjEHQVFh/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAL/xAAXEQEBAQEAAAAAAAAAAAAAAAABAAIR/9oADAMBAAIRAxEAPwCH4/5TlYmRh4ePNNFC0gEsRcsGI4gkf9B0dDjMr5SsLL3aTPiimjlWWJw6HowPHn/EEfQ8jY1FJLNG04Z0R5GCZLE8QT69D8oM//Z'
 
 const ribbonDisplay: Record<string, string> = {
   RIBBON_ONE: '1리본',
@@ -52,14 +57,24 @@ export function RestaurantCard({
   const blueRibbon = score?.blueRibbon
   const michelin = score?.michelin
 
+  const prefetch = usePrefetchRestaurantDetail()
+
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
     onFavoriteClick?.(id)
   }
 
+  const handleMouseEnter = useCallback(() => {
+    prefetch(id)
+  }, [prefetch, id])
+
   return (
-    <Link href={`/restaurants/${id}`} className="block">
+    <Link
+      href={`/restaurants/${id}`}
+      className="block"
+      onMouseEnter={handleMouseEnter}
+    >
       <Card
         role="article"
         className={cn(
@@ -69,7 +84,7 @@ export function RestaurantCard({
       >
         <CardContent className="flex gap-4 p-4">
         {/* 썸네일 이미지 */}
-        <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
+        <div className="relative aspect-square h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
           {imageUrl ? (
             <Image
               src={imageUrl}
@@ -77,6 +92,8 @@ export function RestaurantCard({
               fill
               sizes="96px"
               className="object-cover"
+              placeholder="blur"
+              blurDataURL={BLUR_DATA_URL}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">

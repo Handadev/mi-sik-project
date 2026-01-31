@@ -1,6 +1,7 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   searchRestaurants,
   getCategories,
@@ -94,4 +95,30 @@ export function useNearbyRestaurants(params: {
     queryFn: () => getNearbyRestaurants(params),
     enabled: !!params.lat && !!params.lng,
   })
+}
+
+export function usePrefetchRestaurantDetail() {
+  let queryClient: ReturnType<typeof useQueryClient> | null = null
+
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    queryClient = useQueryClient()
+  } catch {
+    // QueryClientProvider 외부에서 호출된 경우 (테스트 환경 등)
+  }
+
+  const prefetch = useCallback(
+    (id: string) => {
+      if (!queryClient) return
+
+      queryClient.prefetchQuery({
+        queryKey: restaurantKeys.detail(id),
+        queryFn: () => getRestaurantById(id),
+        staleTime: 5 * 60 * 1000, // 5분
+      })
+    },
+    [queryClient]
+  )
+
+  return prefetch
 }
