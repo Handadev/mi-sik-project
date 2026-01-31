@@ -45,6 +45,9 @@ class UserServiceTest {
     @Mock
     private RefreshTokenService refreshTokenService;
 
+    @Mock
+    private UserCacheService userCacheService;
+
     @InjectMocks
     private UserService userService;
 
@@ -70,10 +73,30 @@ class UserServiceTest {
     class GetMyProfileTest {
 
         @Test
-        @DisplayName("존재하는 사용자 ID로 프로필을 조회한다")
-        void should_return_profile_when_user_exists() {
+        @DisplayName("캐시에 데이터가 있으면 캐시에서 반환한다")
+        void should_return_from_cache_when_cached() {
             // given
+            UserResponse cachedResponse = UserResponse.from(testUser);
+            when(userCacheService.getCachedUserProfile(1L)).thenReturn(Mono.just(cachedResponse));
+
+            // when & then
+            StepVerifier.create(userService.getMyProfile(1L))
+                    .assertNext(response -> {
+                        assertThat(response.id()).isEqualTo(1L);
+                        assertThat(response.email()).isEqualTo("test@example.com");
+                    })
+                    .verifyComplete();
+
+            verify(userRepository, never()).findById(anyLong());
+        }
+
+        @Test
+        @DisplayName("캐시 미스 시 DB에서 조회하고 캐싱한다")
+        void should_fetch_from_db_and_cache_on_miss() {
+            // given
+            when(userCacheService.getCachedUserProfile(1L)).thenReturn(Mono.empty());
             when(userRepository.findById(1L)).thenReturn(Mono.just(testUser));
+            when(userCacheService.cacheUserProfile(anyLong(), any(UserResponse.class))).thenReturn(Mono.empty());
 
             // when & then
             StepVerifier.create(userService.getMyProfile(1L))
@@ -84,12 +107,15 @@ class UserServiceTest {
                         assertThat(response.provider()).isEqualTo(AuthProvider.LOCAL);
                     })
                     .verifyComplete();
+
+            verify(userCacheService).cacheUserProfile(anyLong(), any(UserResponse.class));
         }
 
         @Test
         @DisplayName("존재하지 않는 사용자 ID로 조회 시 BusinessException 발생")
         void should_throw_exception_when_user_not_found() {
             // given
+            when(userCacheService.getCachedUserProfile(999L)).thenReturn(Mono.empty());
             when(userRepository.findById(999L)).thenReturn(Mono.empty());
 
             // when & then
@@ -107,6 +133,7 @@ class UserServiceTest {
             User deletedUser = testUser.toBuilder()
                     .status(UserStatus.DELETED)
                     .build();
+            when(userCacheService.getCachedUserProfile(1L)).thenReturn(Mono.empty());
             when(userRepository.findById(1L)).thenReturn(Mono.just(deletedUser));
 
             // when & then
@@ -123,7 +150,7 @@ class UserServiceTest {
     class UpdateMyProfileTest {
 
         @Test
-        @DisplayName("닉네임과 프로필 이미지를 수정한다")
+        @DisplayName("닉네임과 프로필 이미지를 수정하고 캐시를 갱신한다")
         void should_update_nickname_and_profile_image() {
             // given
             UserUpdateRequest request = new UserUpdateRequest("새닉네임", "https://new-image.com/img.jpg");
@@ -135,6 +162,8 @@ class UserServiceTest {
 
             when(userRepository.findById(1L)).thenReturn(Mono.just(testUser));
             when(userRepository.save(any(User.class))).thenReturn(Mono.just(updatedUser));
+            when(userCacheService.invalidateUserProfileCache(1L)).thenReturn(Mono.just(true));
+            when(userCacheService.cacheUserProfile(anyLong(), any(UserResponse.class))).thenReturn(Mono.empty());
 
             // when & then
             StepVerifier.create(userService.updateMyProfile(1L, request))
@@ -143,6 +172,9 @@ class UserServiceTest {
                         assertThat(response.profileImageUrl()).isEqualTo("https://new-image.com/img.jpg");
                     })
                     .verifyComplete();
+
+            verify(userCacheService).invalidateUserProfileCache(1L);
+            verify(userCacheService).cacheUserProfile(anyLong(), any(UserResponse.class));
         }
 
         @Test
@@ -157,6 +189,8 @@ class UserServiceTest {
 
             when(userRepository.findById(1L)).thenReturn(Mono.just(testUser));
             when(userRepository.save(any(User.class))).thenReturn(Mono.just(updatedUser));
+            when(userCacheService.invalidateUserProfileCache(1L)).thenReturn(Mono.just(true));
+            when(userCacheService.cacheUserProfile(anyLong(), any(UserResponse.class))).thenReturn(Mono.empty());
 
             // when & then
             StepVerifier.create(userService.updateMyProfile(1L, request))
@@ -255,7 +289,7 @@ class UserServiceTest {
     class DeleteAccountTest {
 
         @Test
-        @DisplayName("올바른 비밀번호로 회원 탈퇴 성공")
+        @DisplayName("올바른 비밀번호로 회원 탈퇴 성공 및 캐시 삭제")
         void should_delete_account_with_correct_password() {
             // given
             DeleteAccountRequest request = new DeleteAccountRequest("Password1!");
@@ -268,12 +302,14 @@ class UserServiceTest {
             when(passwordEncoder.matches("Password1!", testUser.getPassword())).thenReturn(true);
             when(userRepository.save(any(User.class))).thenReturn(Mono.just(deletedUser));
             when(refreshTokenService.deleteByUserId(1L)).thenReturn(Mono.empty());
+            when(userCacheService.invalidateUserProfileCache(1L)).thenReturn(Mono.just(true));
 
             // when & then
             StepVerifier.create(userService.deleteAccount(1L, request))
                     .verifyComplete();
 
             verify(refreshTokenService).deleteByUserId(1L);
+            verify(userCacheService).invalidateUserProfileCache(1L);
         }
 
         @Test
@@ -312,6 +348,7 @@ class UserServiceTest {
             when(userRepository.findById(1L)).thenReturn(Mono.just(googleUser));
             when(userRepository.save(any(User.class))).thenReturn(Mono.just(deletedUser));
             when(refreshTokenService.deleteByUserId(1L)).thenReturn(Mono.empty());
+            when(userCacheService.invalidateUserProfileCache(1L)).thenReturn(Mono.just(true));
 
             // when & then
             StepVerifier.create(userService.deleteAccount(1L, request))

@@ -8,6 +8,7 @@ public final class UserCacheKeys {
 
     public static final String TTL_PREFIX = "user:";
     private static final String REFRESH_PREFIX = TTL_PREFIX + "refresh:";
+    private static final String JWT_VERIFY_PREFIX = "jwt:verify:";
 
     private UserCacheKeys() {
         // 유틸리티 클래스이므로 인스턴스 생성 방지
@@ -47,6 +48,18 @@ public final class UserCacheKeys {
     public static String refreshToken(String tokenHash) {
         validateNotBlank(tokenHash, "Token hash");
         return REFRESH_PREFIX + tokenHash;
+    }
+
+    /**
+     * JWT 검증 결과 캐시 키를 생성합니다. (토큰 해시 기반)
+     *
+     * @param tokenHash 토큰 SHA-256 해시값
+     * @return jwt:verify:{tokenHash} 형식의 캐시 키
+     * @throws IllegalArgumentException tokenHash가 null이거나 빈 문자열인 경우
+     */
+    public static String jwtVerify(String tokenHash) {
+        validateNotBlank(tokenHash, "Token hash");
+        return JWT_VERIFY_PREFIX + tokenHash;
     }
 
     private static void validateNotBlank(String value, String fieldName) {

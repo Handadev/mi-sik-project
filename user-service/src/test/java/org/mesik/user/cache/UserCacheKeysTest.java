@@ -73,4 +73,23 @@ class UserCacheKeysTest {
     void ttlPrefix_returnsCorrectPrefix() {
         assertThat(UserCacheKeys.TTL_PREFIX).isEqualTo("user:");
     }
+
+    @Test
+    @DisplayName("JWT verify 캐시 키 생성 - 정상")
+    void jwtVerify_validTokenHash_returnsFormattedKey() {
+        String tokenHash = "abc123hash";
+
+        String result = UserCacheKeys.jwtVerify(tokenHash);
+
+        assertThat(result).isEqualTo("jwt:verify:abc123hash");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @DisplayName("JWT verify 캐시 키 생성 - null 또는 빈 문자열이면 예외")
+    void jwtVerify_nullOrEmpty_throwsException(String tokenHash) {
+        assertThatThrownBy(() -> UserCacheKeys.jwtVerify(tokenHash))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Token hash");
+    }
 }

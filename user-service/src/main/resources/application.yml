@@ -48,6 +48,10 @@ cache:
     warm: PT30M    # 30분 - 사용자 프로필
     cold: PT2H     # 2시간 - Refresh Token
 
+scheduler:
+  cleanup:
+    cron: "0 0 * * * *"  # 매 시간 정각
+
 management:
   endpoints:
     web:

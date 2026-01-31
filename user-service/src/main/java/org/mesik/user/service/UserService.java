@@ -25,17 +25,23 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
+    private final UserCacheService userCacheService;
 
     /**
-     * 내 정보 조회
+     * 내 정보 조회 (캐시 우선)
      */
     public Mono<UserResponse> getMyProfile(Long userId) {
-        return findActiveUserById(userId)
-                .map(UserResponse::from);
+        return userCacheService.getCachedUserProfile(userId)
+                .switchIfEmpty(Mono.defer(() ->
+                        findActiveUserById(userId)
+                                .map(UserResponse::from)
+                                .flatMap(response -> userCacheService.cacheUserProfile(userId, response)
+                                        .thenReturn(response))
+                ));
     }
 
     /**
-     * 내 정보 수정
+     * 내 정보 수정 (캐시 무효화 후 재캐싱)
      */
     public Mono<UserResponse> updateMyProfile(Long userId, UserUpdateRequest request) {
         return findActiveUserById(userId)
@@ -52,7 +58,10 @@ public class UserService {
 
                     return userRepository.save(builder.build());
                 })
-                .map(UserResponse::from);
+                .map(UserResponse::from)
+                .flatMap(response -> userCacheService.invalidateUserProfileCache(userId)
+                        .then(userCacheService.cacheUserProfile(userId, response))
+                        .thenReturn(response));
     }
 
     /**
@@ -84,7 +93,7 @@ public class UserService {
     }
 
     /**
-     * 회원 탈퇴 (소프트 삭제)
+     * 회원 탈퇴 (소프트 삭제, 캐시 삭제)
      */
     public Mono<Void> deleteAccount(Long userId, DeleteAccountRequest request) {
         return findActiveUserById(userId)
@@ -108,8 +117,11 @@ public class UserService {
 
                     return userRepository.save(deletedUser);
                 })
-                // 모든 Refresh Token 무효화
-                .flatMap(user -> refreshTokenService.deleteByUserId(user.getId()));
+                // 모든 Refresh Token 무효화 및 캐시 삭제
+                .flatMap(user -> Mono.when(
+                        refreshTokenService.deleteByUserId(user.getId()),
+                        userCacheService.invalidateUserProfileCache(user.getId())
+                ));
     }
 
     /**

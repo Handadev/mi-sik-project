@@ -64,9 +64,10 @@ public class AuthController {
     @PostMapping("/logout")
     public Mono<ResponseEntity<ApiResponse<Void>>> logout(ServerWebExchange exchange) {
         String refreshToken = getRefreshTokenFromCookie(exchange.getRequest());
+        String accessToken = getAccessTokenFromHeader(exchange.getRequest());
         clearRefreshTokenCookie(exchange);
 
-        return authService.logout(refreshToken)
+        return authService.logout(refreshToken, accessToken)
                 .then(Mono.just(ResponseEntity.ok(ApiResponse.success(null, "로그아웃 되었습니다"))));
     }
 
@@ -144,5 +145,16 @@ public class AuthController {
                 .build();
 
         exchange.getResponse().addCookie(cookie);
+    }
+
+    /**
+     * Authorization 헤더에서 Access Token 추출
+     */
+    private String getAccessTokenFromHeader(ServerHttpRequest request) {
+        String authHeader = request.getHeaders().getFirst("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
+        }
+        return null;
     }
 }

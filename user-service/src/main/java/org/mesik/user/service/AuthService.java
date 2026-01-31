@@ -26,6 +26,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final JwtCacheService jwtCacheService;
     private final RefreshTokenService refreshTokenService;
     private final OAuthService oAuthService;
 
@@ -101,10 +102,25 @@ public class AuthService {
      * 로그아웃
      */
     public Mono<Void> logout(String refreshToken) {
-        if (refreshToken == null || refreshToken.isBlank()) {
-            return Mono.empty();
-        }
-        return refreshTokenService.deleteByToken(refreshToken);
+        return logout(refreshToken, null);
+    }
+
+    /**
+     * 로그아웃 (Access Token 캐시 무효화 포함)
+     *
+     * @param refreshToken Refresh Token
+     * @param accessToken  Access Token (null 가능)
+     */
+    public Mono<Void> logout(String refreshToken, String accessToken) {
+        Mono<Void> deleteRefreshToken = (refreshToken == null || refreshToken.isBlank())
+                ? Mono.empty()
+                : refreshTokenService.deleteByToken(refreshToken);
+
+        Mono<Boolean> invalidateJwtCache = (accessToken == null || accessToken.isBlank())
+                ? Mono.just(false)
+                : jwtCacheService.invalidateJwtCache(accessToken);
+
+        return Mono.when(deleteRefreshToken, invalidateJwtCache);
     }
 
     /**

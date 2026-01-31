@@ -19,9 +19,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MariaDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -43,6 +45,10 @@ class FavoriteControllerIntegrationTest {
             .withPassword("test")
             .withInitScript("schema.sql");
 
+    @Container
+    static GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
+            .withExposedPorts(6379);
+
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) throws IOException {
         registry.add("spring.r2dbc.url", () ->
@@ -58,6 +64,10 @@ class FavoriteControllerIntegrationTest {
         String publicKeyBase64 = Base64.getEncoder().encodeToString(publicKeyContent.getBytes());
         registry.add("jwt.private-key", () -> privateKeyBase64);
         registry.add("jwt.public-key", () -> publicKeyBase64);
+
+        // Redis 설정
+        registry.add("spring.data.redis.host", redis::getHost);
+        registry.add("spring.data.redis.port", redis::getFirstMappedPort);
     }
 
     @LocalServerPort

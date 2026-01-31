@@ -47,6 +47,9 @@ class AuthServiceTest {
     private JwtService jwtService;
 
     @Mock
+    private JwtCacheService jwtCacheService;
+
+    @Mock
     private RefreshTokenService refreshTokenService;
 
     @Mock
@@ -436,6 +439,23 @@ class AuthServiceTest {
         }
 
         @Test
+        @DisplayName("Refresh Token과 Access Token으로 로그아웃에 성공한다")
+        void should_logout_with_refresh_and_access_token() {
+            // given
+            when(refreshTokenService.deleteByToken("refresh-token"))
+                    .thenReturn(Mono.empty());
+            when(jwtCacheService.invalidateJwtCache("access-token"))
+                    .thenReturn(Mono.just(true));
+
+            // when & then
+            StepVerifier.create(authService.logout("refresh-token", "access-token"))
+                    .verifyComplete();
+
+            verify(refreshTokenService).deleteByToken("refresh-token");
+            verify(jwtCacheService).invalidateJwtCache("access-token");
+        }
+
+        @Test
         @DisplayName("null 토큰으로 로그아웃해도 예외가 발생하지 않는다")
         void should_not_throw_exception_for_null_token() {
             // when & then
@@ -449,6 +469,20 @@ class AuthServiceTest {
             // when & then
             StepVerifier.create(authService.logout(""))
                     .verifyComplete();
+        }
+
+        @Test
+        @DisplayName("Access Token만 있는 로그아웃도 동작한다")
+        void should_logout_with_only_access_token() {
+            // given
+            when(jwtCacheService.invalidateJwtCache("access-token"))
+                    .thenReturn(Mono.just(true));
+
+            // when & then
+            StepVerifier.create(authService.logout(null, "access-token"))
+                    .verifyComplete();
+
+            verify(jwtCacheService).invalidateJwtCache("access-token");
         }
     }
 
