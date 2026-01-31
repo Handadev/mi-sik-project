@@ -63,6 +63,35 @@ public final class RestaurantCacheKeys {
         return SEARCH_PREFIX + queryHash;
     }
 
+    /**
+     * H3 인덱스 + 페이지 기반 지역별 레스토랑 목록 캐시 키를 생성합니다.
+     *
+     * @param h3Index H3 인덱스
+     * @param page    페이지 번호 (0부터 시작)
+     * @return restaurant:h3:{h3Index}:page:{page} 형식의 캐시 키
+     * @throws IllegalArgumentException h3Index가 null이거나 빈 문자열인 경우, 또는 page가 음수인 경우
+     */
+    public static String h3RegionWithPage(String h3Index, int page) {
+        validateNotBlank(h3Index, "H3 index");
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must not be negative");
+        }
+        return H3_PREFIX + h3Index + ":page:" + page;
+    }
+
+    /**
+     * H3 인덱스 기반 캐시 패턴을 생성합니다.
+     * 해당 H3 인덱스의 모든 페이지 캐시를 삭제할 때 사용합니다.
+     *
+     * @param h3Index H3 인덱스
+     * @return restaurant:h3:{h3Index}:* 형식의 패턴
+     * @throws IllegalArgumentException h3Index가 null이거나 빈 문자열인 경우
+     */
+    public static String h3RegionPattern(String h3Index) {
+        validateNotBlank(h3Index, "H3 index");
+        return H3_PREFIX + h3Index + ":*";
+    }
+
     private static void validateNotBlank(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " must not be null or blank");

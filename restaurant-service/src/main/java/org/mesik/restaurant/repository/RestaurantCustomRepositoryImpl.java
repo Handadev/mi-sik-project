@@ -8,6 +8,7 @@ import org.mesik.restaurant.dto.request.NearbySearchRequest;
 import org.mesik.restaurant.dto.request.SearchRequest;
 import org.mesik.restaurant.dto.response.CategoryResponse;
 import org.mesik.restaurant.dto.response.MainCategoryResponse;
+import org.mesik.restaurant.dto.response.RestaurantListWithCount;
 import org.mesik.restaurant.dto.response.RestaurantWithDistance;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -105,6 +106,89 @@ public class RestaurantCustomRepositoryImpl implements RestaurantCustomRepositor
         Restaurant restaurant = mongoTemplate.getConverter().read(Restaurant.class, doc);
 
         return RestaurantWithDistance.of(restaurant, distance);
+    }
+
+    @Override
+    public Mono<RestaurantListWithCount> findNearbyWithCount(NearbySearchRequest request, Pageable pageable) {
+        double maxDistanceMeters = request.radius() != null ? request.radius() : 1000;
+
+        // $geoNear 기본 문서
+        Document geoNearDoc = new Document()
+                .append("near", new Document("type", "Point")
+                        .append("coordinates", List.of(request.lng(), request.lat())))
+                .append("distanceField", "distance")
+                .append("maxDistance", maxDistanceMeters)
+                .append("spherical", true);
+
+        // 필터 조건 빌드
+        List<Document> matchConditions = new ArrayList<>();
+
+        if (request.category() != null && !request.category().isBlank()) {
+            matchConditions.add(new Document("foodTypes", request.category()));
+        }
+
+        if (request.minRating() != null) {
+            matchConditions.add(new Document("score.sikSinScore.userScore",
+                    new Document("$gte", request.minRating())));
+        }
+
+        // $facet 파이프라인 빌드
+        List<Document> dataPipeline = new ArrayList<>();
+        List<Document> countPipeline = new ArrayList<>();
+
+        // match 조건 추가
+        if (!matchConditions.isEmpty()) {
+            Document matchStage = new Document("$match",
+                    matchConditions.size() == 1 ? matchConditions.getFirst() :
+                            new Document("$and", matchConditions));
+            dataPipeline.add(matchStage);
+            countPipeline.add(matchStage);
+        }
+
+        // 정렬
+        String sortField = request.sort();
+        if ("rating".equals(sortField)) {
+            dataPipeline.add(new Document("$sort", new Document("score.sikSinScore.userScore", -1)));
+        }
+        // distance 정렬은 $geoNear가 기본으로 적용
+
+        // 페이지네이션 (data만)
+        dataPipeline.add(new Document("$skip", (int) pageable.getOffset()));
+        dataPipeline.add(new Document("$limit", pageable.getPageSize()));
+
+        // 카운트 (count만)
+        countPipeline.add(new Document("$count", "count"));
+
+        // $facet 스테이지
+        Document facetStage = new Document("$facet", new Document()
+                .append("data", dataPipeline)
+                .append("totalCount", countPipeline));
+
+        // 전체 aggregation 파이프라인
+        List<Document> pipeline = List.of(
+                new Document("$geoNear", geoNearDoc),
+                facetStage
+        );
+
+        return mongoTemplate.getCollection("restaurant")
+                .flatMapMany(collection -> collection.aggregate(pipeline, Document.class))
+                .next()
+                .map(this::mapToRestaurantListWithCount)
+                .defaultIfEmpty(RestaurantListWithCount.empty());
+    }
+
+    @SuppressWarnings("unchecked")
+    private RestaurantListWithCount mapToRestaurantListWithCount(Document facetResult) {
+        List<Document> dataList = facetResult.getList("data", Document.class, List.of());
+        List<Document> countList = facetResult.getList("totalCount", Document.class, List.of());
+
+        long totalCount = countList.isEmpty() ? 0L : countList.getFirst().getInteger("count", 0);
+
+        List<RestaurantWithDistance> restaurants = dataList.stream()
+                .map(this::mapToRestaurantWithDistance)
+                .toList();
+
+        return RestaurantListWithCount.of(restaurants, totalCount);
     }
 
     @Override

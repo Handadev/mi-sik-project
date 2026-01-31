@@ -1,9 +1,15 @@
 package org.mesik.restaurant.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.mesik.restaurant.cache.PopularRestaurantCache;
+import org.mesik.restaurant.cache.RegionalRestaurantCache;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
+import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
@@ -24,6 +30,40 @@ public class RedisConfig {
                         .value(StringRedisSerializer.UTF_8)
                         .hashKey(StringRedisSerializer.UTF_8)
                         .hashValue(StringRedisSerializer.UTF_8)
+                        .build();
+
+        return new ReactiveRedisTemplate<>(connectionFactory, serializationContext);
+    }
+
+    @Bean
+    public ReactiveRedisTemplate<String, RegionalRestaurantCache> regionalCacheRedisTemplate(
+            ReactiveRedisConnectionFactory connectionFactory) {
+        return createJsonRedisTemplate(connectionFactory, RegionalRestaurantCache.class);
+    }
+
+    @Bean
+    public ReactiveRedisTemplate<String, PopularRestaurantCache> popularCacheRedisTemplate(
+            ReactiveRedisConnectionFactory connectionFactory) {
+        return createJsonRedisTemplate(connectionFactory, PopularRestaurantCache.class);
+    }
+
+    private <T> ReactiveRedisTemplate<String, T> createJsonRedisTemplate(
+            ReactiveRedisConnectionFactory connectionFactory,
+            Class<T> valueType) {
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+        Jackson2JsonRedisSerializer<T> jsonSerializer =
+                new Jackson2JsonRedisSerializer<>(objectMapper, valueType);
+
+        RedisSerializationContext<String, T> serializationContext =
+                RedisSerializationContext.<String, T>newSerializationContext()
+                        .key(StringRedisSerializer.UTF_8)
+                        .value(jsonSerializer)
+                        .hashKey(StringRedisSerializer.UTF_8)
+                        .hashValue(jsonSerializer)
                         .build();
 
         return new ReactiveRedisTemplate<>(connectionFactory, serializationContext);

@@ -35,6 +35,10 @@ dependencies {
     // Redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
 
+    // Jackson (JSON 직렬화)
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+
     // Spring gRPC
     implementation 'org.springframework.grpc:spring-grpc-spring-boot-starter:1.0.1'
 

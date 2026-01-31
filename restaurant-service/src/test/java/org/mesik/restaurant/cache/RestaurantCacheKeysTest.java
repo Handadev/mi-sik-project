@@ -92,4 +92,62 @@ class RestaurantCacheKeysTest {
     void ttlPrefix_returnsCorrectPrefix() {
         assertThat(RestaurantCacheKeys.TTL_PREFIX).isEqualTo("restaurant:");
     }
+
+    @Test
+    @DisplayName("H3 지역 + 페이지 캐시 키 생성 - 정상")
+    void h3RegionWithPage_validInputs_returnsFormattedKey() {
+        String h3Index = "8730e1d9edfffff";
+        int page = 0;
+
+        String result = RestaurantCacheKeys.h3RegionWithPage(h3Index, page);
+
+        assertThat(result).isEqualTo("restaurant:h3:8730e1d9edfffff:page:0");
+    }
+
+    @Test
+    @DisplayName("H3 지역 + 페이지 캐시 키 생성 - 다른 페이지")
+    void h3RegionWithPage_differentPage_returnsCorrectKey() {
+        String h3Index = "8730e1d9edfffff";
+        int page = 5;
+
+        String result = RestaurantCacheKeys.h3RegionWithPage(h3Index, page);
+
+        assertThat(result).isEqualTo("restaurant:h3:8730e1d9edfffff:page:5");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @DisplayName("H3 지역 + 페이지 캐시 키 생성 - null 또는 빈 문자열이면 예외")
+    void h3RegionWithPage_nullOrEmptyH3Index_throwsException(String h3Index) {
+        assertThatThrownBy(() -> RestaurantCacheKeys.h3RegionWithPage(h3Index, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("H3 index");
+    }
+
+    @Test
+    @DisplayName("H3 지역 + 페이지 캐시 키 생성 - 음수 페이지면 예외")
+    void h3RegionWithPage_negativePage_throwsException() {
+        assertThatThrownBy(() -> RestaurantCacheKeys.h3RegionWithPage("8730e1d9edfffff", -1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Page");
+    }
+
+    @Test
+    @DisplayName("H3 지역 패턴 생성 - 정상")
+    void h3RegionPattern_validH3Index_returnsPattern() {
+        String h3Index = "8730e1d9edfffff";
+
+        String result = RestaurantCacheKeys.h3RegionPattern(h3Index);
+
+        assertThat(result).isEqualTo("restaurant:h3:8730e1d9edfffff:*");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @DisplayName("H3 지역 패턴 생성 - null 또는 빈 문자열이면 예외")
+    void h3RegionPattern_nullOrEmpty_throwsException(String h3Index) {
+        assertThatThrownBy(() -> RestaurantCacheKeys.h3RegionPattern(h3Index))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("H3 index");
+    }
 }
