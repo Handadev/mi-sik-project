@@ -251,6 +251,46 @@ class RateLimitingFilterTest {
 
             assertThat(exchange.getResponse().getHeaders().getFirst("Retry-After")).isNotNull();
         }
+
+        @Test
+        @DisplayName("429 응답 시 Retry-After 헤더 값이 리셋 간격과 일치")
+        void tooManyRequests_retryAfterValueMatchesResetInterval() {
+            String ip = "192.168.1.20";
+
+            // 60번 요청으로 제한 소진
+            for (int i = 0; i < 60; i++) {
+                MockServerWebExchange exchange = createExchange("/api/v1/restaurants", ip);
+                filter.filter(exchange, mockChain()).block();
+            }
+
+            // 제한 초과 요청
+            MockServerWebExchange exchange = createExchange("/api/v1/restaurants", ip);
+            StepVerifier.create(filter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            String retryAfter = exchange.getResponse().getHeaders().getFirst("Retry-After");
+            assertThat(retryAfter).isEqualTo(String.valueOf(properties.getResetIntervalSeconds()));
+        }
+
+        @Test
+        @DisplayName("429 응답 본문이 올바른 JSON 형식")
+        void tooManyRequests_shouldReturnValidJsonBody() {
+            String ip = "192.168.1.21";
+
+            // 60번 요청으로 제한 소진
+            for (int i = 0; i < 60; i++) {
+                MockServerWebExchange exchange = createExchange("/api/v1/restaurants", ip);
+                filter.filter(exchange, mockChain()).block();
+            }
+
+            // 제한 초과 요청
+            MockServerWebExchange exchange = createExchange("/api/v1/restaurants", ip);
+            StepVerifier.create(filter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+            assertThat(exchange.getResponse().getHeaders().getFirst("Content-Type")).isEqualTo("application/json");
+        }
     }
 
     @Nested
@@ -269,6 +309,61 @@ class RateLimitingFilterTest {
                         .verifyComplete();
                 assertThat(exchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS);
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("Rate Limit 격리 테스트")
+    class RateLimitIsolationTests {
+
+        @Test
+        @DisplayName("사용자와 관리자 Rate Limit이 격리됨")
+        void userAndAdminLimits_shouldBeIsolated() {
+            String adminId = "admin-isolation-1";
+            String ip = "192.168.1.30";
+
+            // 관리자 AI 통계 API 10번 요청 (제한 소진)
+            for (int i = 0; i < 10; i++) {
+                MockServerWebExchange exchange = createAuthenticatedExchange("/api/v1/ai-stats/query", ip, adminId);
+                filter.filter(exchange, mockChain()).block();
+            }
+
+            // 관리자 AI 통계 API 제한 초과
+            MockServerWebExchange aiStatsExchange = createAuthenticatedExchange("/api/v1/ai-stats/query", ip, adminId);
+            StepVerifier.create(filter.filter(aiStatsExchange, mockChain()))
+                    .verifyComplete();
+            assertThat(aiStatsExchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+
+            // 같은 사용자지만 일반 API는 여전히 허용
+            MockServerWebExchange normalExchange = createAuthenticatedExchange("/api/v1/users/me", ip, adminId);
+            StepVerifier.create(filter.filter(normalExchange, mockChain()))
+                    .verifyComplete();
+            assertThat(normalExchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        }
+
+        @Test
+        @DisplayName("인증 사용자와 비인증 사용자 Rate Limit이 격리됨")
+        void authenticatedAndAnonymous_shouldBeIsolated() {
+            String ip = "192.168.1.31";
+            String userId = "user-isolation-1";
+
+            // 비인증 사용자 60번 요청 (제한 소진)
+            for (int i = 0; i < 60; i++) {
+                MockServerWebExchange exchange = createExchange("/api/v1/restaurants", ip);
+                filter.filter(exchange, mockChain()).block();
+            }
+
+            // 비인증 사용자 제한 초과
+            MockServerWebExchange anonymousExchange = createExchange("/api/v1/restaurants", ip);
+            StepVerifier.create(filter.filter(anonymousExchange, mockChain()))
+                    .verifyComplete();
+            assertThat(anonymousExchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+
+            // 같은 IP지만 인증 사용자는 별도 제한
+            MockServerWebExchange authenticatedExchange = createAuthenticatedExchange("/api/v1/restaurants", ip, userId);
+            StepVerifier.create(filter.filter(authenticatedExchange, mockChain()))
+                    .verifyComplete();
+            assertThat(authenticatedExchange.getResponse().getStatusCode()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         }
     }
 }

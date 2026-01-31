@@ -2,12 +2,13 @@ package org.mesik.gateway.cache;
 
 /**
  * Gateway 서비스의 캐시 키 유틸리티.
- * Rate Limiting 관련 캐시 키를 생성합니다.
+ * Rate Limiting 및 Response Caching 관련 캐시 키를 생성합니다.
  */
 public final class GatewayCacheKeys {
 
     public static final String TTL_PREFIX = "gateway:";
     private static final String RATE_PREFIX = TTL_PREFIX + "rate:";
+    private static final String RESPONSE_PREFIX = TTL_PREFIX + "response:";
 
     private GatewayCacheKeys() {
         // 유틸리티 클래스이므로 인스턴스 생성 방지
@@ -47,6 +48,36 @@ public final class GatewayCacheKeys {
     public static String rateByAdmin(String adminId) {
         validateNotBlank(adminId, "Admin ID");
         return RATE_PREFIX + "admin:" + adminId;
+    }
+
+    /**
+     * 응답 캐시 키를 생성합니다.
+     *
+     * @param method HTTP 메서드
+     * @param path 요청 경로
+     * @return gateway:response:{method}:{path} 형식의 캐시 키
+     */
+    public static String response(String method, String path) {
+        validateNotBlank(method, "Method");
+        validateNotBlank(path, "Path");
+        return RESPONSE_PREFIX + method + ":" + path;
+    }
+
+    /**
+     * 응답 캐시 키를 생성합니다 (쿼리 파라미터 포함).
+     *
+     * @param method HTTP 메서드
+     * @param path 요청 경로
+     * @param queryString 쿼리 파라미터
+     * @return gateway:response:{method}:{path}?{queryString} 형식의 캐시 키
+     */
+    public static String responseWithQuery(String method, String path, String queryString) {
+        validateNotBlank(method, "Method");
+        validateNotBlank(path, "Path");
+        if (queryString == null || queryString.isBlank()) {
+            return response(method, path);
+        }
+        return response(method, path) + "?" + queryString;
     }
 
     private static void validateNotBlank(String value, String fieldName) {
