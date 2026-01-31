@@ -25,6 +25,12 @@ logging:
     org.mesik: DEBUG
     org.springframework.data.mongodb: DEBUG
 
+cache:
+  ttl:
+    hot: PT5M      # 5분 - 자주 변경되는 데이터
+    warm: PT30M    # 30분 - 레스토랑 상세
+    cold: PT2H     # 2시간 - 인기 목록, H3 지역 캐시
+
 management:
   endpoints:
     web:

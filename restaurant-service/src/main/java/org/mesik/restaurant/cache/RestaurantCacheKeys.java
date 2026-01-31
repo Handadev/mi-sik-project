@@ -1,0 +1,71 @@
+package org.mesik.restaurant.cache;
+
+/**
+ * Restaurant 서비스의 캐시 키 유틸리티.
+ * 레스토랑 상세, H3 지역, 인기 목록, 검색 결과 관련 캐시 키를 생성합니다.
+ */
+public final class RestaurantCacheKeys {
+
+    public static final String TTL_PREFIX = "restaurant:";
+    private static final String H3_PREFIX = TTL_PREFIX + "h3:";
+    private static final String POPULAR_PREFIX = TTL_PREFIX + "popular:";
+    private static final String SEARCH_PREFIX = TTL_PREFIX + "search:";
+
+    private RestaurantCacheKeys() {
+        // 유틸리티 클래스이므로 인스턴스 생성 방지
+    }
+
+    /**
+     * 레스토랑 상세 캐시 키를 생성합니다.
+     *
+     * @param restaurantId 레스토랑 ID
+     * @return restaurant:{id} 형식의 캐시 키
+     * @throws IllegalArgumentException restaurantId가 null이거나 빈 문자열인 경우
+     */
+    public static String restaurantDetail(String restaurantId) {
+        validateNotBlank(restaurantId, "Restaurant ID");
+        return TTL_PREFIX + restaurantId;
+    }
+
+    /**
+     * H3 기반 지역별 레스토랑 목록 캐시 키를 생성합니다.
+     *
+     * @param h3Index H3 인덱스
+     * @return restaurant:h3:{h3Index} 형식의 캐시 키
+     * @throws IllegalArgumentException h3Index가 null이거나 빈 문자열인 경우
+     */
+    public static String h3Region(String h3Index) {
+        validateNotBlank(h3Index, "H3 index");
+        return H3_PREFIX + h3Index;
+    }
+
+    /**
+     * 카테고리별 인기 레스토랑 캐시 키를 생성합니다.
+     *
+     * @param category 카테고리명
+     * @return restaurant:popular:{category} 형식의 캐시 키
+     * @throws IllegalArgumentException category가 null이거나 빈 문자열인 경우
+     */
+    public static String popularByCategory(String category) {
+        validateNotBlank(category, "Category");
+        return POPULAR_PREFIX + category;
+    }
+
+    /**
+     * 검색 결과 캐시 키를 생성합니다.
+     *
+     * @param queryHash 검색 쿼리 해시값
+     * @return restaurant:search:{queryHash} 형식의 캐시 키
+     * @throws IllegalArgumentException queryHash가 null이거나 빈 문자열인 경우
+     */
+    public static String searchResult(String queryHash) {
+        validateNotBlank(queryHash, "Query hash");
+        return SEARCH_PREFIX + queryHash;
+    }
+
+    private static void validateNotBlank(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " must not be null or blank");
+        }
+    }
+}

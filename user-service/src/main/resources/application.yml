@@ -42,6 +42,12 @@ logging:
     org.mesik: DEBUG
     io.r2dbc: DEBUG
 
+cache:
+  ttl:
+    hot: PT5M      # 5분 - JWT 검증 결과
+    warm: PT30M    # 30분 - 사용자 프로필
+    cold: PT2H     # 2시간 - Refresh Token
+
 management:
   endpoints:
     web:

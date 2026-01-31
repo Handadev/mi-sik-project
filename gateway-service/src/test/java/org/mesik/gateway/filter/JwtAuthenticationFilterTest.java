@@ -14,7 +14,8 @@ import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import java.lang.reflect.Field;
+import org.mesik.gateway.config.SecurityProperties;
+
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -43,19 +44,16 @@ class JwtAuthenticationFilterTest {
     }
 
     @BeforeEach
-    void setUp() throws Exception {
-        filter = new JwtAuthenticationFilter(publicKey);
-
-        // publicPaths 설정 (리플렉션 사용)
-        Field publicPathsField = JwtAuthenticationFilter.class.getDeclaredField("publicPaths");
-        publicPathsField.setAccessible(true);
-        publicPathsField.set(filter, List.of(
+    void setUp() {
+        SecurityProperties securityProperties = new SecurityProperties();
+        securityProperties.setPublicPaths(List.of(
                 "/api/v1/auth/signup",
                 "/api/v1/auth/login",
                 "/api/v1/auth/oauth/**",
                 "/api/v1/auth/refresh",
                 "/actuator/health"
         ));
+        filter = new JwtAuthenticationFilter(publicKey, securityProperties);
     }
 
     private String generateValidToken(Long userId, String email) {

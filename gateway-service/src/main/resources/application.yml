@@ -111,6 +111,12 @@ logging:
     org.mesik: DEBUG
     org.springframework.cloud.gateway: DEBUG
 
+cache:
+  ttl:
+    hot: PT5M      # 5분 - Rate Limit 카운터, JWT 검증
+    warm: PT30M    # 30분 - 중간 빈도 데이터
+    cold: PT2H     # 2시간 - 거의 변경 없는 데이터
+
 management:
   endpoints:
     web:

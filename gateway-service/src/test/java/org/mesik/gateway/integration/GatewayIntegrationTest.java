@@ -23,8 +23,9 @@ import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import org.mesik.gateway.config.SecurityProperties;
+
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.net.InetSocketAddress;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -72,12 +73,10 @@ class GatewayIntegrationTest {
     }
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         // JWT 필터 설정
-        jwtFilter = new JwtAuthenticationFilter(publicKey);
-        Field publicPathsField = JwtAuthenticationFilter.class.getDeclaredField("publicPaths");
-        publicPathsField.setAccessible(true);
-        publicPathsField.set(jwtFilter, List.of(
+        SecurityProperties securityProperties = new SecurityProperties();
+        securityProperties.setPublicPaths(List.of(
                 "/api/v1/auth/signup",
                 "/api/v1/auth/login",
                 "/api/v1/auth/oauth/**",
@@ -86,6 +85,7 @@ class GatewayIntegrationTest {
                 "/api/v1/restaurants/{id}",
                 "/actuator/health"
         ));
+        jwtFilter = new JwtAuthenticationFilter(publicKey, securityProperties);
 
         // Rate Limit 필터 설정
         RateLimitProperties props = new RateLimitProperties();
