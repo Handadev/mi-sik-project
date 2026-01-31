@@ -50,6 +50,7 @@ spring:
 review:
   cache:
     rating-ttl: PT10M  # 10분
+    list-ttl: PT5M     # 5분 (리뷰 목록 캐시)
 
 resilience4j:
   retry:

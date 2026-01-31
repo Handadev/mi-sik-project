@@ -12,4 +12,12 @@ public final class ReviewCacheKeys {
     public static String restaurantRating(String restaurantId) {
         return RESTAURANT_PREFIX + restaurantId + ":rating";
     }
+
+    public static String restaurantReviews(String restaurantId, int page) {
+        return RESTAURANT_PREFIX + restaurantId + ":reviews:page:" + page;
+    }
+
+    public static String restaurantReviewsPattern(String restaurantId) {
+        return RESTAURANT_PREFIX + restaurantId + ":reviews:*";
+    }
 }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.review.grpc.RestaurantRatingGrpcClient;
 import org.mesik.review.service.RatingAggregationService;
+import org.mesik.review.service.ReviewCacheService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,6 +26,9 @@ class RatingUpdateEventListenerTest {
     private RatingAggregationService ratingAggregationService;
 
     @Mock
+    private ReviewCacheService reviewCacheService;
+
+    @Mock
     private RestaurantRatingGrpcClient restaurantRatingGrpcClient;
 
     @InjectMocks
@@ -37,6 +41,7 @@ class RatingUpdateEventListenerTest {
         String restaurantId = "restaurant-1";
         ReviewCreatedEvent event = new ReviewCreatedEvent(restaurantId, 100L, 5);
         when(ratingAggregationService.evictCache(restaurantId)).thenReturn(Mono.empty());
+        when(reviewCacheService.evictReviewCache(restaurantId)).thenReturn(Mono.empty());
         lenient().when(ratingAggregationService.calculateAverageRating(restaurantId))
                 .thenReturn(Mono.just(4.5));
         lenient().when(ratingAggregationService.getReviewCount(restaurantId))
@@ -49,6 +54,7 @@ class RatingUpdateEventListenerTest {
 
         // then
         verify(ratingAggregationService).evictCache(restaurantId);
+        verify(reviewCacheService).evictReviewCache(restaurantId);
     }
 
     @Test
@@ -58,6 +64,7 @@ class RatingUpdateEventListenerTest {
         String restaurantId = "restaurant-1";
         ReviewUpdatedEvent event = new ReviewUpdatedEvent(restaurantId, 100L, 3, 5);
         when(ratingAggregationService.evictCache(restaurantId)).thenReturn(Mono.empty());
+        when(reviewCacheService.evictReviewCache(restaurantId)).thenReturn(Mono.empty());
         lenient().when(ratingAggregationService.calculateAverageRating(restaurantId))
                 .thenReturn(Mono.just(4.5));
         lenient().when(ratingAggregationService.getReviewCount(restaurantId))
@@ -70,6 +77,7 @@ class RatingUpdateEventListenerTest {
 
         // then
         verify(ratingAggregationService).evictCache(restaurantId);
+        verify(reviewCacheService).evictReviewCache(restaurantId);
     }
 
     @Test
@@ -79,6 +87,7 @@ class RatingUpdateEventListenerTest {
         String restaurantId = "restaurant-1";
         ReviewDeletedEvent event = new ReviewDeletedEvent(restaurantId, 100L, 4);
         when(ratingAggregationService.evictCache(restaurantId)).thenReturn(Mono.empty());
+        when(reviewCacheService.evictReviewCache(restaurantId)).thenReturn(Mono.empty());
         lenient().when(ratingAggregationService.calculateAverageRating(restaurantId))
                 .thenReturn(Mono.just(4.0));
         lenient().when(ratingAggregationService.getReviewCount(restaurantId))
@@ -91,5 +100,6 @@ class RatingUpdateEventListenerTest {
 
         // then
         verify(ratingAggregationService).evictCache(restaurantId);
+        verify(reviewCacheService).evictReviewCache(restaurantId);
     }
 }
