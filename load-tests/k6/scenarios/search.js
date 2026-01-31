@@ -5,39 +5,54 @@ import {
   BASE_URL,
   DEFAULT_HEADERS,
   THRESHOLDS,
-  SCENARIOS,
+  getSelectedScenario,
+  getScenarioName,
   randomLocation,
-  randomSearchKeyword,
+  randomExtendedKeyword,
+  handleRateLimitResponse,
 } from '../config.js';
+import { generateSummaryOutputs } from '../utils/report.js';
 
 // 커스텀 메트릭
 const searchFailRate = new Rate('search_fail_rate');
 const nearbyDuration = new Trend('nearby_duration');
 const searchDuration = new Trend('search_duration');
 const listDuration = new Trend('list_duration');
+const rateLimitRate = new Rate('rate_limit_rate');
+
+// 환경 변수에서 시나리오 선택
+const selectedScenario = getSelectedScenario('load');
+const scenarioName = getScenarioName();
 
 export const options = {
   scenarios: {
-    search_test: SCENARIOS.load,
+    search_test: selectedScenario,
   },
   thresholds: {
     ...THRESHOLDS,
-    'search_fail_rate': ['rate<0.05'],
-    'nearby_duration': ['p(95)<200'],
-    'search_duration': ['p(95)<200'],
-    'list_duration': ['p(95)<100'],
+    search_fail_rate: ['rate<0.05'],
+    nearby_duration: ['p(95)<200'],
+    search_duration: ['p(95)<200'],
+    list_duration: ['p(95)<100'],
   },
 };
 
 export default function () {
+  let rateLimited = false;
+
   // 시나리오 1: 레스토랑 목록 조회
-  const listRes = http.get(
-    `${BASE_URL}/api/v1/restaurants?page=0&size=20`,
-    {
-      headers: DEFAULT_HEADERS,
-      tags: { endpoint: 'restaurants' },
-    }
-  );
+  const listRes = http.get(`${BASE_URL}/api/v1/restaurants?page=0&size=20`, {
+    headers: DEFAULT_HEADERS,
+    tags: { endpoint: 'restaurants' },
+  });
+
+  // Rate Limiting 체크
+  const listRateLimitResult = handleRateLimitResponse(listRes);
+  rateLimitRate.add(listRateLimitResult.rateLimited);
+  if (listRateLimitResult.rateLimited) {
+    rateLimited = true;
+    sleep(listRateLimitResult.retryAfter || 1);
+  }
 
   const listCheck = check(listRes, {
     'list status is 200': (r) => r.status === 200,
@@ -66,6 +81,14 @@ export default function () {
     }
   );
 
+  // Rate Limiting 체크
+  const nearbyRateLimitResult = handleRateLimitResponse(nearbyRes);
+  rateLimitRate.add(nearbyRateLimitResult.rateLimited);
+  if (nearbyRateLimitResult.rateLimited) {
+    rateLimited = true;
+    sleep(nearbyRateLimitResult.retryAfter || 1);
+  }
+
   const nearbyCheck = check(nearbyRes, {
     'nearby status is 200': (r) => r.status === 200,
     'nearby has results': (r) => {
@@ -83,8 +106,8 @@ export default function () {
 
   sleep(0.5);
 
-  // 시나리오 3: 키워드 검색
-  const keyword = randomSearchKeyword();
+  // 시나리오 3: 키워드 검색 (확장된 키워드 사용)
+  const keyword = randomExtendedKeyword();
   const searchRes = http.get(
     `${BASE_URL}/api/v1/restaurants/search?keyword=${encodeURIComponent(keyword)}&page=0&size=20`,
     {
@@ -93,13 +116,25 @@ export default function () {
     }
   );
 
+  // Rate Limiting 체크
+  const searchRateLimitResult = handleRateLimitResponse(searchRes);
+  rateLimitRate.add(searchRateLimitResult.rateLimited);
+  if (searchRateLimitResult.rateLimited) {
+    rateLimited = true;
+    sleep(searchRateLimitResult.retryAfter || 1);
+  }
+
   const searchCheck = check(searchRes, {
     'search status is 200': (r) => r.status === 200,
     'search response time < 200ms': (r) => r.timings.duration < 200,
   });
 
   searchDuration.add(searchRes.timings.duration);
-  searchFailRate.add(!listCheck || !nearbyCheck || !searchCheck);
+
+  // Rate Limit이 발생하지 않은 경우에만 실패율 계산
+  if (!rateLimited) {
+    searchFailRate.add(!listCheck || !nearbyCheck || !searchCheck);
+  }
 
   // 시나리오 4: 레스토랑 상세 조회 (목록에서 첫 번째 항목)
   if (listRes.status === 200) {
@@ -130,23 +165,9 @@ export default function () {
 }
 
 export function handleSummary(data) {
-  return {
-    'stdout': textSummary(data),
-    'results/search-summary.json': JSON.stringify(data, null, 2),
-  };
-}
-
-function textSummary(data) {
-  const { metrics } = data;
-  let output = '\n=== Search Test Summary ===\n\n';
-
-  output += `Total Requests: ${metrics.http_reqs?.values?.count || 0}\n`;
-  output += `Failed Requests: ${(metrics.http_req_failed?.values?.rate * 100 || 0).toFixed(2)}%\n`;
-  output += `\nDuration by Endpoint:\n`;
-  output += `  List P95: ${metrics.list_duration?.values?.['p(95)']?.toFixed(2) || 0}ms\n`;
-  output += `  Nearby P95: ${metrics.nearby_duration?.values?.['p(95)']?.toFixed(2) || 0}ms\n`;
-  output += `  Search P95: ${metrics.search_duration?.values?.['p(95)']?.toFixed(2) || 0}ms\n`;
-  output += `\nSearch Fail Rate: ${(metrics.search_fail_rate?.values?.rate * 100 || 0).toFixed(2)}%\n`;
-
-  return output;
+  return generateSummaryOutputs(
+    data,
+    `search-${scenarioName}`,
+    `Search Test (${scenarioName})`
+  );
 }

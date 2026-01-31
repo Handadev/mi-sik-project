@@ -1,0 +1,52 @@
+[
+  {
+    "email": "test@example.com",
+    "password": "Test123!@#",
+    "role": "USER"
+  },
+  {
+    "email": "test2@example.com",
+    "password": "Test123!@#",
+    "role": "USER"
+  },
+  {
+    "email": "test3@example.com",
+    "password": "Test123!@#",
+    "role": "USER"
+  },
+  {
+    "email": "test4@example.com",
+    "password": "Test123!@#",
+    "role": "USER"
+  },
+  {
+    "email": "test5@example.com",
+    "password": "Test123!@#",
+    "role": "USER"
+  },
+  {
+    "email": "loadtest1@example.com",
+    "password": "LoadTest1!@#",
+    "role": "USER"
+  },
+  {
+    "email": "loadtest2@example.com",
+    "password": "LoadTest2!@#",
+    "role": "USER"
+  },
+  {
+    "email": "loadtest3@example.com",
+    "password": "LoadTest3!@#",
+    "role": "USER"
+  },
+  {
+    "email": "loadtest4@example.com",
+    "password": "LoadTest4!@#",
+    "role": "USER"
+  },
+  {
+    "email": "loadtest5@example.com",
+    "password": "LoadTest5!@#",
+    "role": "USER"
+  }
+]

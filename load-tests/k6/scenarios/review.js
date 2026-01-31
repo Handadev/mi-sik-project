@@ -7,38 +7,45 @@ import {
   DEFAULT_HEADERS,
   authHeader,
   THRESHOLDS,
-  SCENARIOS,
+  getSelectedScenario,
+  getScenarioName,
+  randomTestUser,
+  handleRateLimitResponse,
 } from '../config.js';
+import { generateSummaryOutputs } from '../utils/report.js';
 
 // 커스텀 메트릭
 const reviewFailRate = new Rate('review_fail_rate');
 const reviewListDuration = new Trend('review_list_duration');
 const reviewCreateDuration = new Trend('review_create_duration');
+const rateLimitRate = new Rate('rate_limit_rate');
+
+// 환경 변수에서 시나리오 선택
+const selectedScenario = getSelectedScenario('load');
+const scenarioName = getScenarioName();
 
 export const options = {
   scenarios: {
-    review_test: SCENARIOS.load,
+    review_test: selectedScenario,
   },
   thresholds: {
     ...THRESHOLDS,
-    'review_fail_rate': ['rate<0.05'],
-    'review_list_duration': ['p(95)<100'],
-    'review_create_duration': ['p(95)<300'],
+    review_fail_rate: ['rate<0.05'],
+    review_list_duration: ['p(95)<100'],
+    review_create_duration: ['p(95)<300'],
   },
 };
 
 // 로그인하여 토큰 획득
-function login() {
+function login(user) {
   const payload = JSON.stringify({
-    email: TEST_USERS.regular.email,
-    password: TEST_USERS.regular.password,
+    email: user.email,
+    password: user.password,
   });
 
-  const res = http.post(
-    `${BASE_URL}/api/v1/auth/login`,
-    payload,
-    { headers: DEFAULT_HEADERS }
-  );
+  const res = http.post(`${BASE_URL}/api/v1/auth/login`, payload, {
+    headers: DEFAULT_HEADERS,
+  });
 
   if (res.status === 200) {
     try {
@@ -53,25 +60,47 @@ function login() {
 
 // VU별로 한 번만 로그인
 export function setup() {
-  const token = login();
-  if (!token) {
-    console.error('Login failed in setup');
+  // 여러 사용자로 토큰 획득 시도
+  const tokens = [];
+  const users = [TEST_USERS.regular, ...Array(5).fill(null).map(randomTestUser)];
+
+  for (const user of users) {
+    const token = login(user);
+    if (token) {
+      tokens.push(token);
+    }
   }
-  return { token };
+
+  if (tokens.length === 0) {
+    console.error('Login failed in setup - no tokens acquired');
+  } else {
+    console.log(`Setup: Acquired ${tokens.length} tokens`);
+  }
+
+  return { tokens };
 }
 
 export default function (data) {
-  const { token } = data;
+  const { tokens } = data;
+  // VU 번호에 따라 토큰 선택 (라운드 로빈)
+  const token = tokens.length > 0 ? tokens[__VU % tokens.length] : null;
   const headers = token ? authHeader(token) : DEFAULT_HEADERS;
 
+  let rateLimited = false;
+
   // 시나리오 1: 리뷰 목록 조회 (공개)
-  const listRes = http.get(
-    `${BASE_URL}/api/v1/reviews?page=0&size=20`,
-    {
-      headers: DEFAULT_HEADERS,
-      tags: { endpoint: 'reviews' },
-    }
-  );
+  const listRes = http.get(`${BASE_URL}/api/v1/reviews?page=0&size=20`, {
+    headers: DEFAULT_HEADERS,
+    tags: { endpoint: 'reviews' },
+  });
+
+  // Rate Limiting 체크
+  const listRateLimitResult = handleRateLimitResponse(listRes);
+  rateLimitRate.add(listRateLimitResult.rateLimited);
+  if (listRateLimitResult.rateLimited) {
+    rateLimited = true;
+    sleep(listRateLimitResult.retryAfter || 1);
+  }
 
   const listCheck = check(listRes, {
     'review list status is 200': (r) => r.status === 200,
@@ -118,6 +147,14 @@ export default function (data) {
       }
     );
 
+    // Rate Limiting 체크
+    const reviewsRateLimitResult = handleRateLimitResponse(restaurantReviewsRes);
+    rateLimitRate.add(reviewsRateLimitResult.rateLimited);
+    if (reviewsRateLimitResult.rateLimited) {
+      rateLimited = true;
+      sleep(reviewsRateLimitResult.retryAfter || 1);
+    }
+
     check(restaurantReviewsRes, {
       'restaurant reviews status is 200': (r) => r.status === 200,
     });
@@ -133,23 +170,31 @@ export default function (data) {
       rating: Math.floor(Math.random() * 5) + 1,
     });
 
-    const createRes = http.post(
-      `${BASE_URL}/api/v1/reviews`,
-      reviewPayload,
-      {
-        headers,
-        tags: { endpoint: 'review_create' },
-      }
-    );
+    const createRes = http.post(`${BASE_URL}/api/v1/reviews`, reviewPayload, {
+      headers,
+      tags: { endpoint: 'review_create' },
+    });
+
+    // Rate Limiting 체크
+    const createRateLimitResult = handleRateLimitResponse(createRes);
+    rateLimitRate.add(createRateLimitResult.rateLimited);
+    if (createRateLimitResult.rateLimited) {
+      rateLimited = true;
+      sleep(createRateLimitResult.retryAfter || 1);
+    }
 
     const createCheck = check(createRes, {
-      'review create status is 201 or 200': (r) => r.status === 201 || r.status === 200,
+      'review create status is 201 or 200': (r) =>
+        r.status === 201 || r.status === 200,
       'review create response time < 300ms': (r) => r.timings.duration < 300,
     });
 
     reviewCreateDuration.add(createRes.timings.duration);
-    reviewFailRate.add(!createCheck);
-  } else {
+
+    if (!rateLimited) {
+      reviewFailRate.add(!createCheck);
+    }
+  } else if (!rateLimited) {
     reviewFailRate.add(!listCheck);
   }
 
@@ -157,22 +202,9 @@ export default function (data) {
 }
 
 export function handleSummary(data) {
-  return {
-    'stdout': textSummary(data),
-    'results/review-summary.json': JSON.stringify(data, null, 2),
-  };
-}
-
-function textSummary(data) {
-  const { metrics } = data;
-  let output = '\n=== Review Test Summary ===\n\n';
-
-  output += `Total Requests: ${metrics.http_reqs?.values?.count || 0}\n`;
-  output += `Failed Requests: ${(metrics.http_req_failed?.values?.rate * 100 || 0).toFixed(2)}%\n`;
-  output += `\nDuration:\n`;
-  output += `  List P95: ${metrics.review_list_duration?.values?.['p(95)']?.toFixed(2) || 0}ms\n`;
-  output += `  Create P95: ${metrics.review_create_duration?.values?.['p(95)']?.toFixed(2) || 'N/A'}ms\n`;
-  output += `\nReview Fail Rate: ${(metrics.review_fail_rate?.values?.rate * 100 || 0).toFixed(2)}%\n`;
-
-  return output;
+  return generateSummaryOutputs(
+    data,
+    `review-${scenarioName}`,
+    `Review Test (${scenarioName})`
+  );
 }

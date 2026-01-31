@@ -1,0 +1,52 @@
+[
+  {
+    "id": "rest-001",
+    "name": "테스트 한식당",
+    "category": "한식"
+  },
+  {
+    "id": "rest-002",
+    "name": "테스트 일식당",
+    "category": "일식"
+  },
+  {
+    "id": "rest-003",
+    "name": "테스트 중식당",
+    "category": "중식"
+  },
+  {
+    "id": "rest-004",
+    "name": "테스트 양식당",
+    "category": "양식"
+  },
+  {
+    "id": "rest-005",
+    "name": "테스트 분식점",
+    "category": "분식"
+  },
+  {
+    "id": "rest-006",
+    "name": "테스트 카페",
+    "category": "카페"
+  },
+  {
+    "id": "rest-007",
+    "name": "테스트 치킨집",
+    "category": "치킨"
+  },
+  {
+    "id": "rest-008",
+    "name": "테스트 피자집",
+    "category": "피자"
+  },
+  {
+    "id": "rest-009",
+    "name": "테스트 햄버거집",
+    "category": "패스트푸드"
+  },
+  {
+    "id": "rest-010",
+    "name": "테스트 디저트샵",
+    "category": "디저트"
+  }
+]
