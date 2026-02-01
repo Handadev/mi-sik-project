@@ -245,11 +245,13 @@ function formatBytes(bytes) {
  */
 export function generateSummaryOutputs(data, testName, title) {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  // 환경 변수 또는 기본 경로 사용
+  const resultsDir = __ENV.RESULTS_DIR || '../results';
 
   return {
     stdout: textSummary(data, title),
-    [`results/${testName}-summary.json`]: JSON.stringify(data, null, 2),
-    [`results/${testName}-report-${timestamp}.html`]: htmlReport(
+    [`${resultsDir}/${testName}-summary.json`]: JSON.stringify(data, null, 2),
+    [`${resultsDir}/${testName}-report-${timestamp}.html`]: htmlReport(
       data,
       title,
       testName

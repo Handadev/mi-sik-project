@@ -40,8 +40,8 @@ export const options = {
 export default function () {
   let rateLimited = false;
 
-  // 시나리오 1: 레스토랑 목록 조회
-  const listRes = http.get(`${BASE_URL}/api/v1/restaurants?page=0&size=20`, {
+  // 시나리오 1: 인기 레스토랑 목록 조회
+  const listRes = http.get(`${BASE_URL}/api/v1/restaurants/popular?page=0&size=20`, {
     headers: DEFAULT_HEADERS,
     tags: { endpoint: 'restaurants' },
   });

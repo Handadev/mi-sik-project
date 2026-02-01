@@ -35,8 +35,9 @@ public class SecurityConfig {
                         .pathMatchers(securityProperties.getPublicPaths().toArray(new String[0])).permitAll()
                         // GET 요청 레스토랑 조회 (비회원 허용)
                         .pathMatchers(HttpMethod.GET, "/api/v1/restaurants/**").permitAll()
-                        // 헬스체크
+                        // Actuator (헬스체크 및 Gateway routes)
                         .pathMatchers("/actuator/**").permitAll()
+                        .pathMatchers("/actuator/gateway/**").permitAll()
                         // 나머지 요청은 인증 필요
                         .anyExchange().authenticated()
                 )

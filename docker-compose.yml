@@ -38,6 +38,10 @@ services:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JWT (Public Key Only)
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      # Rate Limiting (높은 값으로 설정 - 부하 테스트용)
+      RATE_LIMIT_ANONYMOUS: ${RATE_LIMIT_ANONYMOUS:-6000}
+      RATE_LIMIT_AUTHENTICATED: ${RATE_LIMIT_AUTHENTICATED:-12000}
+      RATE_LIMIT_ADMIN_AI: ${RATE_LIMIT_ADMIN_AI:-1000}
       # JVM
       JAVA_OPTS: >-
         -XX:+UseContainerSupport

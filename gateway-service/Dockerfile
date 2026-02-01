@@ -11,25 +11,18 @@ FROM eclipse-temurin:21-jdk-alpine AS builder
 
 WORKDIR /build
 
-# Gradle Wrapper 복사
-COPY gradlew .
-COPY gradle ./gradle
-
-# gateway-service 빌드 파일 복사
-COPY gateway-service/build.gradle gateway-service/build.gradle
-COPY gateway-service/settings.gradle gateway-service/settings.gradle
+# gateway-service 전체 복사 (gradlew 포함)
+COPY gateway-service/ ./gateway-service/
 
 # 의존성 다운로드 (레이어 캐싱)
 WORKDIR /build/gateway-service
-RUN --mount=type=cache,target=/root/.gradle \
-    ../gradlew dependencies --no-daemon || true
-
-# 소스 코드 복사
-COPY gateway-service/src ./src
+RUN chmod +x gradlew && \
+    --mount=type=cache,target=/root/.gradle \
+    ./gradlew dependencies --no-daemon || true
 
 # 빌드
 RUN --mount=type=cache,target=/root/.gradle \
-    ../gradlew bootJar --no-daemon -x test
+    ./gradlew bootJar --no-daemon -x test
 
 # ============================================
 # Stage 2: Runtime
