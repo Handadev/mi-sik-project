@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Suspense, useState, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,8 @@ import { RestaurantList, RestaurantListSkeleton } from '@/components/restaurant'
 import { RecommendationSectionSkeleton } from '@/components/recommendation'
 import MapSkeleton from '@/components/map/MapSkeleton'
 import { mockRestaurants } from '@/lib/mocks/restaurant'
+import { useGeolocation, DEFAULT_POSITION } from '@/lib/hooks/useGeolocation'
+import { useMapMarkers } from '@/lib/hooks/map/useMapMarkers'
 
 // 지도 컴포넌트 동적 임포트 (SSR 비활성화)
 const MapContainer = dynamic(
@@ -34,11 +36,32 @@ const CATEGORIES = [
   '분식',
 ]
 
+const DEFAULT_ZOOM = 14
+
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('전체')
+  const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM)
 
-  // 카테고리 필터링 (Mock)
+  // 현재 위치 조회
+  const { position, isLoading: isLocationLoading } = useGeolocation()
+
+  // 지도 중심 좌표 (위치 조회 완료 전까지 기본 위치 사용)
+  const mapCenter = useMemo(() => {
+    return position ?? DEFAULT_POSITION
+  }, [position])
+
+  // 위경도 기반 음식점 마커 조회
+  const {
+    markers,
+    isLoading: isMarkersLoading,
+  } = useMapMarkers({
+    center: mapCenter,
+    zoom: mapZoom,
+    enabled: !!position, // 위치가 있을 때만 API 호출
+  })
+
+  // 카테고리 필터링 (Mock - 추후 API 연동 시 제거)
   const filteredRestaurants = mockRestaurants.filter((restaurant) => {
     if (selectedCategory === '전체') return true
     return restaurant.foodTypes.some((type) =>
@@ -110,8 +133,8 @@ export default function HomePage() {
       <div className="hidden flex-1 lg:block">
         <MapContainer
           className="h-full w-full"
-          center={{ lat: 37.5665, lng: 126.978 }}
-          zoom={14}
+          center={mapCenter}
+          zoom={mapZoom}
         />
       </div>
 

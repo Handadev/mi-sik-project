@@ -1,12 +1,34 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import HomePage from '@/app/(main)/page'
 
-// Mock next/dynamic
+// Mock useGeolocation hook
+const mockUseGeolocation = jest.fn()
+jest.mock('@/lib/hooks/useGeolocation', () => ({
+  useGeolocation: () => mockUseGeolocation(),
+  DEFAULT_POSITION: { lat: 37.5665, lng: 126.978 },
+}))
+
+// Mock useMapMarkers hook
+const mockUseMapMarkers = jest.fn()
+jest.mock('@/lib/hooks/map/useMapMarkers', () => ({
+  useMapMarkers: (params: unknown) => mockUseMapMarkers(params),
+}))
+
+
+// Mock next/dynamic - 각 dynamic import에 대해 다른 컴포넌트 반환
 jest.mock('next/dynamic', () => {
-  return jest.fn(() => {
-    const MockMapContainer = () => (
-      <div data-testid="map-container">Mock Map</div>
-    )
+  return jest.fn((importFn: () => Promise<unknown>) => {
+    const importString = importFn.toString()
+    // HomeRecommendations 컴포넌트인지 확인
+    if (importString.includes('HomeRecommendations')) {
+      const MockHomeRecommendations = () => (
+        <div data-testid="home-recommendations">Mock Recommendations</div>
+      )
+      MockHomeRecommendations.displayName = 'MockHomeRecommendations'
+      return MockHomeRecommendations
+    }
+    // 기본적으로 MapContainer mock 반환
+    const MockMapContainer = () => <div data-testid="map-container">Mock Map</div>
     MockMapContainer.displayName = 'MockMapContainer'
     return MockMapContainer
   })
@@ -58,6 +80,114 @@ jest.mock('@/lib/mocks/restaurant', () => ({
 }))
 
 describe('HomePage', () => {
+  beforeEach(() => {
+    // 기본 mock 설정
+    mockUseGeolocation.mockReturnValue({
+      position: { lat: 37.5665, lng: 126.978 },
+      isLoading: false,
+      error: null,
+      retry: jest.fn(),
+    })
+    mockUseMapMarkers.mockReturnValue({
+      markers: [],
+      clusterMarkers: [],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: jest.fn(),
+    })
+  })
+
+  afterEach(() => {
+    jest.clearAllMocks()
+  })
+
+  describe('현재 위치 기반 지도 초기화', () => {
+    it('useGeolocation 훅을 사용하여 현재 위치를 조회한다', () => {
+      render(<HomePage />)
+      expect(mockUseGeolocation).toHaveBeenCalled()
+    })
+
+    it('현재 위치로 useMapMarkers에 center를 전달한다', () => {
+      const currentPosition = { lat: 37.1234, lng: 127.5678 }
+      mockUseGeolocation.mockReturnValue({
+        position: currentPosition,
+        isLoading: false,
+        error: null,
+        retry: jest.fn(),
+      })
+
+      render(<HomePage />)
+
+      expect(mockUseMapMarkers).toHaveBeenCalledWith(
+        expect.objectContaining({ center: currentPosition })
+      )
+    })
+
+    it('위치 조회 실패 시 기본 위치(서울 시청)를 사용한다', () => {
+      mockUseGeolocation.mockReturnValue({
+        position: { lat: 37.5665, lng: 126.978 }, // 에러 시 기본 위치 반환
+        isLoading: false,
+        error: { code: 1, message: 'Permission denied' },
+        retry: jest.fn(),
+      })
+
+      render(<HomePage />)
+
+      expect(mockUseMapMarkers).toHaveBeenCalledWith(
+        expect.objectContaining({ center: { lat: 37.5665, lng: 126.978 } })
+      )
+    })
+
+    it('위치 조회 중에도 지도를 표시한다 (기본 위치)', () => {
+      mockUseGeolocation.mockReturnValue({
+        position: null,
+        isLoading: true,
+        error: null,
+        retry: jest.fn(),
+      })
+
+      render(<HomePage />)
+
+      expect(screen.getByTestId('map-container')).toBeInTheDocument()
+    })
+
+    it('현재 위치 기반으로 useMapMarkers를 호출한다', () => {
+      const currentPosition = { lat: 37.1234, lng: 127.5678 }
+      mockUseGeolocation.mockReturnValue({
+        position: currentPosition,
+        isLoading: false,
+        error: null,
+        retry: jest.fn(),
+      })
+
+      render(<HomePage />)
+
+      expect(mockUseMapMarkers).toHaveBeenCalledWith(
+        expect.objectContaining({
+          center: currentPosition,
+        })
+      )
+    })
+
+    it('위치가 아직 없으면 useMapMarkers는 비활성화된다', () => {
+      mockUseGeolocation.mockReturnValue({
+        position: null,
+        isLoading: true,
+        error: null,
+        retry: jest.fn(),
+      })
+
+      render(<HomePage />)
+
+      expect(mockUseMapMarkers).toHaveBeenCalledWith(
+        expect.objectContaining({
+          enabled: false,
+        })
+      )
+    })
+  })
+
   describe('레이아웃 렌더링', () => {
     it('검색바를 렌더링한다', () => {
       render(<HomePage />)
