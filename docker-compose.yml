@@ -118,7 +118,7 @@ services:
       RESTAURANT_SERVICE_PORT: 8082
       RESTAURANT_GRPC_PORT: 9092
       # MongoDB - URI 형식으로 직접 지정 (DB명: matZip)
-      SPRING_DATA_MONGODB_URI: mongodb://${MONGODB_USERNAME:-handa}:${MONGODB_PASSWORD:-handaDev!1}@docker-mongo-1:27017/matZip?authSource=admin
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGODB_USERNAME:-handa}:${MONGODB_PASSWORD:-handaDev!1}@${MONGODB_HOST:-docker-mongo-1}:${MONGODB_PORT:-27017}/matZip?authSource=admin
       # Valkey (Redis) - URI 형식으로 직접 지정
       SPRING_DATA_REDIS_URL: redis://:${VALKEY_PASSWORD:-handaDev!1}@valkey:6379
       # JVM
@@ -193,14 +193,14 @@ services:
     environment:
       # Server
       CRAWLING_SERVICE_PORT: 8086
-      # MongoDB - 외부 Docker
-      MONGODB_HOST: ${MONGODB_HOST:-host.docker.internal}
+      # MongoDB - docker_default 네트워크의 mongo 컨테이너
+      MONGODB_HOST: ${MONGODB_HOST:-docker-mongo-1}
       MONGODB_PORT: 27017
       MONGODB_USERNAME: ${MONGODB_USERNAME:-handa}
       MONGODB_PASSWORD: ${MONGODB_PASSWORD:-handaDev!1}
       MONGODB_DATABASE: ${MONGODB_DATABASE:-matZip}
-      # Valkey (Redis - Geospatial) - 외부 Docker
-      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
+      # Valkey (Redis - Geospatial) - docker_default 네트워크의 valkey 컨테이너
+      VALKEY_HOST: ${VALKEY_HOST:-valkey}
       VALKEY_PORT: 6379
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # Playwright
@@ -215,6 +215,7 @@ services:
       - "${CRAWLING_SERVICE_PORT:-8086}:8086"
     networks:
       - matzip-network
+      - docker_default
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
       interval: 30s
@@ -231,13 +232,13 @@ services:
     environment:
       # Server
       ADMIN_SERVICE_PORT: 8084
-      # Database - 외부 Docker MariaDB
-      MARIADB_HOST: ${MARIADB_HOST:-host.docker.internal}
+      # Database - docker_default 네트워크의 mariadb 컨테이너
+      MARIADB_HOST: ${MARIADB_HOST:-mariadb}
       MARIADB_PORT: 3306
       MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:-handaDev!1}
-      # Valkey (Redis) - 외부 Docker
-      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
+      # Valkey (Redis) - docker_default 네트워크의 valkey 컨테이너
+      VALKEY_HOST: ${VALKEY_HOST:-valkey}
       VALKEY_PORT: 6379
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JWT
@@ -258,6 +259,7 @@ services:
       - "${ADMIN_SERVICE_PORT:-8084}:8084"
     networks:
       - matzip-network
+      - docker_default
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
       interval: 30s
@@ -274,17 +276,23 @@ services:
     environment:
       # Server
       STATS_SERVICE_PORT: 8085
+      # Database - docker_default 네트워크의 mariadb 컨테이너
+      MARIADB_HOST: ${MARIADB_HOST:-mariadb}
+      MARIADB_PORT: 3306
+      MARIADB_DATABASE: mesik
+      MARIADB_USER: ${MARIADB_USERNAME:-root}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-handaDev!1}
       # Anthropic Claude API
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # gRPC Client (다른 서비스 연동)
-      USER_GRPC_HOST: user-service
+      USER_SERVICE_HOST: user-service
       USER_GRPC_PORT: 9091
-      RESTAURANT_GRPC_HOST: restaurant-service
+      RESTAURANT_SERVICE_HOST: restaurant-service
       RESTAURANT_GRPC_PORT: 9092
-      REVIEW_GRPC_HOST: review-service
+      REVIEW_SERVICE_HOST: review-service
       REVIEW_GRPC_PORT: 9093
-      # Valkey (Rate Limiting, 캐싱) - 외부 Docker
-      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
+      # Valkey (Rate Limiting, 캐싱) - docker_default 네트워크의 valkey 컨테이너
+      VALKEY_HOST: ${VALKEY_HOST:-valkey}
       VALKEY_PORT: 6379
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JVM
@@ -297,6 +305,7 @@ services:
       - "${STATS_SERVICE_PORT:-8085}:8085"
     networks:
       - matzip-network
+      - docker_default
     depends_on:
       user-service:
         condition: service_healthy

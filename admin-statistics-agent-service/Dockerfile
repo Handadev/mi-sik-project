@@ -5,7 +5,7 @@
 # ==============================================
 # Stage 1: Build
 # ==============================================
-FROM eclipse-temurin:21-jdk-alpine AS builder
+FROM eclipse-temurin:21-jdk AS builder
 
 WORKDIR /app
 
@@ -15,8 +15,8 @@ COPY admin-statistics-agent-service/gradle gradle
 COPY admin-statistics-agent-service/build.gradle .
 COPY admin-statistics-agent-service/settings.gradle .
 
-# Copy proto files (required for gRPC generation)
-COPY proto proto
+# Copy proto files (required for gRPC generation) - place in parent directory to match build.gradle srcDir '../proto'
+COPY proto /proto
 
 # Make gradlew executable
 RUN chmod +x gradlew
