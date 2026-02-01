@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ReviewForm } from '@/components/review/ReviewForm'
+import { useCreateReview } from '@/lib/hooks/useReviews'
 import type { ReviewFormData } from '@/types/review'
 import type { Restaurant } from '@/types/restaurant'
 
@@ -16,35 +16,21 @@ interface ReviewWriteClientProps {
   restaurant: Restaurant
 }
 
-/**
- * 리뷰 작성 클라이언트 컴포넌트
- *
- * - 레스토랑 정보 헤더 표시
- * - ReviewForm 컴포넌트 통합
- * - 작성 완료 시 레스토랑 상세 페이지로 이동
- */
 export function ReviewWriteClient({ restaurant }: ReviewWriteClientProps) {
   const router = useRouter()
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const createReviewMutation = useCreateReview()
 
   const handleSubmit = async (data: ReviewFormData) => {
-    setIsSubmitting(true)
     try {
-      // Mock: console.log로 제출 데이터 확인
-      console.log('리뷰 제출 데이터:', {
+      await createReviewMutation.mutateAsync({
         restaurantId: restaurant.id,
         ...data,
       })
-
-      // TODO: 실제 API 호출
-      // await submitReview(restaurant.id, data)
 
       // 성공 시 레스토랑 상세 페이지로 이동
       router.push(`/restaurants/${restaurant.id}`)
     } catch (error) {
       console.error('리뷰 제출 실패:', error)
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
@@ -87,7 +73,7 @@ export function ReviewWriteClient({ restaurant }: ReviewWriteClientProps) {
           restaurantName={restaurant.name}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
-          isSubmitting={isSubmitting}
+          isSubmitting={createReviewMutation.isPending}
         />
       </div>
     </div>

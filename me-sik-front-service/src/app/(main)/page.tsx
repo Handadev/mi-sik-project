@@ -9,9 +9,10 @@ import { Badge } from '@/components/ui/badge'
 import { RestaurantList, RestaurantListSkeleton } from '@/components/restaurant'
 import { RecommendationSectionSkeleton } from '@/components/recommendation'
 import MapSkeleton from '@/components/map/MapSkeleton'
-import { mockRestaurants } from '@/lib/mocks/restaurant'
 import { useGeolocation, DEFAULT_POSITION } from '@/lib/hooks/useGeolocation'
 import { useMapMarkers } from '@/lib/hooks/map/useMapMarkers'
+import { useNearbyRestaurants } from '@/lib/hooks/useRestaurants'
+import type { MainCategory } from '@/types/restaurant'
 
 // 지도 컴포넌트 동적 임포트 (SSR 비활성화)
 const MapContainer = dynamic(
@@ -31,10 +32,22 @@ const CATEGORIES = [
   '일식',
   '중식',
   '양식',
-  '치킨',
+  '고기',
   '카페',
   '분식',
 ]
+
+// UI 카테고리 → MainCategory 매핑
+const CATEGORY_TO_MAIN: Record<string, MainCategory | undefined> = {
+  '전체': undefined,
+  '한식': 'KOREAN',
+  '일식': 'JAPANESE',
+  '중식': 'CHINESE',
+  '양식': 'WESTERN',
+  '고기': 'MEAT',
+  '카페': 'CAFE',
+  '분식': 'KOREAN',
+}
 
 const DEFAULT_ZOOM = 14
 
@@ -61,13 +74,20 @@ export default function HomePage() {
     enabled: !!position, // 위치가 있을 때만 API 호출
   })
 
-  // 카테고리 필터링 (Mock - 추후 API 연동 시 제거)
-  const filteredRestaurants = mockRestaurants.filter((restaurant) => {
-    if (selectedCategory === '전체') return true
-    return restaurant.foodTypes.some((type) =>
-      type.toLowerCase().includes(selectedCategory.toLowerCase())
-    )
+  // 주변 음식점 목록 조회 (실제 API)
+  const mainCategory = CATEGORY_TO_MAIN[selectedCategory]
+  const {
+    data: restaurantData,
+    isLoading: isRestaurantsLoading,
+  } = useNearbyRestaurants({
+    lat: mapCenter.lat,
+    lng: mapCenter.lng,
+    radius: 3000,
+    category: mainCategory,
+    size: 20,
   })
+
+  const filteredRestaurants = restaurantData?.restaurants ?? []
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -118,14 +138,20 @@ export default function HomePage() {
         {/* 레스토랑 목록 */}
         <div className="flex-1 overflow-y-auto p-4">
           <div className="mb-4 text-sm text-muted-foreground">
-            {filteredRestaurants.length}개의 맛집
+            {isRestaurantsLoading
+              ? '맛집 검색 중...'
+              : `${filteredRestaurants.length}개의 맛집`}
           </div>
-          <Suspense fallback={<RestaurantListSkeleton count={5} />}>
-            <RestaurantList
-              restaurants={filteredRestaurants}
-              showDistance
-            />
-          </Suspense>
+          {isRestaurantsLoading ? (
+            <RestaurantListSkeleton count={5} />
+          ) : (
+            <Suspense fallback={<RestaurantListSkeleton count={5} />}>
+              <RestaurantList
+                restaurants={filteredRestaurants}
+                showDistance
+              />
+            </Suspense>
+          )}
         </div>
       </div>
 

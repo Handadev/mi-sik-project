@@ -27,61 +27,8 @@ jest.mock('next-auth/react', () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
 
-// Mock reviews
-jest.mock('@/lib/mocks/reviews', () => ({
-  getReviewsByRestaurantId: jest.fn((restaurantId: string) => {
-    if (restaurantId === 'mock-1') {
-      return [
-        {
-          id: 1,
-          userId: 1,
-          restaurantId: 'mock-1',
-          rating: 5,
-          content: '정말 맛있었어요!',
-          visitDate: '2026-01-20',
-          likeCount: 42,
-          isLiked: false,
-          images: [],
-          user: { id: 1, nickname: '맛집탐험가', profileImage: null },
-          createdAt: '2026-01-21T10:30:00Z',
-          updatedAt: '2026-01-21T10:30:00Z',
-        },
-        {
-          id: 2,
-          userId: 2,
-          restaurantId: 'mock-1',
-          rating: 4,
-          content: '음식은 정말 맛있었는데 가격이 조금 부담스러웠어요.',
-          visitDate: '2026-01-18',
-          likeCount: 15,
-          isLiked: true,
-          images: [],
-          user: { id: 2, nickname: '미식가김씨', profileImage: null },
-          createdAt: '2026-01-19T15:20:00Z',
-          updatedAt: '2026-01-19T15:20:00Z',
-        },
-        {
-          id: 3,
-          userId: 3,
-          restaurantId: 'mock-1',
-          rating: 5,
-          content: '최고의 스시 경험이었습니다.',
-          visitDate: '2026-01-15',
-          likeCount: 28,
-          isLiked: false,
-          images: [],
-          user: { id: 3, nickname: '푸드러버', profileImage: null },
-          createdAt: '2026-01-16T09:00:00Z',
-          updatedAt: '2026-01-16T09:00:00Z',
-        },
-      ]
-    }
-    return []
-  }),
-}))
-
-// Mock restaurant data (used by jest.mock below)
-const _mockRestaurant = {
+// Mock restaurant data
+const mockRestaurant = {
   id: 'mock-1',
   name: '스시 오마카세 미도리',
   address: '서울특별시 강남구 테헤란로 123',
@@ -114,41 +61,29 @@ const _mockRestaurant = {
   createdAt: '2024-01-01',
 }
 
-jest.mock('@/lib/mocks/restaurant', () => ({
-  mockRestaurants: [
-    {
-      id: 'mock-1',
-      name: '스시 오마카세 미도리',
-      address: '서울특별시 강남구 테헤란로 123',
-      coordinates: { longitude: 127.0, latitude: 37.5 },
-      phone: '02-1234-5678',
-      foodTypes: ['일식', '스시', '오마카세'],
-      parkingYn: 'AVAILABLE',
-      valetYn: 'NOT_AVAILABLE',
-      province: 'SEOUL',
-      score: {
-        blueRibbon: { ribbonCount: 'RIBBON_THREE', description: '최고 수준' },
-        sikSin: { sikSinCount: 100, userScore: 4.8 },
-        michelin: { michelinType: 'TWO_STAR', description: '훌륭함', isGreenStar: false },
-      },
-      operatingHour: {
-        open: '12:00',
-        close: '22:00',
-        openWeekend: '12:00',
-        closeWeekend: '21:00',
-        dayOff: '매주 월요일',
-      },
-      menu: {
-        blueRibbonMenu: '오마카세 코스',
-        sikSinMenu: [
-          { menuName: '런치 오마카세', price: 80000 },
-          { menuName: '디너 오마카세', price: 150000 },
-        ],
-      },
-      distance: 850,
-      createdAt: '2024-01-01',
-    },
-  ],
+// Mock restaurant API
+jest.mock('@/lib/api/restaurant', () => ({
+  getRestaurantById: jest.fn((id: string) => {
+    if (id === 'mock-1') {
+      return Promise.resolve(mockRestaurant)
+    }
+    return Promise.resolve(null)
+  }),
+}))
+
+// Mock ReviewSection component (클라이언트 컴포넌트)
+jest.mock('@/app/(main)/restaurants/[id]/ReviewSection', () => ({
+  ReviewSection: ({ restaurantId }: { restaurantId: string }) => (
+    <div data-testid="review-section">
+      <div data-testid="average-rating">4.7</div>
+      <div data-testid="review-count">(3개 리뷰)</div>
+      <a href={`/restaurants/${restaurantId}/review`}>리뷰 작성하기</a>
+      <div>정말 맛있었어요!</div>
+      <div>음식은 정말 맛있었는데 가격이 조금 부담스러웠어요.</div>
+      <div>최고의 스시 경험이었습니다.</div>
+    </div>
+  ),
+  ReviewSectionSkeleton: () => <div>Loading reviews...</div>,
 }))
 
 describe('RestaurantDetailPage', () => {

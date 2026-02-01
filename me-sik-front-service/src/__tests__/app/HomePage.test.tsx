@@ -14,6 +14,13 @@ jest.mock('@/lib/hooks/map/useMapMarkers', () => ({
   useMapMarkers: (params: unknown) => mockUseMapMarkers(params),
 }))
 
+// Mock useRestaurants hooks
+const mockUseNearbyRestaurants = jest.fn()
+jest.mock('@/lib/hooks/useRestaurants', () => ({
+  useNearbyRestaurants: (params: unknown) => mockUseNearbyRestaurants(params),
+  usePrefetchRestaurantDetail: () => jest.fn(),
+}))
+
 
 // Mock next/dynamic - 각 dynamic import에 대해 다른 컴포넌트 반환
 jest.mock('next/dynamic', () => {
@@ -79,6 +86,42 @@ jest.mock('@/lib/mocks/restaurant', () => ({
   ],
 }))
 
+// Mock restaurant data for useNearbyRestaurants
+const mockRestaurants = [
+  {
+    id: 'mock-1',
+    name: '테스트 한식당',
+    address: '서울시 강남구',
+    coordinates: { longitude: 127.0, latitude: 37.5 },
+    phone: null,
+    foodTypes: ['한식'],
+    parkingYn: null,
+    valetYn: null,
+    province: 'SEOUL',
+    score: { sikSin: { userScore: 4.5 } },
+    operatingHour: null,
+    menu: null,
+    distance: 500,
+    createdAt: '2024-01-01',
+  },
+  {
+    id: 'mock-2',
+    name: '테스트 일식당',
+    address: '서울시 종로구',
+    coordinates: { longitude: 127.0, latitude: 37.5 },
+    phone: null,
+    foodTypes: ['일식'],
+    parkingYn: null,
+    valetYn: null,
+    province: 'SEOUL',
+    score: { sikSin: { userScore: 4.8 } },
+    operatingHour: null,
+    menu: null,
+    distance: 800,
+    createdAt: '2024-01-01',
+  },
+]
+
 describe('HomePage', () => {
   beforeEach(() => {
     // 기본 mock 설정
@@ -95,6 +138,12 @@ describe('HomePage', () => {
       isError: false,
       error: null,
       refetch: jest.fn(),
+    })
+    mockUseNearbyRestaurants.mockReturnValue({
+      data: { restaurants: mockRestaurants, pageInfo: { hasNext: false, totalElements: 2 } },
+      isLoading: false,
+      isError: false,
+      error: null,
     })
   })
 
@@ -250,42 +299,43 @@ describe('HomePage', () => {
   })
 
   describe('카테고리 필터', () => {
-    it('카테고리 클릭 시 해당 카테고리가 선택된다', () => {
+    it('카테고리 클릭 시 해당 카테고리로 API 호출한다', () => {
       render(<HomePage />)
       // 카테고리 필터 영역에서 한식 Badge를 찾음 (첫 번째가 필터 영역)
       const koreanCategories = screen.getAllByText('한식')
       const koreanCategoryFilter = koreanCategories[0]
 
       fireEvent.click(koreanCategoryFilter)
-      // 한식 카테고리 선택 후 일식당은 표시되지 않음
-      expect(screen.queryByText('테스트 일식당')).not.toBeInTheDocument()
-      expect(screen.getByText('테스트 한식당')).toBeInTheDocument()
+
+      // 한식 카테고리('KOREAN')로 API 호출되는지 확인
+      expect(mockUseNearbyRestaurants).toHaveBeenCalledWith(
+        expect.objectContaining({ category: 'KOREAN' })
+      )
     })
 
-    it('전체 카테고리 선택 시 모든 레스토랑을 표시한다', () => {
+    it('전체 카테고리 선택 시 category를 undefined로 API 호출한다', () => {
       render(<HomePage />)
       const koreanCategories = screen.getAllByText('한식')
 
       // 먼저 한식 선택
       fireEvent.click(koreanCategories[0])
-      expect(screen.queryByText('테스트 일식당')).not.toBeInTheDocument()
 
       // 전체 선택
       fireEvent.click(screen.getByText('전체'))
-      expect(screen.getByText('테스트 일식당')).toBeInTheDocument()
-      expect(screen.getByText('테스트 한식당')).toBeInTheDocument()
+
+      // category가 undefined로 API 호출되는지 확인
+      expect(mockUseNearbyRestaurants).toHaveBeenLastCalledWith(
+        expect.objectContaining({ category: undefined })
+      )
     })
 
-    it('필터링 후 결과 개수가 업데이트된다', () => {
+    it('API에서 반환된 레스토랑 목록을 표시한다', () => {
       render(<HomePage />)
-      const koreanCategories = screen.getAllByText('한식')
 
-      // 초기 상태: 2개
+      // mock 데이터의 레스토랑이 표시되는지 확인
       expect(screen.getByText('2개의 맛집')).toBeInTheDocument()
-
-      // 한식 선택
-      fireEvent.click(koreanCategories[0])
-      expect(screen.getByText('1개의 맛집')).toBeInTheDocument()
+      expect(screen.getByText('테스트 한식당')).toBeInTheDocument()
+      expect(screen.getByText('테스트 일식당')).toBeInTheDocument()
     })
   })
 

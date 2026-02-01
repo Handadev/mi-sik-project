@@ -26,42 +26,46 @@ jest.mock('@/auth', () => ({
   auth: jest.fn(),
 }))
 
-// Mock restaurant data
-jest.mock('@/lib/mocks/restaurant', () => ({
-  mockRestaurants: [
-    {
-      id: 'mock-1',
-      name: '스시 오마카세 미도리',
-      address: '서울특별시 강남구 테헤란로 123',
-      coordinates: { longitude: 127.0, latitude: 37.5 },
-      phone: '02-1234-5678',
-      foodTypes: ['일식', '스시', '오마카세'],
-      parkingYn: 'AVAILABLE',
-      valetYn: 'NOT_AVAILABLE',
-      province: 'SEOUL',
-      score: {
-        blueRibbon: { ribbonCount: 'RIBBON_THREE', description: '최고 수준' },
-        sikSin: { sikSinCount: 100, userScore: 4.8 },
-        michelin: { michelinType: 'TWO_STAR', description: '훌륭함', isGreenStar: false },
-      },
-      operatingHour: {
-        open: '12:00',
-        close: '22:00',
-        openWeekend: '12:00',
-        closeWeekend: '21:00',
-        dayOff: '매주 월요일',
-      },
-      menu: {
-        blueRibbonMenu: '오마카세 코스',
-        sikSinMenu: [
-          { menuName: '런치 오마카세', price: 80000 },
-          { menuName: '디너 오마카세', price: 150000 },
-        ],
-      },
-      distance: 850,
-      createdAt: '2024-01-01',
-    },
-  ],
+// Mock restaurant data via API
+const mockRestaurant = {
+  id: 'mock-1',
+  name: '스시 오마카세 미도리',
+  address: '서울특별시 강남구 테헤란로 123',
+  coordinates: { longitude: 127.0, latitude: 37.5 },
+  phone: '02-1234-5678',
+  foodTypes: ['일식', '스시', '오마카세'],
+  mainCategory: 'JAPANESE',
+  mainCategoryLabel: '일식',
+  parkingYn: 'AVAILABLE',
+  valetYn: 'NOT_AVAILABLE',
+  province: 'SEOUL',
+  score: {
+    blueRibbon: { ribbonCount: 'RIBBON_THREE', description: '최고 수준' },
+    sikSin: { sikSinCount: 100, userScore: 4.8 },
+    michelin: { michelinType: 'TWO_STAR', description: '훌륭함', isGreenStar: false },
+  },
+  operatingHour: {
+    open: '12:00',
+    close: '22:00',
+    openWeekend: '12:00',
+    closeWeekend: '21:00',
+    dayOff: '매주 월요일',
+  },
+  menu: {
+    blueRibbonMenu: '오마카세 코스',
+    sikSinMenu: [
+      { menuName: '런치 오마카세', price: 80000 },
+      { menuName: '디너 오마카세', price: 150000 },
+    ],
+  },
+  distance: 850,
+  avgRating: 4.8,
+  reviewCount: 25,
+  createdAt: '2024-01-01',
+}
+
+jest.mock('@/lib/api/restaurant', () => ({
+  getRestaurantById: jest.fn(),
 }))
 
 // Mock ReviewWriteClient component
@@ -120,10 +124,12 @@ jest.mock('next/link', () => {
 
 describe('ReviewWritePage', () => {
   const { auth } = require('@/auth')
+  const { getRestaurantById } = require('@/lib/api/restaurant')
 
   beforeEach(() => {
     jest.clearAllMocks()
     auth.mockResolvedValue(mockSession)
+    getRestaurantById.mockResolvedValue(mockRestaurant)
   })
 
   describe('인증 체크', () => {
@@ -160,6 +166,7 @@ describe('ReviewWritePage', () => {
 
   describe('레스토랑 조회', () => {
     it('존재하지 않는 레스토랑 ID로 접근 시 notFound를 호출한다', async () => {
+      getRestaurantById.mockRejectedValue(new Error('Not found'))
       const params = Promise.resolve({ id: 'non-existent-id' })
 
       try {

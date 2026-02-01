@@ -1,18 +1,16 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, MapPin, Phone, Share2, Star, PenLine } from 'lucide-react'
+import { ArrowLeft, MapPin, Phone, Share2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MenuList, BusinessHours, FavoriteButton } from '@/components/restaurant'
-import { ReviewList } from '@/components/review/ReviewList'
-import { mockRestaurants } from '@/lib/mocks/restaurant'
-import { getReviewsByRestaurantId } from '@/lib/mocks/reviews'
+import { getRestaurantById } from '@/lib/api/restaurant'
 import { formatRating } from '@/lib/utils/format'
-import type { Restaurant } from '@/types/restaurant'
+import { ReviewSection, ReviewSectionSkeleton } from './ReviewSection'
 
 const ribbonDisplay: Record<string, string> = {
   RIBBON_ONE: '1리본',
@@ -31,16 +29,15 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-// Mock 함수 - 실제 API 연동 시 대체
-async function getRestaurant(id: string): Promise<Restaurant | null> {
-  // 실제 API 호출로 대체 예정
-  const restaurant = mockRestaurants.find((r) => r.id === id)
-  return restaurant || null
-}
-
 export default async function RestaurantDetailPage({ params }: PageProps) {
   const { id } = await params
-  const restaurant = await getRestaurant(id)
+
+  let restaurant
+  try {
+    restaurant = await getRestaurantById(id)
+  } catch {
+    notFound()
+  }
 
   if (!restaurant) {
     notFound()
@@ -61,12 +58,6 @@ export default async function RestaurantDetailPage({ params }: PageProps) {
   const userScore = score?.sikSin?.userScore
   const blueRibbon = score?.blueRibbon
   const michelin = score?.michelin
-
-  // 리뷰 데이터 조회
-  const reviews = getReviewsByRestaurantId(id)
-  const averageRating = reviews.length > 0
-    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-    : 0
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -166,25 +157,9 @@ export default async function RestaurantDetailPage({ params }: PageProps) {
 
         <TabsContent value="review" className="mt-4" forceMount>
           <Card>
-            <CardContent className="pt-6 space-y-4">
-              {/* 평균 평점 */}
-              <div className="flex items-center gap-2">
-                <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" aria-hidden="true" />
-                <span className="text-lg font-semibold" data-testid="average-rating">{averageRating.toFixed(1)}</span>
-                <span className="text-muted-foreground" data-testid="review-count">({reviews.length}개 리뷰)</span>
-              </div>
-
-              {/* 리뷰 작성 버튼 */}
-              <Link href={`/restaurants/${id}/review`}>
-                <Button className="w-full sm:w-auto gap-2">
-                  <PenLine className="h-4 w-4" aria-hidden="true" />
-                  리뷰 작성하기
-                </Button>
-              </Link>
-
-              {/* 리뷰 목록 */}
-              <Suspense fallback={<ReviewListSkeleton />}>
-                <ReviewList reviews={reviews} />
+            <CardContent className="pt-6">
+              <Suspense fallback={<ReviewSectionSkeleton />}>
+                <ReviewSection restaurantId={id} />
               </Suspense>
             </CardContent>
           </Card>
@@ -250,29 +225,6 @@ function BusinessHoursSkeleton() {
           </div>
         ))}
       </div>
-    </div>
-  )
-}
-
-function ReviewListSkeleton() {
-  return (
-    <div className="space-y-4">
-      {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="space-y-3 rounded-xl border p-4">
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-8 w-8 rounded-full" />
-            <div className="space-y-1">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-3 w-16" />
-            </div>
-          </div>
-          <Skeleton className="h-16 w-full" />
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-8 w-16" />
-          </div>
-        </div>
-      ))}
     </div>
   )
 }

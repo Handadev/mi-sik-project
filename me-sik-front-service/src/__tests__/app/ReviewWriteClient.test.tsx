@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { ReviewWriteClient } from '@/app/(main)/restaurants/[id]/review/ReviewWriteClient'
 import type { Restaurant } from '@/types/restaurant'
@@ -14,6 +15,20 @@ jest.mock('next/navigation', () => ({
   })),
 }))
 
+const createTestQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  })
+
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={createTestQueryClient()}>
+    {children}
+  </QueryClientProvider>
+)
+
 // Mock next/link
 jest.mock('next/link', () => {
   return function MockLink({
@@ -26,6 +41,15 @@ jest.mock('next/link', () => {
     return <a href={href}>{children}</a>
   }
 })
+
+// Mock createReview API
+const mockMutateAsync = jest.fn()
+jest.mock('@/lib/hooks/useReviews', () => ({
+  useCreateReview: () => ({
+    mutateAsync: mockMutateAsync,
+    isPending: false,
+  }),
+}))
 
 // Mock ReviewForm component
 jest.mock('@/components/review/ReviewForm', () => ({
@@ -72,6 +96,8 @@ const mockRestaurant: Restaurant = {
   coordinates: { longitude: 127.0, latitude: 37.5 },
   phone: '02-1234-5678',
   foodTypes: ['일식', '스시', '오마카세'],
+  mainCategory: 'JAPANESE',
+  mainCategoryLabel: '일식',
   parkingYn: 'AVAILABLE',
   valetYn: 'NOT_AVAILABLE',
   province: 'SEOUL',
@@ -95,13 +121,15 @@ const mockRestaurant: Restaurant = {
     ],
   },
   distance: 850,
+  avgRating: 4.8,
+  reviewCount: 25,
   createdAt: '2024-01-01',
 }
 
 describe('ReviewWriteClient', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.spyOn(console, 'log').mockImplementation(() => {})
+    mockMutateAsync.mockResolvedValue({ id: 1 })
     jest.spyOn(console, 'error').mockImplementation(() => {})
   })
 
@@ -111,19 +139,19 @@ describe('ReviewWriteClient', () => {
 
   describe('렌더링', () => {
     it('페이지 타이틀을 표시한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       expect(screen.getByText('리뷰 작성')).toBeInTheDocument()
     })
 
     it('뒤로가기 버튼을 렌더링한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeInTheDocument()
     })
 
     it('레스토랑 이름을 표시한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       // 레스토랑 이름이 Card header와 ReviewForm에 모두 표시됨
       const names = screen.getAllByText('스시 오마카세 미도리')
@@ -131,7 +159,7 @@ describe('ReviewWriteClient', () => {
     })
 
     it('카테고리 태그를 표시한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       expect(screen.getByText('일식')).toBeInTheDocument()
       expect(screen.getByText('스시')).toBeInTheDocument()
@@ -139,7 +167,7 @@ describe('ReviewWriteClient', () => {
     })
 
     it('ReviewForm 컴포넌트를 렌더링한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       expect(screen.getByTestId('review-form')).toBeInTheDocument()
     })
@@ -147,13 +175,13 @@ describe('ReviewWriteClient', () => {
 
   describe('ReviewForm props', () => {
     it('레스토랑 ID를 전달한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       expect(screen.getByTestId('restaurant-id')).toHaveTextContent('mock-1')
     })
 
     it('레스토랑 이름을 전달한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       expect(screen.getByTestId('restaurant-name')).toHaveTextContent(
         '스시 오마카세 미도리'
@@ -161,20 +189,20 @@ describe('ReviewWriteClient', () => {
     })
 
     it('취소 버튼이 렌더링된다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       expect(screen.getByTestId('cancel-button')).toBeInTheDocument()
     })
   })
 
   describe('제출 동작', () => {
-    it('제출 시 console.log로 데이터를 출력한다', async () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+    it('제출 시 createReview mutation을 호출한다', async () => {
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       fireEvent.click(screen.getByTestId('submit-button'))
 
       await waitFor(() => {
-        expect(console.log).toHaveBeenCalledWith('리뷰 제출 데이터:', {
+        expect(mockMutateAsync).toHaveBeenCalledWith({
           restaurantId: 'mock-1',
           rating: 5,
           content: 'Great food!',
@@ -183,7 +211,7 @@ describe('ReviewWriteClient', () => {
     })
 
     it('제출 성공 시 레스토랑 상세 페이지로 이동한다', async () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       fireEvent.click(screen.getByTestId('submit-button'))
 
@@ -195,7 +223,7 @@ describe('ReviewWriteClient', () => {
 
   describe('취소 동작', () => {
     it('취소 버튼 클릭 시 이전 페이지로 이동한다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       fireEvent.click(screen.getByTestId('cancel-button'))
 
@@ -205,7 +233,7 @@ describe('ReviewWriteClient', () => {
 
   describe('링크', () => {
     it('뒤로가기 버튼이 레스토랑 상세 페이지로 링크된다', () => {
-      render(<ReviewWriteClient restaurant={mockRestaurant} />)
+      render(<ReviewWriteClient restaurant={mockRestaurant} />, { wrapper })
 
       const backLink = screen
         .getByRole('button', { name: '뒤로 가기' })

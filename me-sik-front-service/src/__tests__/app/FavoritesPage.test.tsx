@@ -111,7 +111,8 @@ describe('FavoritesClient', () => {
 
     it('레스토랑 카테고리 태그가 표시된다', () => {
       render(<FavoritesClient />)
-      expect(screen.getByText('일식')).toBeInTheDocument()
+      // 여러 레스토랑에 같은 카테고리가 있을 수 있으므로 getAllByText 사용
+      expect(screen.getAllByText('일식').length).toBeGreaterThanOrEqual(1)
     })
   })
 })
