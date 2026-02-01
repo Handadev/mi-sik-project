@@ -5,7 +5,8 @@ import {
   shouldRefreshToken,
 } from '@/lib/auth/token-refresh'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+// 서버 사이드에서는 Docker 내부 네트워크 주소 사용
+const API_URL = process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
 export const authConfig: NextAuthConfig = {
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,

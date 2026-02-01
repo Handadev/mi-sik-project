@@ -34,7 +34,7 @@ oauth2:
   google:
     client-id: ${GOOGLE_CLIENT_ID:}
     client-secret: ${GOOGLE_CLIENT_SECRET:}
-    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:3000/api/auth/callback/google}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:3000/oauth/callback}
 
 logging:
   level:

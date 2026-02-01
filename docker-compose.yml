@@ -87,7 +87,7 @@ services:
       # OAuth (Optional)
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/api/auth/callback/google}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/oauth/callback}
       # JVM
       JAVA_OPTS: >-
         -XX:+UseContainerSupport
@@ -329,7 +329,8 @@ services:
     container_name: matzip-me-sik-front
     restart: unless-stopped
     environment:
-      # API
+      # API (서버 사이드용)
+      API_BASE_URL: http://gateway-service:8080
       NEXT_PUBLIC_API_URL: http://gateway-service:8080
       # NextAuth
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}

@@ -50,7 +50,10 @@ export function GoogleLoginButton({
 
     setIsLoading(true)
     try {
-      const { authorizationUrl } = await getGoogleOAuthUrl()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const response = await getGoogleOAuthUrl() as any
+      // ApiResponse 구조: { success, data: { authorizationUrl } }
+      const authorizationUrl = response.data?.authorizationUrl || response.authorizationUrl
       window.location.href = authorizationUrl
     } catch (error) {
       console.error('Failed to get Google OAuth URL:', error)

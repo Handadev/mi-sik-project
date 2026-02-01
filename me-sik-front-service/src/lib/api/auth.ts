@@ -19,7 +19,7 @@ export async function signup(data: SignupRequest): Promise<SignupResponse> {
  * Google OAuth 인증 URL 조회
  */
 export async function getGoogleOAuthUrl(): Promise<OAuthUrlResponse> {
-  return publicApiClient<OAuthUrlResponse>('/api/v1/auth/oauth/google/url', {
+  return publicApiClient<OAuthUrlResponse>('/api/v1/auth/oauth/google', {
     method: 'GET',
   })
 }
