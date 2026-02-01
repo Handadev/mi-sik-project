@@ -8,6 +8,7 @@ import org.mesik.admin.domain.entity.Admin;
 import org.mesik.admin.domain.enums.AdminRole;
 import org.mesik.admin.domain.enums.AdminStatus;
 import org.mesik.admin.repository.AdminRepository;
+import org.mesik.admin.service.OtpService;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -33,6 +34,9 @@ class SuperAdminInitializerTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
+    private OtpService otpService;
+
+    @Mock
     private ApplicationArguments applicationArguments;
 
     private SuperAdminProperties properties;
@@ -41,7 +45,7 @@ class SuperAdminInitializerTest {
     @BeforeEach
     void setUp() {
         properties = new SuperAdminProperties();
-        initializer = new SuperAdminInitializer(adminRepository, passwordEncoder, properties);
+        initializer = new SuperAdminInitializer(adminRepository, passwordEncoder, properties, otpService);
     }
 
     @Test
@@ -49,6 +53,8 @@ class SuperAdminInitializerTest {
     void should_create_super_admin_when_not_exists() {
         when(adminRepository.existsByEmail(anyString())).thenReturn(Mono.just(false));
         when(passwordEncoder.encode(anyString())).thenReturn("encoded_password");
+        when(otpService.generateSecret()).thenReturn("test_otp_secret");
+        when(otpService.generateTotpUri(anyString(), anyString())).thenReturn("otpauth://totp/test");
         when(adminRepository.save(any(Admin.class))).thenAnswer(invocation -> {
             Admin admin = invocation.getArgument(0);
             return Mono.just(admin.toBuilder().id(1L).build());
@@ -66,7 +72,8 @@ class SuperAdminInitializerTest {
         assertThat(savedAdmin.getRole()).isEqualTo(AdminRole.SUPER_ADMIN);
         assertThat(savedAdmin.getStatus()).isEqualTo(AdminStatus.ACTIVE);
         assertThat(savedAdmin.getEmailVerified()).isTrue();
-        assertThat(savedAdmin.getOtpEnabled()).isFalse();
+        assertThat(savedAdmin.getOtpEnabled()).isTrue();
+        assertThat(savedAdmin.getOtpSecret()).isEqualTo("test_otp_secret");
     }
 
     @Test
@@ -131,6 +138,8 @@ class SuperAdminInitializerTest {
 
         when(adminRepository.existsByEmail("custom@matzip.com")).thenReturn(Mono.just(false));
         when(passwordEncoder.encode("CustomPass123!")).thenReturn("encoded_custom_password");
+        when(otpService.generateSecret()).thenReturn("custom_otp_secret");
+        when(otpService.generateTotpUri(anyString(), anyString())).thenReturn("otpauth://totp/custom");
         when(adminRepository.save(any(Admin.class))).thenAnswer(invocation -> {
             Admin admin = invocation.getArgument(0);
             return Mono.just(admin.toBuilder().id(1L).build());

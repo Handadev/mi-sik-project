@@ -1,6 +1,6 @@
 import { ApiError as ApiErrorType, getErrorMessage } from '@/types/api'
 
-const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://localhost:8082'
+const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://localhost:8080'
 
 export class ApiClientError extends Error {
   code: string

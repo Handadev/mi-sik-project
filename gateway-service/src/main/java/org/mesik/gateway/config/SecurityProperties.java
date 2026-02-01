@@ -18,6 +18,7 @@ public class SecurityProperties {
             "/api/v1/auth/login",
             "/api/v1/auth/oauth/**",
             "/api/v1/auth/refresh",
+            "/api/v1/admin/auth/**",
             "/api/v1/restaurants",
             "/api/v1/restaurants/{id}",
             "/api/v1/restaurants/nearby",

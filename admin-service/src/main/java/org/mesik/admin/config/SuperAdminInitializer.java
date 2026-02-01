@@ -6,6 +6,7 @@ import org.mesik.admin.domain.entity.Admin;
 import org.mesik.admin.domain.enums.AdminRole;
 import org.mesik.admin.domain.enums.AdminStatus;
 import org.mesik.admin.repository.AdminRepository;
+import org.mesik.admin.service.OtpService;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +22,7 @@ public class SuperAdminInitializer implements ApplicationRunner {
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
     private final SuperAdminProperties superAdminProperties;
+    private final OtpService otpService;
 
     @Override
     public void run(ApplicationArguments args) {
@@ -48,6 +50,9 @@ public class SuperAdminInitializer implements ApplicationRunner {
 
                     log.info("슈퍼 관리자 계정을 생성합니다: {}", superAdminProperties.getEmail());
 
+                    String otpSecret = otpService.generateSecret();
+                    String totpUri = otpService.generateTotpUri(superAdminProperties.getEmail(), otpSecret);
+
                     Admin superAdmin = Admin.builder()
                             .email(superAdminProperties.getEmail())
                             .password(passwordEncoder.encode(superAdminProperties.getPassword()))
@@ -55,13 +60,22 @@ public class SuperAdminInitializer implements ApplicationRunner {
                             .role(AdminRole.SUPER_ADMIN)
                             .status(AdminStatus.ACTIVE)
                             .emailVerified(true)
-                            .otpEnabled(false)
+                            .otpSecret(otpSecret)
+                            .otpEnabled(true)
                             .loginFailCount(0)
                             .createdAt(LocalDateTime.now())
                             .updatedAt(LocalDateTime.now())
                             .build();
 
-                    return adminRepository.save(superAdmin);
+                    return adminRepository.save(superAdmin)
+                            .doOnSuccess(saved -> {
+                                log.info("========================================");
+                                log.info("슈퍼 관리자 OTP 설정 정보");
+                                log.info("Google Authenticator에 아래 URI를 등록하세요:");
+                                log.info("TOTP URI: {}", totpUri);
+                                log.info("또는 Secret Key를 직접 입력: {}", otpSecret);
+                                log.info("========================================");
+                            });
                 })
                 .doOnSuccess(admin -> log.info("슈퍼 관리자 계정 준비 완료: {} ({})", admin.getEmail(), admin.getRole()))
                 .doOnError(error -> log.error("슈퍼 관리자 계정 생성 실패", error))
