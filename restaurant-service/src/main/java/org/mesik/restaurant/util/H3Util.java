@@ -1,0 +1,93 @@
+package org.mesik.restaurant.util;
+
+import com.uber.h3core.H3Core;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
+ * H3 지리공간 인덱싱 유틸리티.
+ */
+@Slf4j
+@Component
+public class H3Util {
+
+    private final H3Core h3;
+
+    public H3Util() {
+        try {
+            this.h3 = H3Core.newInstance();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to initialize H3Core", e);
+        }
+    }
+
+    /**
+     * 위경도를 지정된 해상도의 H3 인덱스로 변환합니다.
+     *
+     * @param latitude   위도
+     * @param longitude  경도
+     * @param resolution H3 해상도 (0-15)
+     * @return H3 인덱스 문자열
+     */
+    public String latLngToCell(double latitude, double longitude, int resolution) {
+        try {
+            return h3.latLngToCellAddress(latitude, longitude, resolution);
+        } catch (Exception e) {
+            log.warn("Failed to generate H3 index at resolution {} for lat={}, lng={}: {}",
+                    resolution, latitude, longitude, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * H3 셀과 인접 셀의 인덱스를 반환합니다 (k-ring).
+     *
+     * @param h3Index H3 인덱스
+     * @param k       거리 (0=자기 자신, 1=인접 셀, ...)
+     * @return H3 인덱스 목록
+     */
+    public List<String> gridDisk(String h3Index, int k) {
+        try {
+            return h3.gridDisk(h3Index, k);
+        } catch (Exception e) {
+            log.warn("Failed to get grid disk for h3={}, k={}: {}", h3Index, k, e.getMessage());
+            return List.of(h3Index);
+        }
+    }
+
+    /**
+     * H3 인덱스의 유효성을 검사합니다.
+     *
+     * @param h3Index H3 인덱스
+     * @return 유효하면 true
+     */
+    public boolean isValid(String h3Index) {
+        if (h3Index == null || h3Index.isBlank()) {
+            return false;
+        }
+        try {
+            return h3.isValidCell(h3Index);
+        } catch (Exception e) {
+            log.debug("Invalid H3 index format: {}", h3Index);
+            return false;
+        }
+    }
+
+    /**
+     * H3 인덱스의 해상도를 반환합니다.
+     *
+     * @param h3Index H3 인덱스
+     * @return 해상도 (0-15)
+     */
+    public int getResolution(String h3Index) {
+        try {
+            return h3.getResolution(h3Index);
+        } catch (Exception e) {
+            log.warn("Failed to get resolution for h3={}: {}", h3Index, e.getMessage());
+            return -1;
+        }
+    }
+}
