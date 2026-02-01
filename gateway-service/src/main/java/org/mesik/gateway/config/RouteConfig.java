@@ -71,6 +71,11 @@ public class RouteConfig {
                         .path("/api/v1/users/**")
                         .uri(userServiceUri))
 
+                // Review Service - 레스토랑별 리뷰 (restaurant-service보다 먼저 정의해야 함)
+                .route("restaurant-reviews", r -> r
+                        .path("/api/v1/restaurants/*/reviews/**")
+                        .uri(reviewServiceUri))
+
                 // Restaurant Service
                 .route("restaurant-service", r -> r
                         .path("/api/v1/restaurants/**")

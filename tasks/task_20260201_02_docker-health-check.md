@@ -125,13 +125,22 @@
 - `mesik` 데이터베이스 생성 (MariaDB)
 - mailpit 컨테이너 시작 (docker_default 네트워크)
 
-### [ ] Phase 4: 종합 검증
+### [x] Phase 4: 종합 검증
+
+#### 4-0: RDB 테이블 검증 및 생성
+- [x] 1. matzip_user 데이터베이스 테이블 확인 → users, refresh_tokens, favorites 존재
+- [x] 2. matzip_review 데이터베이스 테이블 생성 → reviews, review_images, review_likes, reports
+- [x] 3. matzip_admin 데이터베이스 테이블 생성 → admins, admin_login_history
 
 #### 4-1: E2E 연결 테스트
-- [ ] 1. Gateway → User Service API 호출
-- [ ] 2. Gateway → Restaurant Service API 호출
-- [ ] 3. Gateway → Review Service API 호출
-- [ ] 4. 프론트엔드 → Gateway 연결 확인
+- [x] 1. Gateway → User Service API 호출 | 53d43ee
+- [x] 2. Gateway → Restaurant Service API 호출 (categories, nearby 정상 응답)
+- [x] 3. Gateway → Review Service API 호출 (라우팅 수정 포함)
+- [x] 4. 프론트엔드 → Gateway 연결 확인 (HTTP 200, CORS 정상)
+
+**라우팅 수정사항:**
+- `/api/v1/restaurants/*/reviews/**` 경로를 review-service로 라우팅하는 규칙 추가
+- 기존 `/api/v1/restaurants/**` 보다 먼저 매칭되도록 순서 조정
 
 ---
 
