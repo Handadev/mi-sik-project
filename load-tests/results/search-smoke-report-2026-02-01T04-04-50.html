@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search Test (smoke) - k6 Load Test Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 20px; border-radius: 12px; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; margin-bottom: 10px; }
+    .header .meta { opacity: 0.9; font-size: 0.9rem; }
+    .status { display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 600; margin-top: 10px; }
+    .status.pass { background: #10b981; }
+    .status.fail { background: #ef4444; }
+    .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h2 { font-size: 1.25rem; margin-bottom: 16px; color: #374151; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .metric { background: #f9fafb; padding: 16px; border-radius: 8px; }
+    .metric .label { font-size: 0.85rem; color: #6b7280; margin-bottom: 4px; }
+    .metric .value { font-size: 1.5rem; font-weight: 700; color: #111827; }
+    .metric .unit { font-size: 0.85rem; color: #6b7280; }
+    .metric.highlight { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .metric.highlight .label, .metric.highlight .unit { color: rgba(255,255,255,0.8); }
+    .metric.highlight .value { color: white; }
+    .metric.warn { border-left: 4px solid #f59e0b; }
+    .metric.error { border-left: 4px solid #ef4444; }
+    .metric.success { border-left: 4px solid #10b981; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f9fafb; font-weight: 600; color: #374151; }
+    .threshold-pass { color: #10b981; }
+    .threshold-fail { color: #ef4444; font-weight: 600; }
+    .footer { text-align: center; padding: 20px; color: #6b7280; font-size: 0.85rem; }
+    @media (max-width: 768px) {
+      .header h1 { font-size: 1.5rem; }
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Search Test (smoke)</h1>
+      <div class="meta">Generated: 2026-02-01T04:04:50.707Z</div>
+      <div class="meta">Test: search-smoke</div>
+      <span class="status pass">All Thresholds Passed</span>
+    </div>
+
+    <div class="card">
+      <h2>Overview</h2>
+      <div class="grid">
+        <div class="metric highlight">
+          <div class="label">Total Requests</div>
+          <div class="value">261</div>
+        </div>
+        <div class="metric success">
+          <div class="label">Error Rate</div>
+          <div class="value">0.00<span class="unit">%</span></div>
+        </div>
+        <div class="metric success">
+          <div class="label">P95 Response Time</div>
+          <div class="value">57<span class="unit">ms</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">Peak VUs</div>
+          <div class="value">3</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Response Time Distribution</h2>
+      <div class="grid">
+        <div class="metric">
+          <div class="label">Average</div>
+          <div class="value">31.69<span class="unit">ms</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">Minimum</div>
+          <div class="value">9.40<span class="unit">ms</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">Maximum</div>
+          <div class="value">213.26<span class="unit">ms</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">Median (P50)</div>
+          <div class="value">0.00<span class="unit">ms</span></div>
+        </div>
+        <div class="metric success">
+          <div class="label">P90</div>
+          <div class="value">42.52<span class="unit">ms</span></div>
+        </div>
+        <div class="metric success">
+          <div class="label">P95</div>
+          <div class="value">56.59<span class="unit">ms</span></div>
+        </div>
+        <div class="metric success">
+          <div class="label">P99</div>
+          <div class="value">0.00<span class="unit">ms</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Request Details</h2>
+      <div class="grid">
+        <div class="metric">
+          <div class="label">Iterations</div>
+          <div class="value">87</div>
+        </div>
+        <div class="metric">
+          <div class="label">Data Received</div>
+          <div class="value">234.24 KB</div>
+        </div>
+        <div class="metric">
+          <div class="label">Data Sent</div>
+          <div class="value">49.61 KB</div>
+        </div>
+        <div class="metric">
+          <div class="label">Blocked Time (avg)</div>
+          <div class="value">0.02<span class="unit">ms</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">Connecting Time (avg)</div>
+          <div class="value">0.00<span class="unit">ms</span></div>
+        </div>
+        <div class="metric">
+          <div class="label">TLS Handshake (avg)</div>
+          <div class="value">0.00<span class="unit">ms</span></div>
+        </div>
+      </div>
+    </div>
+
+    
+
+    <div class="footer">
+      <p>Generated by k6 Load Test Suite</p>
+      <p>PRD 8.1 Performance Goals: p95 &lt; 200ms, Error Rate &lt; 1%</p>
+    </div>
+  </div>
+</body>
+</html>
