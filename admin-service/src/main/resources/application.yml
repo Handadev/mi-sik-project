@@ -49,6 +49,12 @@ otp:
   time-step: 30
   code-digits: 6
 
+super-admin:
+  enabled: ${SUPER_ADMIN_ENABLED:true}
+  email: ${SUPER_ADMIN_EMAIL:superadmin@matzip.com}
+  password: ${SUPER_ADMIN_PASSWORD:SuperAdmin123!}
+  name: ${SUPER_ADMIN_NAME:슈퍼 관리자}
+
   grpc:
     client:
       channels:
