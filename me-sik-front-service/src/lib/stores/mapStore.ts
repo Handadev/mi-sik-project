@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Restaurant } from '@/types/restaurant'
+import { DEFAULT_CENTER, DEFAULT_ZOOM } from '@/lib/map'
 
 interface MapState {
   currentLocation: { lat: number; lng: number } | null
@@ -17,8 +18,8 @@ interface MapState {
 
 const initialState = {
   currentLocation: null,
-  mapCenter: { lat: 37.5665, lng: 126.978 }, // 서울시청 기본값
-  zoomLevel: 14,
+  mapCenter: DEFAULT_CENTER,
+  zoomLevel: DEFAULT_ZOOM,
   selectedRestaurant: null,
 }
 

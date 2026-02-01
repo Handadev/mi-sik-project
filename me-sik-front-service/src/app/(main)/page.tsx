@@ -13,6 +13,7 @@ import { useGeolocation, DEFAULT_POSITION } from '@/lib/hooks/useGeolocation'
 import { useMapMarkers } from '@/lib/hooks/map/useMapMarkers'
 import { useNearbyRestaurants } from '@/lib/hooks/useRestaurants'
 import type { MainCategory } from '@/types/restaurant'
+import { DEFAULT_ZOOM } from '@/lib/map'
 
 // 지도 컴포넌트 동적 임포트 (SSR 비활성화)
 const MapContainer = dynamic(
@@ -49,7 +50,6 @@ const CATEGORY_TO_MAIN: Record<string, MainCategory | undefined> = {
   '분식': 'KOREAN',
 }
 
-const DEFAULT_ZOOM = 14
 
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('')
