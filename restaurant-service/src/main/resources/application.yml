@@ -7,13 +7,11 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://${MONGODB_USERNAME:handa}:${MONGODB_PASSWORD:handaDev!1}@${MONGODB_HOST:localhost}:${MONGODB_PORT:27017}/${MONGODB_DATABASE:matZip}?authSource=admin
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/test}
       auto-index-creation: true
 
     redis:
-      host: ${VALKEY_HOST:localhost}
-      port: ${VALKEY_PORT:6379}
-      password: ${VALKEY_PASSWORD:}
+      url: ${SPRING_DATA_REDIS_URL:redis://localhost:6379}
 
   grpc:
     server:

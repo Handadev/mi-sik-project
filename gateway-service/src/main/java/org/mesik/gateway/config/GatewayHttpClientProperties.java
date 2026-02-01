@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Setter
 @Component
 @ConfigurationProperties(prefix = "http-client")
-public class HttpClientProperties {
+public class GatewayHttpClientProperties {
 
     /**
      * 최대 연결 수

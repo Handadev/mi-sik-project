@@ -19,7 +19,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class HttpClientConfig {
 
-    private final HttpClientProperties properties;
+    private final GatewayHttpClientProperties properties;
 
     /**
      * 커넥션 풀 프로바이더를 생성합니다.

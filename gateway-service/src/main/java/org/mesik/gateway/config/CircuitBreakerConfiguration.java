@@ -9,6 +9,7 @@ import io.github.resilience4j.retry.RetryRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 import java.time.Duration;
 
@@ -25,6 +26,7 @@ public class CircuitBreakerConfiguration {
      * user-service, restaurant-service, review-service에 적용.
      */
     @Bean
+    @Primary
     public CircuitBreakerRegistry defaultCircuitBreakerRegistry() {
         CircuitBreakerConfig config = CircuitBreakerConfig.custom()
                 .failureRateThreshold(50)  // 실패율 50% 이상 시 OPEN

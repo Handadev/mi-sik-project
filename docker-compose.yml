@@ -32,8 +32,8 @@ services:
       ADMIN_SERVICE_PORT: 8084
       STATS_SERVICE_HOST: stats-service
       STATS_SERVICE_PORT: 8085
-      # Valkey (Rate Limiting) - 외부 Docker
-      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
+      # Valkey (Rate Limiting) - docker_default 네트워크의 valkey 컨테이너
+      VALKEY_HOST: valkey
       VALKEY_PORT: 6379
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JWT (Public Key Only)
@@ -48,6 +48,7 @@ services:
       - "${GATEWAY_SERVICE_PORT:-8080}:8080"
     networks:
       - matzip-network
+      - docker_default
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 30s
@@ -65,13 +66,13 @@ services:
       # Server
       USER_SERVICE_PORT: 8081
       USER_GRPC_PORT: 9091
-      # Database - 외부 Docker MariaDB
-      MARIADB_HOST: ${MARIADB_HOST:-host.docker.internal}
+      # Database - docker_default 네트워크의 mariadb 컨테이너
+      MARIADB_HOST: mariadb
       MARIADB_PORT: 3306
       MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:-handaDev!1}
-      # Valkey (Redis) - 외부 Docker
-      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
+      # Valkey (Redis) - docker_default 네트워크의 valkey 컨테이너
+      VALKEY_HOST: valkey
       VALKEY_PORT: 6379
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
       # JWT
@@ -94,6 +95,7 @@ services:
       - "${USER_SERVICE_GRPC_PORT:-9091}:9091"
     networks:
       - matzip-network
+      - docker_default
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
       interval: 30s
@@ -111,16 +113,10 @@ services:
       # Server
       RESTAURANT_SERVICE_PORT: 8082
       RESTAURANT_GRPC_PORT: 9092
-      # MongoDB - 외부 Docker
-      MONGODB_HOST: ${MONGODB_HOST:-host.docker.internal}
-      MONGODB_PORT: 27017
-      MONGODB_USERNAME: ${MONGODB_USERNAME:-handa}
-      MONGODB_PASSWORD: ${MONGODB_PASSWORD:-handaDev!1}
-      MONGODB_DATABASE: ${MONGODB_DATABASE:-matZip}
-      # Valkey (Redis) - 외부 Docker
-      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
-      VALKEY_PORT: 6379
-      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
+      # MongoDB - URI 형식으로 직접 지정 (DB명: matZip)
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGODB_USERNAME:-handa}:${MONGODB_PASSWORD:-handaDev!1}@docker-mongo-1:27017/matZip?authSource=admin
+      # Valkey (Redis) - URI 형식으로 직접 지정
+      SPRING_DATA_REDIS_URL: redis://:${VALKEY_PASSWORD:-handaDev!1}@valkey:6379
       # JVM
       JAVA_OPTS: >-
         -XX:+UseContainerSupport
@@ -132,6 +128,7 @@ services:
       - "${RESTAURANT_SERVICE_GRPC_PORT:-9092}:9092"
     networks:
       - matzip-network
+      - docker_default
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
       interval: 30s
@@ -149,16 +146,16 @@ services:
       # Server
       REVIEW_SERVICE_PORT: 8083
       REVIEW_GRPC_PORT: 9093
-      # Database - 외부 Docker MariaDB
-      MARIADB_HOST: ${MARIADB_HOST:-host.docker.internal}
+      # Database - docker_default 네트워크의 mariadb 컨테이너
+      MARIADB_HOST: mariadb
       MARIADB_PORT: 3306
       MARIADB_USERNAME: ${MARIADB_USERNAME:-root}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:-handaDev!1}
-      # Valkey (Redis) - 외부 Docker
-      VALKEY_HOST: ${VALKEY_HOST:-host.docker.internal}
+      # Valkey (Redis) - docker_default 네트워크의 valkey 컨테이너
+      VALKEY_HOST: valkey
       VALKEY_PORT: 6379
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:-handaDev!1}
-      # gRPC Client - restaurant-service
+      # gRPC Client - restaurant-service (matzip-network)
       RESTAURANT_GRPC_HOST: restaurant-service
       RESTAURANT_GRPC_PORT: 9092
       # JVM
@@ -172,6 +169,7 @@ services:
       - "${REVIEW_SERVICE_GRPC_PORT:-9093}:9093"
     networks:
       - matzip-network
+      - docker_default
     depends_on:
       restaurant-service:
         condition: service_healthy
@@ -400,3 +398,6 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/16
+  # 외부 DB 컨테이너들이 사용하는 네트워크
+  docker_default:
+    external: true
