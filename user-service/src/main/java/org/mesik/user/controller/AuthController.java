@@ -115,7 +115,7 @@ public class AuthController {
     private void setRefreshTokenCookie(ServerWebExchange exchange, String token) {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, token)
                 .httpOnly(true)
-                .secure(true)
+                .secure(false)
                 .sameSite("Strict")
                 .path(COOKIE_PATH)
                 .maxAge(REFRESH_TOKEN_MAX_AGE)
@@ -138,7 +138,7 @@ public class AuthController {
     private void clearRefreshTokenCookie(ServerWebExchange exchange) {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, "")
                 .httpOnly(true)
-                .secure(true)
+                .secure(false)
                 .sameSite("Strict")
                 .path(COOKIE_PATH)
                 .maxAge(0)
