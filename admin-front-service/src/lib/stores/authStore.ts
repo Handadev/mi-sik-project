@@ -2,6 +2,21 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Admin, AuthStatus } from '@/types/auth'
 
+// Cookie utilities
+const COOKIE_NAME = 'admin-access-token'
+const COOKIE_MAX_AGE = 60 * 60 * 24 // 24 hours
+
+function setCookie(name: string, value: string, maxAge: number) {
+  if (typeof document === 'undefined') return
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`
+}
+
+function deleteCookie(name: string) {
+  if (typeof document === 'undefined') return
+  document.cookie = `${name}=; Path=/; Max-Age=0`
+}
+
 interface AuthState {
   admin: Admin | null
   accessToken: string | null
@@ -12,6 +27,7 @@ interface AuthState {
 
   // Actions
   setAdmin: (admin: Admin | null) => void
+  setAccessToken: (accessToken: string) => void
   setTokens: (accessToken: string, refreshToken: string) => void
   setTempToken: (tempToken: string, expiresInSeconds?: number) => void
   setStatus: (status: AuthStatus) => void
@@ -33,14 +49,26 @@ export const useAuthStore = create<AuthState>()(
 
       setAdmin: (admin) => set({ admin }),
 
-      setTokens: (accessToken, refreshToken) =>
+      setAccessToken: (accessToken) => {
+        setCookie(COOKIE_NAME, accessToken, COOKIE_MAX_AGE)
+        set({
+          accessToken,
+          tempToken: null,
+          otpExpiresAt: null,
+          status: 'authenticated',
+        })
+      },
+
+      setTokens: (accessToken, refreshToken) => {
+        setCookie(COOKIE_NAME, accessToken, COOKIE_MAX_AGE)
         set({
           accessToken,
           refreshToken,
           tempToken: null,
           otpExpiresAt: null,
           status: 'authenticated',
-        }),
+        })
+      },
 
       setTempToken: (tempToken, expiresInSeconds = 300) =>
         set({
@@ -57,7 +85,8 @@ export const useAuthStore = create<AuthState>()(
           otpExpiresAt: null,
         }),
 
-      logout: () =>
+      logout: () => {
+        deleteCookie(COOKIE_NAME)
         set({
           admin: null,
           accessToken: null,
@@ -65,7 +94,8 @@ export const useAuthStore = create<AuthState>()(
           tempToken: null,
           otpExpiresAt: null,
           status: 'unauthenticated',
-        }),
+        })
+      },
 
       isOtpExpired: () => {
         const { otpExpiresAt } = get()

@@ -22,7 +22,7 @@ type LoginStep = 'credentials' | 'otp'
 export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { setTokens, setTempToken, tempToken, getRemainingOtpTime, isOtpExpired } = useAuthStore()
+  const { setAccessToken, setTempToken, tempToken, getRemainingOtpTime, isOtpExpired } = useAuthStore()
 
   const [step, setStep] = useState<LoginStep>('credentials')
   const [showPassword, setShowPassword] = useState(false)
@@ -100,8 +100,9 @@ export function LoginForm() {
           otpCode: otp,
         })
 
-        if (response.data?.accessToken && response.data?.refreshToken) {
-          setTokens(response.data.accessToken, response.data.refreshToken)
+        // refreshToken은 httpOnly 쿠키로 전송되므로 accessToken만 확인
+        if (response.data?.accessToken) {
+          setAccessToken(response.data.accessToken)
           router.push(callbackUrl)
         }
       } catch (error) {
@@ -114,7 +115,7 @@ export function LoginForm() {
         setIsOtpLoading(false)
       }
     },
-    [tempToken, isOtpExpired, setTokens, router, callbackUrl]
+    [tempToken, isOtpExpired, setAccessToken, router, callbackUrl]
   )
 
   const handleBackToCredentials = () => {
