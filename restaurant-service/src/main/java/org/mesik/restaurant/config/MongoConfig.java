@@ -5,13 +5,21 @@ import com.mongodb.MongoClientSettings;
 import com.mongodb.reactivestreams.client.MongoClient;
 import com.mongodb.reactivestreams.client.MongoClients;
 import lombok.extern.slf4j.Slf4j;
+import org.mesik.restaurant.config.converter.MainCategoryReadConverter;
+import org.mesik.restaurant.config.converter.MichelinTypeReadConverter;
+import org.mesik.restaurant.config.converter.ParkingStatusReadConverter;
+import org.mesik.restaurant.config.converter.ProvinceReadConverter;
+import org.mesik.restaurant.config.converter.RibbonTypeReadConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.mongodb.config.AbstractReactiveMongoConfiguration;
 import org.springframework.data.mongodb.config.EnableReactiveMongoAuditing;
+import org.springframework.data.mongodb.core.convert.MongoCustomConversions;
 import org.springframework.data.mongodb.repository.config.EnableReactiveMongoRepositories;
+
+import java.util.List;
 
 @Slf4j
 @Configuration
@@ -40,5 +48,17 @@ public class MongoConfig extends AbstractReactiveMongoConfiguration {
                 .applyConnectionString(connectionString)
                 .build();
         return MongoClients.create(settings);
+    }
+
+    @Bean
+    @Override
+    public MongoCustomConversions customConversions() {
+        return new MongoCustomConversions(List.of(
+                new ProvinceReadConverter(),
+                new MichelinTypeReadConverter(),
+                new RibbonTypeReadConverter(),
+                new ParkingStatusReadConverter(),
+                new MainCategoryReadConverter()
+        ));
     }
 }
