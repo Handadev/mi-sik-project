@@ -17,25 +17,23 @@ class MichelinTypeReadConverterTest {
     }
 
     @Test
-    @DisplayName("enum 이름으로 변환")
-    void convertFromEnumName() {
+    @DisplayName("스타 등급 변환")
+    void convertStarTypes() {
         assertThat(converter.convert("ONE_STAR")).isEqualTo(MichelinType.ONE_STAR);
-        assertThat(converter.convert("TWO_STAR")).isEqualTo(MichelinType.TWO_STAR);
-        assertThat(converter.convert("THREE_STAR")).isEqualTo(MichelinType.THREE_STAR);
+        assertThat(converter.convert("TWO_STARS")).isEqualTo(MichelinType.TWO_STAR);
+        assertThat(converter.convert("THREE_STARS")).isEqualTo(MichelinType.THREE_STAR);
     }
 
     @Test
-    @DisplayName("다양한 형식으로 변환")
-    void convertFromVariousFormats() {
-        // STAR_N 형식
-        assertThat(converter.convert("STAR_1")).isEqualTo(MichelinType.ONE_STAR);
-        assertThat(converter.convert("STAR_2")).isEqualTo(MichelinType.TWO_STAR);
-        assertThat(converter.convert("STAR_3")).isEqualTo(MichelinType.THREE_STAR);
+    @DisplayName("빕 구르망 변환")
+    void convertBibGourmand() {
+        assertThat(converter.convert("BIB_GOURMAND")).isEqualTo(MichelinType.BIB_GOURMAND);
+    }
 
-        // 숫자만
-        assertThat(converter.convert("1")).isEqualTo(MichelinType.ONE_STAR);
-        assertThat(converter.convert("2")).isEqualTo(MichelinType.TWO_STAR);
-        assertThat(converter.convert("3")).isEqualTo(MichelinType.THREE_STAR);
+    @Test
+    @DisplayName("미슐랭 셀렉션 변환")
+    void convertSelected() {
+        assertThat(converter.convert("selected")).isEqualTo(MichelinType.SELECTED);
     }
 
     @Test
@@ -47,10 +45,9 @@ class MichelinTypeReadConverterTest {
     }
 
     @Test
-    @DisplayName("미슐랭 등급이 아닌 값은 null 반환")
-    void convertNonStarValue() {
-        assertThat(converter.convert("selected")).isNull();
-        assertThat(converter.convert("bib_gourmand")).isNull();
+    @DisplayName("알 수 없는 값은 null 반환")
+    void convertUnknownValue() {
         assertThat(converter.convert("UNKNOWN")).isNull();
+        assertThat(converter.convert("INVALID")).isNull();
     }
 }

@@ -9,13 +9,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MichelinTypeTest {
 
     @Test
-    @DisplayName("MichelinType은 3개의 값을 가진다")
-    void shouldHaveThreeValues() {
+    @DisplayName("MichelinType은 5개의 값을 가진다")
+    void shouldHaveFiveValues() {
         // given & when
         MichelinType[] values = MichelinType.values();
 
         // then
-        assertThat(values).hasSize(3);
+        assertThat(values).hasSize(5);
     }
 
     @Test
@@ -49,5 +49,27 @@ class MichelinTypeTest {
         // then
         assertThat(michelinType.getStarCount()).isEqualTo(3);
         assertThat(michelinType.getDescription()).isEqualTo("미슐랭 3스타");
+    }
+
+    @Test
+    @DisplayName("BIB_GOURMAND는 빕 구르망을 나타낸다")
+    void bibGourmandShouldRepresentBibGourmand() {
+        // given
+        MichelinType michelinType = MichelinType.BIB_GOURMAND;
+
+        // then
+        assertThat(michelinType.getStarCount()).isEqualTo(0);
+        assertThat(michelinType.getDescription()).isEqualTo("빕 구르망");
+    }
+
+    @Test
+    @DisplayName("SELECTED는 미슐랭 셀렉션을 나타낸다")
+    void selectedShouldRepresentSelected() {
+        // given
+        MichelinType michelinType = MichelinType.SELECTED;
+
+        // then
+        assertThat(michelinType.getStarCount()).isEqualTo(0);
+        assertThat(michelinType.getDescription()).isEqualTo("미슐랭 셀렉션");
     }
 }
