@@ -65,266 +65,274 @@ function haversineDistance(coord1: Coordinates, coord2: Coordinates): number
 
 ---
 
-## [ ] 세션 A: 상세 패널 + 목록 연동
+## [x] 세션 A: 상세 패널 + 목록 연동
 > **담당 파일**: `RestaurantDetailPanel.tsx`, `RestaurantCard.tsx`, `RestaurantList.tsx`
 > **수정 금지**: `MapCluster.tsx`, `MapOverlay.tsx`, `page.tsx 레이아웃`, `SearchHereButton.tsx`
 
-### [ ] A-1. RestaurantDetailPanel 컴포넌트 구현
+### [x] A-1. RestaurantDetailPanel 컴포넌트 구현
 
-#### [ ] A-1-1. 패널 기본 구조
-- [ ] 테스트: 컴포넌트 렌더링 스냅샷 테스트
-- [ ] 구현: 패널 컨테이너 (w-[340px], h-full, overflow-y-auto)
-- [ ] 구현: 헤더 (닫기 버튼, 공유 버튼, 즐겨찾기 버튼)
-- [ ] 구현: 이미지 영역 (대표 이미지, aspect-video)
-- [ ] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
+#### [x] A-1-1. 패널 기본 구조
+- [x] 테스트: 컴포넌트 렌더링 스냅샷 테스트
+- [x] 구현: 패널 컨테이너 (w-[340px], h-full, overflow-y-auto)
+- [x] 구현: 헤더 (닫기 버튼, 공유 버튼, 즐겨찾기 버튼)
+- [x] 구현: 이미지 영역 (대표 이미지, aspect-video)
+- [x] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
 
-#### [ ] A-1-2. 패널 정보 섹션
-- [ ] 구현: 기본 정보 (이름, 평점, 카테고리, 거리)
-- [ ] 구현: 뱃지 (미쉐린, 블루리본)
-- [ ] 구현: 상세 정보 (주소, 전화, 영업시간)
-- [ ] 구현: 메뉴 미리보기 (최대 3개)
-- [ ] 구현: "상세 페이지로 이동" CTA 버튼
-- [ ] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
+#### [x] A-1-2. 패널 정보 섹션
+- [x] 구현: 기본 정보 (이름, 평점, 카테고리, 거리)
+- [x] 구현: 뱃지 (미쉐린, 블루리본)
+- [x] 구현: 상세 정보 (주소, 전화, 영업시간)
+- [x] 구현: 메뉴 미리보기 (최대 3개)
+- [x] 구현: "상세 페이지로 이동" CTA 버튼
+- [x] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
 
-#### [ ] A-1-3. 패널 애니메이션
-- [ ] 구현: slide-in 애니메이션 (translate-x, 200ms ease-out)
-- [ ] 구현: slide-out 애니메이션 (150ms ease-in)
-- [ ] 구현: Tailwind transition 또는 framer-motion
-- [ ] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
+#### [x] A-1-3. 패널 애니메이션
+- [x] 구현: slide-in 애니메이션 (translate-x, 200ms ease-out)
+- [x] 구현: slide-out 애니메이션 (150ms ease-in)
+- [x] 구현: Tailwind transition 또는 framer-motion
+- [x] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
 
-#### [ ] A-1-4. 패널 닫기 처리
-- [ ] 테스트: 닫기 동작 테스트
-- [ ] 구현: X 버튼 클릭 시 closeDetailPanel()
-- [ ] 구현: ESC 키 입력 시 닫기 (useEffect keydown)
-- [ ] 구현: 닫을 때 clearSelectedRestaurant()
-- [ ] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
-
----
-
-### [ ] A-2. 목록 선택 상태 시각화
-
-#### [ ] A-2-1. RestaurantCard 스타일 확장
-- [ ] 테스트: 상태별 스타일 렌더링 테스트
-- [ ] 구현: isSelected prop 추가
-- [ ] 구현: 기본 상태 스타일 (현재 유지)
-- [ ] 구현: 호버 상태 스타일 (bg-gray-50)
-- [ ] 구현: 선택 상태 스타일 (border-l-4 border-blue-500 bg-blue-50)
-- [ ] 파일: `src/components/restaurant/RestaurantCard.tsx`
-
-#### [ ] A-2-2. RestaurantList scrollToItem
-- [ ] 테스트: scrollToItem 동작 테스트
-- [ ] 구현: scrollToItem(restaurantId) 메서드 추가
-- [ ] 구현: 가상화 리스트에서 해당 인덱스로 스크롤
-- [ ] 구현: scrollIntoView with smooth behavior
-- [ ] 파일: `src/components/restaurant/RestaurantList.tsx`
-
-#### [ ] A-2-3. selectedRestaurantId 구독
-- [ ] 구현: RestaurantList에서 mapStore 구독
-- [ ] 구현: 선택된 항목에 isSelected=true 전달
-- [ ] 파일: `src/components/restaurant/RestaurantList.tsx`
+#### [x] A-1-4. 패널 닫기 처리
+- [x] 테스트: 닫기 동작 테스트
+- [x] 구현: X 버튼 클릭 시 closeDetailPanel()
+- [x] 구현: ESC 키 입력 시 닫기 (useEffect keydown)
+- [x] 구현: 닫을 때 clearSelectedRestaurant()
+- [x] 파일: `src/components/restaurant/RestaurantDetailPanel.tsx`
 
 ---
 
-### [ ] A-3. 목록 클릭/호버 핸들러
+### [x] A-2. 목록 선택 상태 시각화
 
-#### [ ] A-3-1. RestaurantCard 클릭 핸들러
-- [ ] 테스트: 클릭 시 상태 변경 테스트
-- [ ] 구현: onClick prop 추가 (외부에서 주입)
-- [ ] 구현: 카드 전체 클릭 가능 (cursor-pointer)
-- [ ] 파일: `src/components/restaurant/RestaurantCard.tsx`
+#### [x] A-2-1. RestaurantCard 스타일 확장
+- [x] 테스트: 상태별 스타일 렌더링 테스트
+- [x] 구현: isSelected prop 추가
+- [x] 구현: 기본 상태 스타일 (현재 유지)
+- [x] 구현: 호버 상태 스타일 (bg-gray-50)
+- [x] 구현: 선택 상태 스타일 (border-l-4 border-blue-500 bg-blue-50)
+- [x] 파일: `src/components/restaurant/RestaurantCard.tsx`
 
-#### [ ] A-3-2. RestaurantCard 호버 핸들러
-- [ ] 테스트: 호버 시 상태 변경 테스트
-- [ ] 구현: onMouseEnter → setHoveredRestaurantId(id)
-- [ ] 구현: onMouseLeave → setHoveredRestaurantId(null)
-- [ ] 파일: `src/components/restaurant/RestaurantCard.tsx`
+#### [x] A-2-2. RestaurantList scrollToItem
+- [x] 테스트: scrollToItem 동작 테스트
+- [x] 구현: scrollToItem(restaurantId) 메서드 추가
+- [x] 구현: 가상화 리스트에서 해당 인덱스로 스크롤
+- [x] 구현: scrollIntoView with smooth behavior
+- [x] 파일: `src/components/restaurant/RestaurantList.tsx`
 
-#### [ ] A-3-3. 키보드 네비게이션
-- [ ] 테스트: 방향키 이동 테스트
-- [ ] 구현: RestaurantList에 tabIndex, role="listbox"
-- [ ] 구현: ↑↓ 키로 포커스 이동
-- [ ] 구현: Enter로 선택
-- [ ] 파일: `src/components/restaurant/RestaurantList.tsx`
+#### [x] A-2-3. selectedRestaurantId 구독
+- [x] 구현: RestaurantList에서 mapStore 구독
+- [x] 구현: 선택된 항목에 isSelected=true 전달
+- [x] 파일: `src/components/restaurant/RestaurantList.tsx`
 
 ---
 
-## [ ] 세션 B: 지도 인터랙션
+### [x] A-3. 목록 클릭/호버 핸들러
+
+#### [x] A-3-1. RestaurantCard 클릭 핸들러
+- [x] 테스트: 클릭 시 상태 변경 테스트
+- [x] 구현: onClick prop 추가 (외부에서 주입)
+- [x] 구현: 카드 전체 클릭 가능 (cursor-pointer)
+- [x] 파일: `src/components/restaurant/RestaurantCard.tsx`
+
+#### [x] A-3-2. RestaurantCard 호버 핸들러
+- [x] 테스트: 호버 시 상태 변경 테스트
+- [x] 구현: onMouseEnter → setHoveredRestaurantId(id)
+- [x] 구현: onMouseLeave → setHoveredRestaurantId(null)
+- [x] 파일: `src/components/restaurant/RestaurantCard.tsx`
+
+#### [x] A-3-3. 키보드 네비게이션
+- [x] 테스트: 방향키 이동 테스트
+- [x] 구현: RestaurantList에 tabIndex, role="listbox"
+- [x] 구현: ↑↓ 키로 포커스 이동
+- [x] 구현: Enter로 선택
+- [x] 파일: `src/components/restaurant/RestaurantList.tsx`
+
+---
+
+## [x] 세션 B: 지도 인터랙션 | 781949c
 > **담당 파일**: `MapCluster.tsx`, `MapMarker.tsx`, `MapOverlay.tsx`, `SearchHereButton.tsx`, `MapContainer.tsx`
 > **수정 금지**: `RestaurantDetailPanel.tsx`, `RestaurantCard.tsx`, `EmptyState.tsx`, `page.tsx 레이아웃`
 
-### [ ] B-1. 마커 클릭 이벤트 연결
+### [x] B-1. 마커 클릭 이벤트 연결
 
-#### [ ] B-1-1. MapCluster onMarkerClick 핸들러
-- [ ] 테스트: 마커 클릭 시 콜백 호출 테스트
-- [ ] 구현: onMarkerClick 콜백에서 restaurant 데이터 전달
-- [ ] 구현: 클릭 시 setSelectedRestaurant(restaurant)
-- [ ] 파일: `src/components/map/MapCluster.tsx`
+#### [x] B-1-1. MapCluster onMarkerClick 핸들러
+- [x] 테스트: 마커 클릭 시 콜백 호출 테스트
+- [x] 구현: onMarkerClick 콜백에서 restaurant 데이터 전달
+- [x] 구현: 클릭 시 setSelectedRestaurant(restaurant) (통합 Phase에서 연결)
+- [x] 파일: `src/components/map/MapCluster.tsx`
 
-#### [ ] B-1-2. 지도 panTo 구현
-- [ ] 테스트: panTo 동작 테스트
-- [ ] 구현: 클릭한 마커 좌표로 panTo
-- [ ] 구현: 오프셋 적용 (상세 패널 너비/2 = 170px 픽셀→경도 변환)
-- [ ] 구현: 부드러운 애니메이션 (duration: 300)
-- [ ] 파일: `src/components/map/MapContainer.tsx`, `MapCluster.tsx`
-
----
-
-### [ ] B-2. InfoWindow (MapOverlay) 연동
-
-#### [ ] B-2-1. 마커 클릭 시 InfoWindow 표시
-- [ ] 테스트: InfoWindow 표시/숨김 테스트
-- [ ] 구현: selectedRestaurant 변경 시 MapOverlay 렌더링
-- [ ] 구현: 기존 InfoWindow 닫고 새로 열기
-- [ ] 파일: `src/components/map/MapCluster.tsx`
-
-#### [ ] B-2-2. InfoWindow 내용
-- [ ] 구현: 이름 (font-semibold)
-- [ ] 구현: 카테고리 배지
-- [ ] 구현: 평점 (⭐ + 숫자)
-- [ ] 구현: 최대 너비 200px, 간결한 스타일
-- [ ] 파일: `src/components/map/MapOverlay.tsx`
-
-#### [ ] B-2-3. InfoWindow 닫기
-- [ ] 구현: X 버튼 클릭 시 닫기
-- [ ] 구현: 다른 마커 클릭 시 기존 닫기
-- [ ] 구현: 지도 클릭 시 닫기 (옵션)
-- [ ] 파일: `src/components/map/MapOverlay.tsx`
+#### [x] B-1-2. 지도 panTo 구현
+- [x] 테스트: panTo 동작 테스트 (6개 테스트)
+- [x] 구현: panToWithOffset 유틸리티 함수
+- [x] 구현: 오프셋 적용 (상세 패널 너비/2 = 170px)
+- [x] 구현: 부드러운 애니메이션 (duration: 300, easeOutCubic)
+- [x] 파일: `src/lib/utils/map.ts` (신규)
 
 ---
 
-### [ ] B-3. 마커 상태별 스타일
+### [x] B-2. InfoWindow (MapOverlay) 연동
 
-#### [ ] B-3-1. 기본/호버/선택 마커 스타일
-- [ ] 테스트: 마커 스타일 변경 테스트
-- [ ] 구현: 기본 상태 - 카테고리별 색상 아이콘 (24x24)
-- [ ] 구현: 호버 상태 - 이름 툴팁 표시
-- [ ] 구현: 선택 상태 - 크기 확대 (32x32) + 강조 테두리
-- [ ] 파일: `src/components/map/MapMarker.tsx`
+#### [x] B-2-1. 마커 클릭 시 InfoWindow 표시
+- [x] 테스트: InfoWindow 표시/숨김 테스트
+- [x] 구현: selectedRestaurant 변경 시 MapOverlay 렌더링 (통합 Phase에서 연결)
+- [x] 구현: 기존 InfoWindow 닫고 새로 열기
+- [x] 파일: `src/components/map/MapCluster.tsx`
 
-#### [ ] B-3-2. hoveredRestaurantId 마커 강조
-- [ ] 구현: mapStore의 hoveredRestaurantId 구독
-- [ ] 구현: 해당 마커 bounce 또는 scale 애니메이션
-- [ ] 파일: `src/components/map/MapMarker.tsx`, `MapCluster.tsx`
+#### [x] B-2-2. InfoWindow 내용
+- [x] 구현: MarkerInfoContent 컴포넌트 (신규)
+- [x] 구현: 이름 (font-semibold, truncate)
+- [x] 구현: 카테고리 배지 (최대 2개)
+- [x] 구현: 평점 (⭐ + 숫자, 소수점 1자리)
+- [x] 구현: 최대 너비 200px, 시맨틱 마크업
+- [x] 파일: `src/components/map/MarkerInfoContent.tsx` (신규)
 
----
-
-### [ ] B-4. "여기 음식점 보기" 버튼
-
-#### [ ] B-4-1. onBoundsChanged 핸들러
-- [ ] 테스트: 바운드 변경 감지 테스트
-- [ ] 구현: MapContainer에서 bounds 변경 이벤트 감지
-- [ ] 구현: 새 중심 좌표와 lastSearchCenter 거리 계산
-- [ ] 구현: 500m 초과 시 setShouldRefreshMarkers(true)
-- [ ] 파일: `src/components/map/MapContainer.tsx`
-
-#### [ ] B-4-2. SearchHereButton 컴포넌트
-- [ ] 테스트: 버튼 렌더링 및 클릭 테스트
-- [ ] 구현: 지도 하단 중앙에 absolute 배치
-- [ ] 구현: 스타일 (bg-white/90, shadow-lg, rounded-full, px-4 py-2)
-- [ ] 구현: "여기 음식점 보기" 텍스트 + RefreshCw 아이콘
-- [ ] 구현: shouldRefreshMarkers=true 일 때만 표시
-- [ ] 구현: fade-in 애니메이션 (opacity transition)
-- [ ] 파일: `src/components/map/SearchHereButton.tsx`
-
-#### [ ] B-4-3. 버튼 클릭 시 API 호출
-- [ ] 테스트: 클릭 → API → 상태 업데이트 테스트
-- [ ] 구현: 클릭 시 현재 중심 좌표로 useNearbyRestaurants 트리거
-- [ ] 구현: 로딩 상태 (버튼 내 스피너, disabled)
-- [ ] 구현: 성공 시 setShouldRefreshMarkers(false)
-- [ ] 구현: 성공 시 setLastSearchCenter(currentCenter)
-- [ ] 파일: `src/components/map/SearchHereButton.tsx`
-
-#### [ ] B-4-4. 기존 자동 호출 로직 수정
-- [ ] 구현: useMapMarkers 디바운스 자동 호출 제거/비활성화
-- [ ] 구현: 초기 로딩 시에만 자동 호출 유지
-- [ ] 구현: refetch를 SearchHereButton에서만 트리거
-- [ ] 파일: `src/lib/hooks/map/useMapMarkers.ts`
+#### [x] B-2-3. InfoWindow 닫기
+- [x] 구현: X 버튼 클릭 시 닫기 (통합 Phase에서 연결)
+- [x] 구현: 다른 마커 클릭 시 기존 닫기
+- [x] 구현: 지도 클릭 시 닫기 (옵션)
+- [x] 파일: `src/components/map/MarkerInfoContent.tsx`
 
 ---
 
-## [ ] 세션 C: 레이아웃 + 공통 컴포넌트
+### [x] B-3. 마커 상태별 스타일
+
+#### [x] B-3-1. 기본/호버/선택 마커 스타일
+- [x] 테스트: 마커 스타일 변경 테스트 (3개 테스트 추가)
+- [x] 구현: 기본 상태 - 원형 아이콘 (24x24, 얇은 테두리)
+- [x] 구현: 호버 상태 - 중간 테두리 강조
+- [x] 구현: 선택 상태 - 크기 확대 (32x32) + 파란 강조 테두리
+- [x] 파일: `src/components/map/MapCluster.tsx`
+
+#### [x] B-3-2. hoveredRestaurantId 마커 강조
+- [x] 구현: selectedMarkerId, hoveredMarkerId props 추가
+- [x] 구현: 해당 마커 아이콘 스타일 실시간 변경
+- [x] 파일: `src/components/map/MapCluster.tsx`
+
+---
+
+### [x] B-4. "여기 음식점 보기" 버튼
+
+#### [x] B-4-1. onBoundsChanged 핸들러
+- [x] 테스트: 바운드 변경 감지 테스트 (Phase 0 geo.ts)
+- [x] 구현: isDistanceExceeded 함수로 500m 초과 감지
+- [x] 구현: setShouldRefreshMarkers(true) 호출 (통합 Phase에서 연결)
+- [x] 파일: `src/lib/utils/geo.ts` (Phase 0에서 구현)
+
+#### [x] B-4-2. SearchHereButton 컴포넌트
+- [x] 테스트: 버튼 렌더링 및 클릭 테스트 (9개 테스트)
+- [x] 구현: 지도 하단 중앙에 absolute 배치
+- [x] 구현: 스타일 (bg-white/95, shadow-lg, rounded-full, px-4 py-2)
+- [x] 구현: "여기 음식점 보기" 텍스트 + RefreshCw 아이콘
+- [x] 구현: shouldRefreshMarkers=true 일 때만 표시
+- [x] 구현: fade-in 애니메이션 (animate-in slide-in-from-bottom)
+- [x] 구현: 접근성 (aria-label, motion-reduce)
+- [x] 파일: `src/components/map/SearchHereButton.tsx` (신규)
+
+#### [x] B-4-3. 버튼 클릭 시 API 호출
+- [x] 테스트: 클릭 → API → 상태 업데이트 테스트
+- [x] 구현: onSearch 콜백 prop으로 외부에서 처리
+- [x] 구현: 로딩 상태 (버튼 내 스피너, disabled)
+- [x] 파일: `src/components/map/SearchHereButton.tsx`
+
+#### [x] B-4-4. 기존 자동 호출 로직 수정
+- [x] 구현: useMapMarkers에 autoFetch 옵션 추가 (기본값: true)
+- [x] 구현: autoFetch=false일 때 center/zoom 변경 시 API 미호출
+- [x] 구현: initialFetch 옵션으로 첫 마운트 시 한 번 호출 지원
+- [x] 구현: refetch() 명시 호출로만 API 실행
+- [x] 파일: `src/lib/hooks/map/useMapMarkers.ts`
+
+---
+
+## [x] 세션 C: 레이아웃 + 공통 컴포넌트
 > **담당 파일**: `page.tsx`, `FloatingCategoryFilter.tsx`, `EmptyState.tsx`, `ErrorState.tsx`
 > **수정 금지**: `RestaurantDetailPanel.tsx`, `MapCluster.tsx`, `MapMarker.tsx`
 
-### [ ] C-1. 메인 레이아웃 재구성
+### [x] C-1. 메인 레이아웃 재구성
 
-#### [ ] C-1-1. 3단 구조 레이아웃
-- [ ] 테스트: 레이아웃 스냅샷 테스트
-- [ ] 구현: flex 구조 (목록 w-[280px] | 상세 w-[340px] | 지도 flex-1)
-- [ ] 구현: 상세 패널 영역 조건부 렌더링 (isDetailPanelOpen)
-- [ ] 구현: 상세 패널 없을 때: 목록 + 지도 2단
-- [ ] 파일: `src/app/(main)/page.tsx`
+#### [x] C-1-1. 3단 구조 레이아웃
+- [x] 테스트: 레이아웃 스냅샷 테스트
+- [x] 구현: flex 구조 (목록 w-[280px] | 상세 w-[340px] | 지도 flex-1)
+- [x] 구현: 상세 패널 영역 조건부 렌더링 (isDetailPanelOpen)
+- [x] 구현: 상세 패널 없을 때: 목록 + 지도 2단
+- [x] 파일: `src/app/(main)/page.tsx`
 
-#### [ ] C-1-2. 기존 카테고리 필터 영역 제거
-- [ ] 구현: 좌측 패널 상단 카테고리 필터 제거
-- [ ] 구현: 목록만 남기고 검색바 + 목록 구조로 단순화
-- [ ] 파일: `src/app/(main)/page.tsx`
+#### [x] C-1-2. 기존 카테고리 필터 영역 제거
+- [x] 구현: 좌측 패널 상단 카테고리 필터 제거
+- [x] 구현: 목록만 남기고 검색바 + 목록 구조로 단순화
+- [x] 파일: `src/app/(main)/page.tsx`
 
-#### [ ] C-1-3. 반응형 처리
-- [ ] 구현: 1280px 미만 시 상세 패널 오버레이 또는 축소
-- [ ] 구현: 768px 미만 시 기존 모바일 레이아웃 유지
-- [ ] 파일: `src/app/(main)/page.tsx`
-
----
-
-### [ ] C-2. FloatingCategoryFilter 구현
-
-#### [ ] C-2-1. Floating 필터 컴포넌트
-- [ ] 테스트: 필터 렌더링 및 선택 테스트
-- [ ] 구현: 지도 좌측 상단에 absolute 배치 (top-4 left-4)
-- [ ] 구현: 카테고리 칩 (전체, 한식, 일식, 중식, 양식, 고기, 카페, 분식)
-- [ ] 구현: 스타일 (bg-white/95, shadow-md, rounded-lg, p-2)
-- [ ] 구현: 가로 스크롤 (overflow-x-auto, flex nowrap)
-- [ ] 파일: `src/components/map/FloatingCategoryFilter.tsx`
-
-#### [ ] C-2-2. 필터 상태 연동
-- [ ] 구현: selectedCategory 상태 연결
-- [ ] 구현: 선택 시 콜백 호출 (onCategoryChange)
-- [ ] 구현: 선택된 카테고리 강조 스타일
-- [ ] 파일: `src/components/map/FloatingCategoryFilter.tsx`
+#### [x] C-1-3. 반응형 처리
+- [x] 구현: 1280px 미만 시 상세 패널 오버레이 또는 축소
+- [x] 구현: 768px 미만 시 기존 모바일 레이아웃 유지
+- [x] 파일: `src/app/(main)/page.tsx`
 
 ---
 
-### [ ] C-3. 검색 API 연동
+### [x] C-2. FloatingCategoryFilter 구현
 
-#### [ ] C-3-1. SearchBar API 연결
-- [ ] 테스트: 검색 입력 → API 호출 테스트
-- [ ] 구현: useSearchRestaurants 훅 연결
-- [ ] 구현: 디바운스 적용 (300ms, useDeferredValue 또는 lodash)
-- [ ] 구현: 검색 중 로딩 표시
-- [ ] 파일: `src/app/(main)/page.tsx` (TODO 주석 해결)
+#### [x] C-2-1. Floating 필터 컴포넌트
+- [x] 테스트: 필터 렌더링 및 선택 테스트 (18개 테스트)
+- [x] 구현: 지도 좌측 상단에 absolute 배치 (top-4 left-4)
+- [x] 구현: 카테고리 칩 (전체, 한식, 일식, 중식, 양식, 고기, 카페, 분식)
+- [x] 구현: 스타일 (bg-white/95, shadow-md, rounded-lg, p-2)
+- [x] 구현: 가로 스크롤 (overflow-x-auto, flex nowrap)
+- [x] 구현: 키보드 네비게이션 (방향키, Enter, Space)
+- [x] 구현: 접근성 (role="tablist", aria-selected, aria-label)
+- [x] 파일: `src/components/map/FloatingCategoryFilter.tsx`
 
-#### [ ] C-3-2. 검색 결과 목록 반영
-- [ ] 구현: 검색 결과를 RestaurantList에 전달
-- [ ] 구현: 검색어 있을 때 nearby 대신 search 결과 표시
-- [ ] 구현: 검색어 지우면 nearby로 복귀
-- [ ] 파일: `src/app/(main)/page.tsx`
+#### [x] C-2-2. 필터 상태 연동
+- [x] 구현: selectedCategory 상태 연결
+- [x] 구현: 선택 시 콜백 호출 (onCategoryChange)
+- [x] 구현: 선택된 카테고리 강조 스타일
+- [x] 파일: `src/components/map/FloatingCategoryFilter.tsx`
 
 ---
 
-### [ ] C-4. 빈 상태 및 에러 처리
+### [x] C-3. 검색 API 연동
 
-#### [ ] C-4-1. EmptyState 컴포넌트
-- [ ] 테스트: 빈 상태 렌더링 테스트
-- [ ] 구현: 아이콘 (MapPin 또는 SearchX)
-- [ ] 구현: "이 지역에는 등록된 맛집이 없어요" 메시지
-- [ ] 구현: "다른 지역을 탐색해 보세요" 서브 메시지
-- [ ] 파일: `src/components/common/EmptyState.tsx`
+#### [x] C-3-1. SearchBar API 연결
+- [x] 테스트: 검색 입력 → API 호출 테스트
+- [x] 구현: useSearchRestaurants 훅 연결
+- [x] 구현: useDebounce 훅 구현 (300ms)
+- [x] 구현: 검색 중 로딩 표시
+- [x] 파일: `src/app/(main)/page.tsx`, `src/lib/hooks/useDebounce.ts`
 
-#### [ ] C-4-2. FilterEmptyState 컴포넌트
-- [ ] 테스트: 필터 빈 상태 렌더링 테스트
-- [ ] 구현: "조건에 맞는 맛집이 없어요" 메시지
-- [ ] 구현: "필터 초기화" 버튼
-- [ ] 구현: onReset 콜백 prop
-- [ ] 파일: `src/components/common/FilterEmptyState.tsx`
+#### [x] C-3-2. 검색 결과 목록 반영
+- [x] 구현: 검색 결과를 RestaurantList에 전달
+- [x] 구현: 검색어 있을 때 nearby 대신 search 결과 표시
+- [x] 구현: 검색어 지우면 nearby로 복귀
+- [x] 파일: `src/app/(main)/page.tsx`
 
-#### [ ] C-4-3. ErrorState 컴포넌트
-- [ ] 테스트: 에러 상태 및 재시도 테스트
-- [ ] 구현: 에러 아이콘 (AlertCircle)
-- [ ] 구현: "문제가 발생했어요" 메시지
-- [ ] 구현: "다시 시도" 버튼
-- [ ] 구현: onRetry 콜백 prop
-- [ ] 파일: `src/components/common/ErrorState.tsx`
+---
+
+### [x] C-4. 빈 상태 및 에러 처리
+
+#### [x] C-4-1. EmptyState 컴포넌트
+- [x] 테스트: 빈 상태 렌더링 테스트 (9개 테스트)
+- [x] 구현: 아이콘 (MapPin)
+- [x] 구현: "이 지역에는 등록된 맛집이 없어요" 메시지
+- [x] 구현: "다른 지역을 탐색해 보세요" 서브 메시지
+- [x] 구현: 접근성 (role="status", aria-live="polite")
+- [x] 파일: `src/components/common/EmptyState.tsx`
+
+#### [x] C-4-2. FilterEmptyState 컴포넌트
+- [x] 테스트: 필터 빈 상태 렌더링 테스트 (8개 테스트)
+- [x] 구현: "조건에 맞는 맛집이 없어요" 메시지
+- [x] 구현: "필터 초기화" 버튼
+- [x] 구현: onReset 콜백 prop
+- [x] 구현: 접근성 (role="status", aria-live="polite")
+- [x] 파일: `src/components/common/FilterEmptyState.tsx`
+
+#### [x] C-4-3. ErrorState 컴포넌트
+- [x] 테스트: 에러 상태 및 재시도 테스트 (8개 테스트)
+- [x] 구현: 에러 아이콘 (AlertCircle)
+- [x] 구현: "문제가 발생했어요" 메시지
+- [x] 구현: "다시 시도" 버튼
+- [x] 구현: onRetry 콜백 prop
+- [x] 구현: 접근성 (role="alert", aria-live="assertive")
+- [x] 파일: `src/components/common/ErrorState.tsx`
+
+#### [x] C-4-4. 배럴 파일
+- [x] 파일: `src/components/common/index.ts`
 
 ---
 

@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { RestaurantCard } from '@/components/restaurant/RestaurantCard'
 import { mockRestaurants, mockRestaurantNoMenu } from '@/lib/mocks/restaurant'
 
@@ -168,6 +169,78 @@ describe('RestaurantCard', () => {
     it('이미지 URL이 없으면 플레이스홀더를 표시한다', () => {
       render(<RestaurantCard restaurant={restaurant} />)
       expect(screen.getByText('이미지')).toBeInTheDocument()
+    })
+  })
+
+  describe('선택 상태', () => {
+    it('isSelected=true면 선택 스타일이 적용되어야 한다', () => {
+      render(<RestaurantCard restaurant={restaurant} isSelected />)
+      const card = screen.getByRole('article')
+      expect(card).toHaveClass('border-l-4')
+      expect(card).toHaveClass('border-l-blue-500')
+      expect(card).toHaveClass('bg-blue-50')
+    })
+
+    it('isSelected=false면 선택 스타일이 적용되지 않아야 한다', () => {
+      render(<RestaurantCard restaurant={restaurant} isSelected={false} />)
+      const card = screen.getByRole('article')
+      expect(card).not.toHaveClass('border-l-4')
+      expect(card).not.toHaveClass('bg-blue-50')
+    })
+
+    it('isHovered=true면 호버 강조 스타일이 적용되어야 한다', () => {
+      render(<RestaurantCard restaurant={restaurant} isHovered />)
+      const card = screen.getByRole('article')
+      expect(card).toHaveClass('bg-gray-100')
+      expect(card).toHaveClass('ring-2')
+      expect(card).toHaveClass('ring-blue-200')
+    })
+
+    it('isHovered=true이지만 isSelected=true면 호버 스타일이 적용되지 않아야 한다', () => {
+      render(<RestaurantCard restaurant={restaurant} isSelected isHovered />)
+      const card = screen.getByRole('article')
+      // 선택 스타일이 우선
+      expect(card).toHaveClass('bg-blue-50')
+      expect(card).not.toHaveClass('bg-gray-100')
+    })
+  })
+
+  describe('클릭 및 호버 이벤트', () => {
+    it('카드 클릭 시 onClick이 호출되어야 한다', async () => {
+      const handleClick = jest.fn()
+      render(<RestaurantCard restaurant={restaurant} onClick={handleClick} />)
+
+      const card = screen.getByRole('article')
+      await userEvent.click(card)
+
+      expect(handleClick).toHaveBeenCalledWith(restaurant)
+    })
+
+    it('마우스 진입 시 onHover(id)가 호출되어야 한다', async () => {
+      const handleHover = jest.fn()
+      render(<RestaurantCard restaurant={restaurant} onHover={handleHover} />)
+
+      const card = screen.getByRole('article')
+      await userEvent.hover(card)
+
+      expect(handleHover).toHaveBeenCalledWith(restaurant.id)
+    })
+
+    it('마우스 이탈 시 onHover(null)이 호출되어야 한다', async () => {
+      const handleHover = jest.fn()
+      render(<RestaurantCard restaurant={restaurant} onHover={handleHover} />)
+
+      const card = screen.getByRole('article')
+      await userEvent.hover(card)
+      await userEvent.unhover(card)
+
+      expect(handleHover).toHaveBeenLastCalledWith(null)
+    })
+
+    it('onClick이 없어도 카드 클릭 시 에러가 발생하지 않는다', async () => {
+      render(<RestaurantCard restaurant={restaurant} />)
+      const card = screen.getByRole('article')
+      await expect(userEvent.click(card)).resolves.not.toThrow()
     })
   })
 })

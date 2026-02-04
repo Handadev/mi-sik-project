@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback } from 'react'
-import Link from 'next/link'
 import Image from 'next/image'
 import { Heart, MapPin, Star, Leaf } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -33,6 +32,10 @@ export interface RestaurantCardProps {
   showDistance?: boolean
   onFavoriteClick?: (id: string) => void
   className?: string
+  isSelected?: boolean
+  isHovered?: boolean
+  onClick?: (restaurant: Restaurant) => void
+  onHover?: (id: string | null) => void
 }
 
 export function RestaurantCard({
@@ -40,6 +43,10 @@ export function RestaurantCard({
   showDistance = false,
   onFavoriteClick,
   className,
+  isSelected = false,
+  isHovered = false,
+  onClick,
+  onHover,
 }: RestaurantCardProps) {
   const {
     id,
@@ -67,21 +74,31 @@ export function RestaurantCard({
 
   const handleMouseEnter = useCallback(() => {
     prefetch(id)
-  }, [prefetch, id])
+    onHover?.(id)
+  }, [prefetch, id, onHover])
+
+  const handleMouseLeave = useCallback(() => {
+    onHover?.(null)
+  }, [onHover])
+
+  const handleCardClick = useCallback(() => {
+    onClick?.(restaurant)
+  }, [onClick, restaurant])
 
   return (
-    <Link
-      href={`/restaurants/${id}`}
-      className="block"
+    <Card
+      role="article"
+      className={cn(
+        'group cursor-pointer transition-all duration-150',
+        'hover:shadow-md hover:bg-gray-50',
+        isSelected && 'border-l-4 border-l-blue-500 bg-blue-50 shadow-md',
+        isHovered && !isSelected && 'bg-gray-100 ring-2 ring-blue-200',
+        className
+      )}
+      onClick={handleCardClick}
       onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
-      <Card
-        role="article"
-        className={cn(
-          'group cursor-pointer transition-shadow hover:shadow-md',
-          className
-        )}
-      >
         <CardContent className="flex gap-4 p-4">
         {/* 썸네일 이미지 */}
         <div className="relative aspect-square h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
@@ -185,6 +202,5 @@ export function RestaurantCard({
         </div>
       </CardContent>
     </Card>
-    </Link>
   )
 }

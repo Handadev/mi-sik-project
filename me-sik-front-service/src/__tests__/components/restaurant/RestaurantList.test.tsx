@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react'
-import { RestaurantList } from '@/components/restaurant/RestaurantList'
+import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createRef } from 'react'
+import { RestaurantList, RestaurantListRef } from '@/components/restaurant/RestaurantList'
 import { mockRestaurants, generateMockRestaurants } from '@/lib/mocks/restaurant'
 
 // Mock @tanstack/react-virtual for testing
@@ -75,9 +77,9 @@ describe('RestaurantList', () => {
   })
 
   describe('접근성', () => {
-    it('목록이 navigation landmark를 갖는다', () => {
+    it('목록이 listbox role을 갖는다', () => {
       render(<RestaurantList restaurants={mockRestaurants} />)
-      expect(screen.getByRole('list')).toBeInTheDocument()
+      expect(screen.getByRole('listbox')).toBeInTheDocument()
     })
   })
 
@@ -87,6 +89,130 @@ describe('RestaurantList', () => {
         <RestaurantList restaurants={mockRestaurants} className="custom-class" />
       )
       expect(container.firstChild).toHaveClass('custom-class')
+    })
+  })
+
+  describe('선택 상태 전달', () => {
+    it('selectedId와 일치하는 카드에 isSelected=true가 전달되어야 한다', () => {
+      render(<RestaurantList restaurants={mockRestaurants} selectedId="mock-1" />)
+      const cards = screen.getAllByRole('article')
+      // 첫 번째 카드가 선택 스타일을 가져야 함
+      expect(cards[0]).toHaveClass('border-l-4')
+      expect(cards[0]).toHaveClass('bg-blue-50')
+    })
+
+    it('hoveredId와 일치하는 카드에 isHovered=true가 전달되어야 한다', () => {
+      render(<RestaurantList restaurants={mockRestaurants} hoveredId="mock-2" />)
+      const cards = screen.getAllByRole('article')
+      // 두 번째 카드(mock-2)가 호버 스타일을 가져야 함
+      expect(cards[1]).toHaveClass('ring-2')
+      expect(cards[1]).toHaveClass('ring-blue-200')
+    })
+
+    it('selectedId와 hoveredId가 같으면 선택 스타일이 우선되어야 한다', () => {
+      render(<RestaurantList restaurants={mockRestaurants} selectedId="mock-1" hoveredId="mock-1" />)
+      const cards = screen.getAllByRole('article')
+      expect(cards[0]).toHaveClass('bg-blue-50')
+      expect(cards[0]).not.toHaveClass('ring-2')
+    })
+  })
+
+  describe('카드 이벤트 전달', () => {
+    it('카드 클릭 시 onCardClick이 호출되어야 한다', async () => {
+      const handleClick = jest.fn()
+      render(<RestaurantList restaurants={mockRestaurants} onCardClick={handleClick} />)
+
+      const cards = screen.getAllByRole('article')
+      await userEvent.click(cards[0])
+
+      expect(handleClick).toHaveBeenCalledWith(mockRestaurants[0])
+    })
+
+    it('카드 호버 시 onCardHover가 호출되어야 한다', async () => {
+      const handleHover = jest.fn()
+      render(<RestaurantList restaurants={mockRestaurants} onCardHover={handleHover} />)
+
+      const cards = screen.getAllByRole('article')
+      await userEvent.hover(cards[0])
+
+      expect(handleHover).toHaveBeenCalledWith('mock-1')
+    })
+  })
+
+  describe('scrollToItem', () => {
+    it('존재하는 ID로 호출 시 해당 카드로 스크롤되어야 한다', () => {
+      const ref = createRef<RestaurantListRef>()
+      render(<RestaurantList ref={ref} restaurants={mockRestaurants} />)
+
+      const mockScrollIntoView = jest.fn()
+      const card = document.getElementById('restaurant-card-mock-2')
+      if (card) {
+        card.scrollIntoView = mockScrollIntoView
+      }
+
+      ref.current?.scrollToItem('mock-2')
+      expect(mockScrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
+    })
+
+    it('존재하지 않는 ID로 호출 시 아무 동작 없어야 한다', () => {
+      const ref = createRef<RestaurantListRef>()
+      render(<RestaurantList ref={ref} restaurants={mockRestaurants} />)
+
+      expect(() => {
+        ref.current?.scrollToItem('non-existent-id')
+      }).not.toThrow()
+    })
+  })
+
+  describe('키보드 네비게이션', () => {
+    it('↓ 키로 다음 항목으로 포커스 이동', () => {
+      render(<RestaurantList restaurants={mockRestaurants} />)
+      const list = screen.getByRole('listbox')
+
+      fireEvent.keyDown(list, { key: 'ArrowDown' })
+
+      // aria-activedescendant가 첫 번째 항목을 가리켜야 함
+      expect(list).toHaveAttribute('aria-activedescendant', 'restaurant-card-mock-1')
+    })
+
+    it('↑ 키로 이전 항목으로 포커스 이동', () => {
+      render(<RestaurantList restaurants={mockRestaurants} />)
+      const list = screen.getByRole('listbox')
+
+      // 먼저 두 번째 항목으로 이동
+      fireEvent.keyDown(list, { key: 'ArrowDown' })
+      fireEvent.keyDown(list, { key: 'ArrowDown' })
+
+      // 다시 위로
+      fireEvent.keyDown(list, { key: 'ArrowUp' })
+
+      expect(list).toHaveAttribute('aria-activedescendant', 'restaurant-card-mock-1')
+    })
+
+    it('Enter 키로 선택 (onCardClick 호출)', async () => {
+      const handleClick = jest.fn()
+      render(<RestaurantList restaurants={mockRestaurants} onCardClick={handleClick} />)
+      const list = screen.getByRole('listbox')
+
+      // 첫 번째 항목으로 이동
+      fireEvent.keyDown(list, { key: 'ArrowDown' })
+      // Enter로 선택
+      fireEvent.keyDown(list, { key: 'Enter' })
+
+      expect(handleClick).toHaveBeenCalledWith(mockRestaurants[0])
+    })
+
+    it('목록 끝에서 ↓ 키를 누르면 마지막 항목에 머물러야 한다', () => {
+      render(<RestaurantList restaurants={mockRestaurants} />)
+      const list = screen.getByRole('listbox')
+
+      // 끝까지 이동
+      for (let i = 0; i < mockRestaurants.length + 2; i++) {
+        fireEvent.keyDown(list, { key: 'ArrowDown' })
+      }
+
+      const lastId = mockRestaurants[mockRestaurants.length - 1].id
+      expect(list).toHaveAttribute('aria-activedescendant', `restaurant-card-${lastId}`)
     })
   })
 })

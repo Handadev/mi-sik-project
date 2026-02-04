@@ -46,78 +46,78 @@
 ### [x] Phase 0: 공통 기반 - mapStore 확장 (선행 필수)
 > 모든 세션이 사용할 상태 관리 기반 구축 - **단일 세션에서 먼저 완료**
 
-- [x] me-sik-front-service: mapStore 신규 상태 추가
-- [x] me-sik-front-service: mapStore 신규 액션 추가
-- [x] me-sik-front-service: haversine 거리 계산 유틸 구현
+- [x] me-sik-front-service: mapStore 신규 상태 추가 | 75fdf3c
+- [x] me-sik-front-service: mapStore 신규 액션 추가 | 75fdf3c
+- [x] me-sik-front-service: haversine 거리 계산 유틸 구현 | 75fdf3c
 
 **✅ Phase 0 완료 - 세션 A, B, C 병렬 시작 가능**
 
 ---
 
-### [ ] 세션 A: 상세 패널 + 목록 연동
+### [x] 세션 A: 상세 패널 + 목록 연동
 
-#### [ ] A-1. RestaurantDetailPanel 컴포넌트 구현
-- [ ] me-sik-front-service: 패널 레이아웃 (헤더, 이미지, 정보, CTA)
-- [ ] me-sik-front-service: slide-in/out 애니메이션
-- [ ] me-sik-front-service: 닫기 처리 (X버튼, ESC)
+#### [x] A-1. RestaurantDetailPanel 컴포넌트 구현
+- [x] me-sik-front-service: 패널 레이아웃 (헤더, 이미지, 정보, CTA)
+- [x] me-sik-front-service: slide-in/out 애니메이션
+- [x] me-sik-front-service: 닫기 처리 (X버튼, ESC)
 
-#### [ ] A-2. 목록 선택 상태 시각화
-- [ ] me-sik-front-service: RestaurantCard 선택/호버 스타일
-- [ ] me-sik-front-service: RestaurantList scrollToItem 메서드
-- [ ] me-sik-front-service: hoveredRestaurantId 연동
+#### [x] A-2. 목록 선택 상태 시각화
+- [x] me-sik-front-service: RestaurantCard 선택/호버 스타일
+- [x] me-sik-front-service: RestaurantList scrollToItem 메서드
+- [x] me-sik-front-service: hoveredRestaurantId 연동
 
-#### [ ] A-3. 목록 클릭 핸들러
-- [ ] me-sik-front-service: RestaurantCard onClick → setSelectedRestaurant
-- [ ] me-sik-front-service: 클릭 시 openDetailPanel 호출
-- [ ] me-sik-front-service: 키보드 네비게이션 (방향키, Enter)
-
----
-
-### [ ] 세션 B: 지도 인터랙션
-
-#### [ ] B-1. 마커 클릭 이벤트 연결
-- [ ] me-sik-front-service: MapCluster onMarkerClick 핸들러 구현
-- [ ] me-sik-front-service: 클릭 시 setSelectedRestaurant
-- [ ] me-sik-front-service: 클릭 시 지도 panTo (오프셋 적용)
-
-#### [ ] B-2. InfoWindow (MapOverlay) 연동
-- [ ] me-sik-front-service: 마커 클릭 시 MapOverlay 표시
-- [ ] me-sik-front-service: InfoWindow 내용 (이름, 카테고리, 평점)
-- [ ] me-sik-front-service: InfoWindow 닫기 동작
-
-#### [ ] B-3. 마커 상태별 스타일
-- [ ] me-sik-front-service: 기본/호버/선택 마커 스타일
-- [ ] me-sik-front-service: hoveredRestaurantId 마커 강조
-
-#### [ ] B-4. "여기 음식점 보기" 버튼
-- [ ] me-sik-front-service: onBoundsChanged 핸들러 구현
-- [ ] me-sik-front-service: SearchHereButton 컴포넌트 구현
-- [ ] me-sik-front-service: 버튼 클릭 시 API 호출 및 갱신
-- [ ] me-sik-front-service: 기존 자동 호출 로직 수정
+#### [x] A-3. 목록 클릭 핸들러
+- [x] me-sik-front-service: RestaurantCard onClick → setSelectedRestaurant
+- [x] me-sik-front-service: 클릭 시 openDetailPanel 호출
+- [x] me-sik-front-service: 키보드 네비게이션 (방향키, Enter)
 
 ---
 
-### [ ] 세션 C: 레이아웃 + 공통 컴포넌트
+### [x] 세션 B: 지도 인터랙션 | 781949c
 
-#### [ ] C-1. 메인 레이아웃 재구성
-- [ ] me-sik-front-service: 3단 구조 (목록 280px | 상세 340px | 지도)
-- [ ] me-sik-front-service: 상세 패널 조건부 렌더링 영역 확보
-- [ ] me-sik-front-service: 반응형 처리
+#### [x] B-1. 마커 클릭 이벤트 연결
+- [x] me-sik-front-service: MapCluster onMarkerClick 핸들러 구현 | 781949c
+- [x] me-sik-front-service: 클릭 시 setSelectedRestaurant | 781949c
+- [x] me-sik-front-service: 클릭 시 지도 panTo (오프셋 적용) | 781949c
 
-#### [ ] C-2. FloatingCategoryFilter 구현
-- [ ] me-sik-front-service: 지도 좌측 상단 floating 배치
-- [ ] me-sik-front-service: 카테고리 필터 칩 UI
-- [ ] me-sik-front-service: 기존 카테고리 필터 제거
+#### [x] B-2. InfoWindow (MapOverlay) 연동
+- [x] me-sik-front-service: 마커 클릭 시 MapOverlay 표시 | 781949c
+- [x] me-sik-front-service: InfoWindow 내용 (이름, 카테고리, 평점) | 781949c
+- [x] me-sik-front-service: InfoWindow 닫기 동작 | 781949c
 
-#### [ ] C-3. 검색 API 연동
-- [ ] me-sik-front-service: SearchBar에 useSearchRestaurants 연결
-- [ ] me-sik-front-service: 디바운스 적용 (300ms)
-- [ ] me-sik-front-service: 검색 결과 목록 반영
+#### [x] B-3. 마커 상태별 스타일
+- [x] me-sik-front-service: 기본/호버/선택 마커 스타일 | 781949c
+- [x] me-sik-front-service: hoveredRestaurantId 마커 강조 | 781949c
 
-#### [ ] C-4. 빈 상태 및 에러 처리
-- [ ] me-sik-front-service: EmptyState 컴포넌트
-- [ ] me-sik-front-service: FilterEmptyState 컴포넌트
-- [ ] me-sik-front-service: ErrorState 컴포넌트
+#### [x] B-4. "여기 음식점 보기" 버튼
+- [x] me-sik-front-service: onBoundsChanged 핸들러 구현 | 781949c
+- [x] me-sik-front-service: SearchHereButton 컴포넌트 구현 | 781949c
+- [x] me-sik-front-service: 버튼 클릭 시 API 호출 및 갱신 | 781949c
+- [x] me-sik-front-service: 기존 자동 호출 로직 수정 | 781949c
+
+---
+
+### [x] 세션 C: 레이아웃 + 공통 컴포넌트
+
+#### [x] C-1. 메인 레이아웃 재구성
+- [x] me-sik-front-service: 3단 구조 (목록 280px | 상세 340px | 지도)
+- [x] me-sik-front-service: 상세 패널 조건부 렌더링 영역 확보
+- [x] me-sik-front-service: 반응형 처리
+
+#### [x] C-2. FloatingCategoryFilter 구현
+- [x] me-sik-front-service: 지도 좌측 상단 floating 배치
+- [x] me-sik-front-service: 카테고리 필터 칩 UI + 키보드 네비게이션
+- [x] me-sik-front-service: 기존 카테고리 필터 제거
+
+#### [x] C-3. 검색 API 연동
+- [x] me-sik-front-service: SearchBar에 useSearchRestaurants 연결
+- [x] me-sik-front-service: useDebounce 훅 구현 (300ms)
+- [x] me-sik-front-service: 검색 결과 목록 반영
+
+#### [x] C-4. 빈 상태 및 에러 처리
+- [x] me-sik-front-service: EmptyState 컴포넌트
+- [x] me-sik-front-service: FilterEmptyState 컴포넌트
+- [x] me-sik-front-service: ErrorState 컴포넌트 + 배럴 파일
 
 ---
 
