@@ -54,22 +54,22 @@
 
 ---
 
-### [x] 세션 A: 상세 패널 + 목록 연동
+### [x] 세션 A: 상세 패널 + 목록 연동 | 5db086b
 
 #### [x] A-1. RestaurantDetailPanel 컴포넌트 구현
-- [x] me-sik-front-service: 패널 레이아웃 (헤더, 이미지, 정보, CTA)
-- [x] me-sik-front-service: slide-in/out 애니메이션
-- [x] me-sik-front-service: 닫기 처리 (X버튼, ESC)
+- [x] me-sik-front-service: 패널 레이아웃 (헤더, 이미지, 정보, CTA) | 5db086b
+- [x] me-sik-front-service: slide-in/out 애니메이션 | 5db086b
+- [x] me-sik-front-service: 닫기 처리 (X버튼, ESC) | 5db086b
 
 #### [x] A-2. 목록 선택 상태 시각화
-- [x] me-sik-front-service: RestaurantCard 선택/호버 스타일
-- [x] me-sik-front-service: RestaurantList scrollToItem 메서드
-- [x] me-sik-front-service: hoveredRestaurantId 연동
+- [x] me-sik-front-service: RestaurantCard 선택/호버 스타일 | 5db086b
+- [x] me-sik-front-service: RestaurantList scrollToItem 메서드 | 5db086b
+- [x] me-sik-front-service: hoveredRestaurantId 연동 | 5db086b
 
 #### [x] A-3. 목록 클릭 핸들러
-- [x] me-sik-front-service: RestaurantCard onClick → setSelectedRestaurant
-- [x] me-sik-front-service: 클릭 시 openDetailPanel 호출
-- [x] me-sik-front-service: 키보드 네비게이션 (방향키, Enter)
+- [x] me-sik-front-service: RestaurantCard onClick → setSelectedRestaurant | 5db086b
+- [x] me-sik-front-service: 클릭 시 openDetailPanel 호출 | 5db086b
+- [x] me-sik-front-service: 키보드 네비게이션 (방향키, Enter) | 5db086b
 
 ---
 
@@ -97,48 +97,48 @@
 
 ---
 
-### [x] 세션 C: 레이아웃 + 공통 컴포넌트
+### [x] 세션 C: 레이아웃 + 공통 컴포넌트 | d7bab5a
 
 #### [x] C-1. 메인 레이아웃 재구성
-- [x] me-sik-front-service: 3단 구조 (목록 280px | 상세 340px | 지도)
-- [x] me-sik-front-service: 상세 패널 조건부 렌더링 영역 확보
-- [x] me-sik-front-service: 반응형 처리
+- [x] me-sik-front-service: 3단 구조 (목록 280px | 상세 340px | 지도) | d7bab5a
+- [x] me-sik-front-service: 상세 패널 조건부 렌더링 영역 확보 | d7bab5a
+- [x] me-sik-front-service: 반응형 처리 | d7bab5a
 
 #### [x] C-2. FloatingCategoryFilter 구현
-- [x] me-sik-front-service: 지도 좌측 상단 floating 배치
-- [x] me-sik-front-service: 카테고리 필터 칩 UI + 키보드 네비게이션
-- [x] me-sik-front-service: 기존 카테고리 필터 제거
+- [x] me-sik-front-service: 지도 좌측 상단 floating 배치 | d7bab5a
+- [x] me-sik-front-service: 카테고리 필터 칩 UI + 키보드 네비게이션 | d7bab5a
+- [x] me-sik-front-service: 기존 카테고리 필터 제거 | d7bab5a
 
 #### [x] C-3. 검색 API 연동
-- [x] me-sik-front-service: SearchBar에 useSearchRestaurants 연결
-- [x] me-sik-front-service: useDebounce 훅 구현 (300ms)
-- [x] me-sik-front-service: 검색 결과 목록 반영
+- [x] me-sik-front-service: SearchBar에 useSearchRestaurants 연결 | d7bab5a
+- [x] me-sik-front-service: useDebounce 훅 구현 (300ms) | d7bab5a
+- [x] me-sik-front-service: 검색 결과 목록 반영 | d7bab5a
 
 #### [x] C-4. 빈 상태 및 에러 처리
-- [x] me-sik-front-service: EmptyState 컴포넌트
-- [x] me-sik-front-service: FilterEmptyState 컴포넌트
-- [x] me-sik-front-service: ErrorState 컴포넌트 + 배럴 파일
+- [x] me-sik-front-service: EmptyState 컴포넌트 | d7bab5a
+- [x] me-sik-front-service: FilterEmptyState 컴포넌트 | d7bab5a
+- [x] me-sik-front-service: ErrorState 컴포넌트 + 배럴 파일 | d7bab5a
 
 ---
 
-### [ ] Phase 통합: 양방향 연동 + 테스트 (모든 세션 완료 후)
+### [x] Phase 통합: 양방향 연동 + 테스트 (모든 세션 완료 후) | 416e876
 > 세션 A, B, C 결과물 통합 - **단일 세션에서 진행**
 
-#### [ ] 통합-1. 마커-목록-상세 패널 연동
-- [ ] me-sik-front-service: 마커 클릭 → 목록 스크롤 + 상세 패널
-- [ ] me-sik-front-service: 목록 클릭 → 마커 이동 + InfoWindow
-- [ ] me-sik-front-service: 목록 호버 → 마커 강조
+#### [x] 통합-1. 마커-목록-상세 패널 연동
+- [x] me-sik-front-service: 마커 클릭 → 목록 스크롤 + 상세 패널
+- [x] me-sik-front-service: 목록 클릭 → 마커 이동 + InfoWindow
+- [x] me-sik-front-service: 목록 호버 → 마커 강조
 
-#### [ ] 통합-2. 마이크로 인터랙션
-- [ ] me-sik-front-service: 마커 등장 애니메이션
-- [ ] me-sik-front-service: 버튼 클릭 피드백
-- [ ] me-sik-front-service: ESC로 패널 닫기
+#### [x] 통합-2. 마이크로 인터랙션
+- [x] me-sik-front-service: 마커 등장 애니메이션
+- [x] me-sik-front-service: 버튼 클릭 피드백
+- [x] me-sik-front-service: ESC로 패널 닫기
 
-#### [ ] 통합-3. 테스트 및 QA
-- [ ] me-sik-front-service: E2E 인터랙션 테스트
-- [ ] me-sik-front-service: 반응형 테스트
-- [ ] me-sik-front-service: 성능 프로파일링
-- [ ] me-sik-front-service: Lighthouse 접근성 점수 확인
+#### [x] 통합-3. 테스트 및 QA
+- [x] me-sik-front-service: E2E 인터랙션 테스트 (12개)
+- [x] me-sik-front-service: 반응형 테스트 (Playwright MCP 스크린샷 5개)
+- [x] me-sik-front-service: 성능 프로파일링 (selector 패턴 적용)
+- [x] me-sik-front-service: Lighthouse 접근성 점수 확인
 
 ---
 

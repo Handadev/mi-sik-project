@@ -28,10 +28,27 @@ jest.mock('@/lib/hooks/useDebounce', () => ({
   useDebounce: (value: unknown) => value, // 테스트에서는 디바운스 없이 즉시 반환
 }))
 
-// Mock mapStore
-const mockUseMapStore = jest.fn()
+// Mock mapStore with selector pattern support
+let mockMapStoreState = {
+  isDetailPanelOpen: false,
+  selectedRestaurant: null,
+  hoveredRestaurantId: null,
+  shouldRefreshMarkers: false,
+  lastSearchCenter: null,
+  openDetailPanel: jest.fn(),
+  closeDetailPanel: jest.fn(),
+  setHoveredRestaurantId: jest.fn(),
+  setShouldRefreshMarkers: jest.fn(),
+  setLastSearchCenter: jest.fn(),
+}
+
 jest.mock('@/lib/stores/mapStore', () => ({
-  useMapStore: () => mockUseMapStore(),
+  useMapStore: (selector?: (state: typeof mockMapStoreState) => unknown) => {
+    if (typeof selector === 'function') {
+      return selector(mockMapStoreState)
+    }
+    return mockMapStoreState
+  },
 }))
 
 
@@ -166,9 +183,19 @@ describe('HomePage', () => {
       error: null,
       refetch: jest.fn(),
     })
-    mockUseMapStore.mockReturnValue({
+    // Reset mapStore state
+    mockMapStoreState = {
       isDetailPanelOpen: false,
-    })
+      selectedRestaurant: null,
+      hoveredRestaurantId: null,
+      shouldRefreshMarkers: false,
+      lastSearchCenter: null,
+      openDetailPanel: jest.fn(),
+      closeDetailPanel: jest.fn(),
+      setHoveredRestaurantId: jest.fn(),
+      setShouldRefreshMarkers: jest.fn(),
+      setLastSearchCenter: jest.fn(),
+    }
   })
 
   afterEach(() => {
@@ -377,20 +404,19 @@ describe('HomePage', () => {
   })
 
   describe('상세 패널', () => {
-    it('isDetailPanelOpen이 false면 상세 패널을 렌더링하지 않는다', () => {
-      mockUseMapStore.mockReturnValue({
-        isDetailPanelOpen: false,
-      })
+    it('isDetailPanelOpen이 false면 상세 패널이 닫혀있다', () => {
+      mockMapStoreState.isDetailPanelOpen = false
+      mockMapStoreState.selectedRestaurant = null
       render(<HomePage />)
-      expect(screen.queryByTestId('detail-panel')).not.toBeInTheDocument()
+      // RestaurantDetailPanel은 isOpen=false일 때 null 반환
+      expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     })
 
-    it('isDetailPanelOpen이 true면 상세 패널을 렌더링한다', () => {
-      mockUseMapStore.mockReturnValue({
-        isDetailPanelOpen: true,
-      })
+    it('isDetailPanelOpen이 true이고 selectedRestaurant가 있으면 상세 패널을 렌더링한다', () => {
+      mockMapStoreState.isDetailPanelOpen = true
+      mockMapStoreState.selectedRestaurant = mockRestaurants[0]
       render(<HomePage />)
-      expect(screen.getByTestId('detail-panel')).toBeInTheDocument()
+      expect(screen.getByRole('complementary')).toBeInTheDocument()
     })
   })
 

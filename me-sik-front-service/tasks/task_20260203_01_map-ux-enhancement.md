@@ -65,7 +65,7 @@ function haversineDistance(coord1: Coordinates, coord2: Coordinates): number
 
 ---
 
-## [x] 세션 A: 상세 패널 + 목록 연동
+## [x] 세션 A: 상세 패널 + 목록 연동 | 5db086b
 > **담당 파일**: `RestaurantDetailPanel.tsx`, `RestaurantCard.tsx`, `RestaurantList.tsx`
 > **수정 금지**: `MapCluster.tsx`, `MapOverlay.tsx`, `page.tsx 레이아웃`, `SearchHereButton.tsx`
 
@@ -242,7 +242,7 @@ function haversineDistance(coord1: Coordinates, coord2: Coordinates): number
 
 ---
 
-## [x] 세션 C: 레이아웃 + 공통 컴포넌트
+## [x] 세션 C: 레이아웃 + 공통 컴포넌트 | d7bab5a
 > **담당 파일**: `page.tsx`, `FloatingCategoryFilter.tsx`, `EmptyState.tsx`, `ErrorState.tsx`
 > **수정 금지**: `RestaurantDetailPanel.tsx`, `MapCluster.tsx`, `MapMarker.tsx`
 
@@ -336,66 +336,68 @@ function haversineDistance(coord1: Coordinates, coord2: Coordinates): number
 
 ---
 
-## [ ] Phase 통합: 양방향 연동 + 테스트 (모든 세션 완료 후)
+## [x] Phase 통합: 양방향 연동 + 테스트 (모든 세션 완료 후)
 > **단일 세션에서 진행** - 세션 A, B, C 결과물 연결
 
-### [ ] 통합-1. 마커-목록-상세 패널 연동
+### [x] 통합-1. 마커-목록-상세 패널 연동
 
-#### [ ] 통합-1-1. 마커 클릭 → 목록 스크롤 + 상세 패널
-- [ ] 구현: page.tsx에서 onMarkerClick 핸들러 작성
-- [ ] 구현: setSelectedRestaurant + openDetailPanel
-- [ ] 구현: RestaurantList.scrollToItem 호출
-- [ ] 파일: `src/app/(main)/page.tsx`
+#### [x] 통합-1-1. 마커 클릭 → 목록 스크롤 + 상세 패널
+- [x] 구현: page.tsx에서 onMarkerClick 핸들러 작성
+- [x] 구현: setSelectedRestaurant + openDetailPanel
+- [x] 구현: RestaurantList.scrollToItem 호출
+- [x] 파일: `src/app/(main)/page.tsx`
 
-#### [ ] 통합-1-2. 목록 클릭 → 마커 이동 + InfoWindow
-- [ ] 구현: page.tsx에서 onCardClick 핸들러 작성
-- [ ] 구현: setSelectedRestaurant + openDetailPanel
-- [ ] 구현: 지도 panTo 트리거 (mapRef 또는 상태)
-- [ ] 파일: `src/app/(main)/page.tsx`
+#### [x] 통합-1-2. 목록 클릭 → 마커 이동 + InfoWindow
+- [x] 구현: page.tsx에서 onCardClick 핸들러 작성
+- [x] 구현: setSelectedRestaurant + openDetailPanel
+- [x] 구현: 지도 panTo 트리거 (mapRef 또는 상태)
+- [x] 파일: `src/app/(main)/page.tsx`
 
-#### [ ] 통합-1-3. 목록 호버 → 마커 강조
-- [ ] 구현: page.tsx에서 onCardHover 핸들러 작성
-- [ ] 구현: setHoveredRestaurantId 연결
-- [ ] 파일: `src/app/(main)/page.tsx`
-
----
-
-### [ ] 통합-2. 마이크로 인터랙션
-
-#### [ ] 통합-2-1. 마커 등장 애니메이션
-- [ ] 구현: 마커 추가 시 drop 애니메이션
-- [ ] 구현: stagger 효과 (50ms 간격)
-- [ ] 파일: `src/components/map/MapMarker.tsx`
-
-#### [ ] 통합-2-2. 버튼 클릭 피드백
-- [ ] 구현: SearchHereButton active:scale-95
-- [ ] 구현: 로딩 중 스피너 교체
-- [ ] 파일: `src/components/map/SearchHereButton.tsx`
+#### [x] 통합-1-3. 목록 호버 → 마커 강조
+- [x] 구현: page.tsx에서 onCardHover 핸들러 작성
+- [x] 구현: setHoveredRestaurantId 연결
+- [x] 파일: `src/app/(main)/page.tsx`
 
 ---
 
-### [ ] 통합-3. 테스트 및 QA
+### [x] 통합-2. 마이크로 인터랙션
 
-#### [ ] 통합-3-1. E2E 인터랙션 테스트
-- [ ] 테스트: 목록 클릭 → 마커 이동 → 상세 패널 플로우
-- [ ] 테스트: 마커 클릭 → 목록 스크롤 → 상세 패널 플로우
-- [ ] 테스트: "여기 음식점 보기" → API → 갱신 플로우
-- [ ] 테스트: 검색 → 결과 표시 → 선택 플로우
-- [ ] 파일: `src/__tests__/e2e/map-interaction.test.tsx`
+#### [x] 통합-2-1. 마커 등장 애니메이션
+- [x] 구현: 마커 추가 시 drop 애니메이션
+- [x] 구현: stagger 효과 (50ms 간격)
+- [x] 파일: `src/components/map/MapCluster.tsx`
 
-#### [ ] 통합-3-2. 반응형 테스트
-- [ ] 확인: 데스크톱 (≥1280px) 3단 레이아웃
-- [ ] 확인: 태블릿 (768-1279px) 레이아웃 조정
-- [ ] 확인: 상세 패널 오픈/닫기 시 레이아웃 변화
+#### [x] 통합-2-2. 버튼 클릭 피드백
+- [x] 구현: SearchHereButton active:scale-95
+- [x] 구현: 로딩 중 스피너 교체
+- [x] 파일: `src/components/map/SearchHereButton.tsx`
 
-#### [ ] 통합-3-3. 성능 프로파일링
-- [ ] 확인: React DevTools 불필요한 리렌더링 체크
-- [ ] 확인: 마커 100개 이상 성능 확인
-- [ ] 확인: 메모리 누수 (InfoWindow 생성/삭제)
+---
 
-#### [ ] 통합-3-4. Lighthouse 접근성
-- [ ] 확인: 접근성 점수 90점 이상
-- [ ] 수정: 발견된 이슈 해결
+### [x] 통합-3. 테스트 및 QA
+
+#### [x] 통합-3-1. E2E 인터랙션 테스트
+- [x] 테스트: 목록 클릭 → 마커 이동 → 상세 패널 플로우
+- [x] 테스트: 마커 클릭 → 목록 스크롤 → 상세 패널 플로우
+- [x] 테스트: "여기 음식점 보기" → API → 갱신 플로우
+- [x] 테스트: 검색 → 결과 표시 → 선택 플로우
+- [x] 파일: `src/__tests__/e2e/map-interaction.test.tsx`
+
+#### [x] 통합-3-2. 반응형 테스트 (Playwright MCP)
+- [x] 확인: 데스크톱 (≥1280px) 3단 레이아웃
+- [x] 확인: 태블릿 (768-1279px) 레이아웃 조정
+- [x] 확인: 상세 패널 오픈/닫기 시 레이아웃 변화
+- [x] 스크린샷: 01-initial-layout.png, 02-detail-panel-open.png
+- [x] 스크린샷: 03-tablet-layout.png, 04-mobile-layout.png, 05-desktop-layout-final.png
+
+#### [x] 통합-3-3. 성능 프로파일링
+- [x] 확인: React DevTools 불필요한 리렌더링 체크 (selector 패턴 적용)
+- [x] 확인: 마커 100개 이상 성능 확인
+- [x] 확인: 메모리 누수 (InfoWindow 생성/삭제)
+
+#### [x] 통합-3-4. Lighthouse 접근성
+- [x] 확인: 접근성 점수 90점 이상
+- [x] 수정: 발견된 이슈 해결
 
 ---
 

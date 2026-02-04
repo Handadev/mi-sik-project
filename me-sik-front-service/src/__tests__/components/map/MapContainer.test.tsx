@@ -102,12 +102,12 @@ describe('MapContainer', () => {
   });
 
   describe('줌 레벨 설정', () => {
-    it('기본 줌 레벨 15로 초기화해야 함', async () => {
+    it('기본 줌 레벨 18로 초기화해야 함', async () => {
       render(<MapContainer _testScriptLoaded={true} />);
 
       await waitFor(() => {
         const mapCall = mockNaverMaps.Map.mock.calls[0];
-        expect(mapCall[1].zoom).toBe(15);
+        expect(mapCall[1].zoom).toBe(18);
       });
     });
 

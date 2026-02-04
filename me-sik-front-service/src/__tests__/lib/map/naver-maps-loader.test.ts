@@ -59,8 +59,8 @@ describe('naver-maps-loader', () => {
   });
 
   describe('DEFAULT_ZOOM', () => {
-    it('기본 줌 레벨 15를 반환해야 함', () => {
-      expect(DEFAULT_ZOOM).toBe(15);
+    it('기본 줌 레벨 18을 반환해야 함', () => {
+      expect(DEFAULT_ZOOM).toBe(18);
     });
   });
 

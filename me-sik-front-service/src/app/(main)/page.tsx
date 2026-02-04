@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useMemo } from 'react'
+import { Suspense, useState, useMemo, useRef, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -9,19 +9,34 @@ import { RestaurantList, RestaurantListSkeleton } from '@/components/restaurant'
 import { RecommendationSectionSkeleton } from '@/components/recommendation'
 import { EmptyState, FilterEmptyState, ErrorState } from '@/components/common'
 import { FloatingCategoryFilter } from '@/components/map/FloatingCategoryFilter'
+import { RestaurantDetailPanel } from '@/components/restaurant/RestaurantDetailPanel'
+import SearchHereButton from '@/components/map/SearchHereButton'
 import MapSkeleton from '@/components/map/MapSkeleton'
 import { useGeolocation, DEFAULT_POSITION } from '@/lib/hooks/useGeolocation'
 import { useDebounce } from '@/lib/hooks/useDebounce'
 import { useMapMarkers } from '@/lib/hooks/map/useMapMarkers'
 import { useNearbyRestaurants, useSearchRestaurants } from '@/lib/hooks/useRestaurants'
 import { useMapStore } from '@/lib/stores/mapStore'
-import type { MainCategory } from '@/types/restaurant'
+import { panToWithOffset, DETAIL_PANEL_OFFSET } from '@/lib/utils/map'
+import { isDistanceExceeded } from '@/lib/utils/geo'
+import type { MainCategory, Restaurant } from '@/types/restaurant'
+import type { RestaurantListRef } from '@/components/restaurant/RestaurantList'
+import type { ClusterMarkerData } from '@/components/map/MapCluster'
 import { DEFAULT_ZOOM } from '@/lib/map'
+
+/** 새 검색 트리거 거리 임계값 (미터) */
+const SEARCH_DISTANCE_THRESHOLD = 500
 
 // 지도 컴포넌트 동적 임포트 (SSR 비활성화)
 const MapContainer = dynamic(
   () => import('@/components/map/MapContainer'),
   { ssr: false, loading: () => <MapSkeleton /> }
+)
+
+// 마커 클러스터링 컴포넌트 동적 임포트
+const MapCluster = dynamic(
+  () => import('@/components/map/MapCluster'),
+  { ssr: false }
 )
 
 // 추천 컴포넌트 동적 임포트 (QueryClient 필요)
@@ -48,12 +63,24 @@ export default function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState('전체')
   const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM)
 
+  // Refs
+  const mapRef = useRef<naver.maps.Map | null>(null)
+  const listRef = useRef<RestaurantListRef>(null)
+
   // 검색어 디바운스 (300ms)
   const debouncedQuery = useDebounce(searchQuery, 300)
   const shouldSearch = debouncedQuery.length >= 2
 
-  // mapStore에서 상세 패널 상태 조회
-  const { isDetailPanelOpen } = useMapStore()
+  // mapStore에서 상태 조회 (selector 패턴으로 리렌더링 최적화)
+  const isDetailPanelOpen = useMapStore((state) => state.isDetailPanelOpen)
+  const selectedRestaurant = useMapStore((state) => state.selectedRestaurant)
+  const hoveredRestaurantId = useMapStore((state) => state.hoveredRestaurantId)
+  const lastSearchCenter = useMapStore((state) => state.lastSearchCenter)
+  const openDetailPanel = useMapStore((state) => state.openDetailPanel)
+  const closeDetailPanel = useMapStore((state) => state.closeDetailPanel)
+  const setHoveredRestaurantId = useMapStore((state) => state.setHoveredRestaurantId)
+  const setShouldRefreshMarkers = useMapStore((state) => state.setShouldRefreshMarkers)
+  const setLastSearchCenter = useMapStore((state) => state.setLastSearchCenter)
 
   // 현재 위치 조회
   const { position, isLoading: isLocationLoading } = useGeolocation()
@@ -66,7 +93,9 @@ export default function HomePage() {
   // 위경도 기반 음식점 마커 조회
   const {
     markers,
+    clusterMarkers,
     isLoading: isMarkersLoading,
+    refetch: refetchMarkers,
   } = useMapMarkers({
     center: mapCenter,
     zoom: mapZoom,
@@ -114,6 +143,74 @@ export default function HomePage() {
   const handleResetSearch = () => {
     setSearchQuery('')
   }
+
+  // 지도 준비 완료 핸들러
+  const handleMapReady = useCallback((map: naver.maps.Map) => {
+    mapRef.current = map
+    // 초기 검색 중심 설정
+    if (!lastSearchCenter) {
+      setLastSearchCenter(mapCenter)
+    }
+  }, [lastSearchCenter, mapCenter, setLastSearchCenter])
+
+  // 목록 카드 클릭 핸들러 → 상세 패널 열기 + 지도 이동
+  const handleCardClick = useCallback((restaurant: Restaurant) => {
+    openDetailPanel(restaurant)
+
+    // 지도가 준비되었으면 마커 위치로 이동 (상세 패널 오프셋 적용)
+    if (mapRef.current && restaurant.coordinates) {
+      panToWithOffset(
+        mapRef.current,
+        { lat: restaurant.coordinates.latitude, lng: restaurant.coordinates.longitude },
+        DETAIL_PANEL_OFFSET
+      )
+    }
+  }, [openDetailPanel])
+
+  // 목록 카드 호버 핸들러 → 마커 강조
+  const handleCardHover = useCallback((id: string | null) => {
+    setHoveredRestaurantId(id)
+  }, [setHoveredRestaurantId])
+
+  // 마커 클릭 핸들러 → 목록 스크롤 + 상세 패널 열기
+  const handleMarkerClick = useCallback((markerData: ClusterMarkerData) => {
+    // 마커 ID로 레스토랑 찾기
+    const restaurant = displayRestaurants.find((r) => r.id === markerData.id)
+    if (restaurant) {
+      openDetailPanel(restaurant)
+      // 목록에서 해당 항목으로 스크롤
+      listRef.current?.scrollToItem(restaurant.id)
+    }
+  }, [displayRestaurants, openDetailPanel])
+
+  // 지도 이동 완료 핸들러 → 500m 초과 시 "여기 음식점 보기" 버튼 표시
+  const handleBoundsChanged = useCallback((bounds: naver.maps.Bounds) => {
+    if (!mapRef.current || !lastSearchCenter) return
+
+    const newCenter = mapRef.current.getCenter()
+    const currentCenter = { lat: newCenter.y, lng: newCenter.x }
+
+    // 마지막 검색 위치에서 500m 이상 이동했는지 확인
+    if (isDistanceExceeded(lastSearchCenter, currentCenter, SEARCH_DISTANCE_THRESHOLD)) {
+      setShouldRefreshMarkers(true)
+    }
+  }, [lastSearchCenter, setShouldRefreshMarkers])
+
+  // "여기 음식점 보기" 클릭 핸들러
+  const handleSearchHere = useCallback(async () => {
+    if (!mapRef.current) return
+
+    const center = mapRef.current.getCenter()
+    const newCenter = { lat: center.y, lng: center.x }
+
+    // 검색 중심 업데이트 후 마커 재조회
+    setLastSearchCenter(newCenter)
+    setShouldRefreshMarkers(false)
+
+    // 마커 데이터 새로고침
+    refetchMarkers()
+    refetchRestaurants()
+  }, [setLastSearchCenter, setShouldRefreshMarkers, refetchMarkers, refetchRestaurants])
 
   return (
     <div className="flex h-full flex-col lg:flex-row">
@@ -166,26 +263,26 @@ export default function HomePage() {
           ) : (
             <Suspense fallback={<RestaurantListSkeleton count={5} />}>
               <RestaurantList
+                ref={listRef}
                 restaurants={displayRestaurants}
                 showDistance
+                selectedId={selectedRestaurant?.id}
+                hoveredId={hoveredRestaurantId}
+                onCardClick={handleCardClick}
+                onCardHover={handleCardHover}
               />
             </Suspense>
           )}
         </div>
       </div>
 
-      {/* 상세 패널 (340px) - Desktop만, 조건부 렌더링 */}
-      {isDetailPanelOpen && (
-        <div
-          data-testid="detail-panel"
-          className="hidden w-[340px] flex-shrink-0 border-r lg:flex"
-        >
-          {/* 세션 A에서 RestaurantDetailPanel 구현 예정 */}
-          <div className="flex flex-1 items-center justify-center text-muted-foreground">
-            상세 패널 (세션 A)
-          </div>
-        </div>
-      )}
+      {/* 상세 패널 (340px) - Desktop만 */}
+      <RestaurantDetailPanel
+        restaurant={selectedRestaurant}
+        isOpen={isDetailPanelOpen}
+        onClose={closeDetailPanel}
+        className="hidden lg:flex"
+      />
 
       {/* 지도 영역 */}
       <div className="relative hidden flex-1 lg:flex">
@@ -198,6 +295,24 @@ export default function HomePage() {
           className="h-full w-full"
           center={mapCenter}
           zoom={mapZoom}
+          onMapReady={handleMapReady}
+          onBoundsChanged={handleBoundsChanged}
+        >
+          {/* 마커 클러스터링 */}
+          {mapRef.current && (
+            <MapCluster
+              map={mapRef.current}
+              markers={clusterMarkers}
+              selectedMarkerId={selectedRestaurant?.id}
+              hoveredMarkerId={hoveredRestaurantId}
+              onMarkerClick={handleMarkerClick}
+            />
+          )}
+        </MapContainer>
+        {/* 여기 음식점 보기 버튼 */}
+        <SearchHereButton
+          onSearch={handleSearchHere}
+          isLoading={isMarkersLoading}
         />
       </div>
 
