@@ -73,7 +73,12 @@ export default function MapContainer({
 }: MapContainerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<naver.maps.Map | null>(null);
-  const [isScriptLoaded, setIsScriptLoaded] = useState(_testScriptLoaded);
+  // 초기값에서 이미 로드된 스크립트 감지 (페이지 이동 후 복귀 시)
+  const [isScriptLoaded, setIsScriptLoaded] = useState(() => {
+    if (_testScriptLoaded) return true;
+    // SSR에서는 window가 없으므로 false, 클라이언트에서 이미 로드되어 있으면 true
+    return typeof window !== 'undefined' && !!window.naver?.maps;
+  });
   const [isMapReady, setIsMapReady] = useState(false);
   const [error, setError] = useState<string | null>(
     _testScriptError ? '지도 스크립트를 불러오는데 실패했습니다' : null
@@ -140,6 +145,8 @@ export default function MapContainer({
 
     const map = new naver.maps.Map(mapContainerRef.current, mapOptions);
     mapInstanceRef.current = map;
+    // 외부 시스템(네이버 지도 API) 초기화 완료 후 상태 동기화
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMapReady(true);
 
     // onMapReady 콜백 호출

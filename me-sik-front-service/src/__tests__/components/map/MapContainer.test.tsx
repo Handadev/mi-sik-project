@@ -65,10 +65,21 @@ describe('MapContainer', () => {
     });
 
     it('스크립트 로드 전 스켈레톤을 표시해야 함', () => {
+      // window.naver를 임시로 제거하여 스크립트 미로드 상태 시뮬레이션
+      // @ts-expect-error - 테스트용
+      delete window.naver;
+
       render(<MapContainer />);
 
       const skeleton = screen.getByTestId('map-skeleton');
       expect(skeleton).toBeInTheDocument();
+
+      // 복원
+      Object.defineProperty(window, 'naver', {
+        value: { maps: mockNaverMaps },
+        writable: true,
+        configurable: true,
+      });
     });
 
     it('스크립트 로드 후 지도가 초기화되어야 함', async () => {
@@ -205,16 +216,22 @@ describe('MapContainer', () => {
   });
 
   describe('에러 처리', () => {
-    it('스크립트 로드 실패 시 에러 상태를 표시해야 함', async () => {
-      // onError 핸들러를 트리거하기 위한 특수 모킹
-      let capturedOnError: (() => void) | undefined;
-      jest.mock('next/script', () => {
-        return function MockScript({ onError }: { onError?: () => void }) {
-          capturedOnError = onError;
-          return null;
-        };
-      });
+    beforeEach(() => {
+      // 에러 테스트에서는 window.naver를 제거하여 스크립트 미로드 상태 시뮬레이션
+      // @ts-expect-error - 테스트용
+      delete window.naver;
+    });
 
+    afterEach(() => {
+      // 복원
+      Object.defineProperty(window, 'naver', {
+        value: { maps: mockNaverMaps },
+        writable: true,
+        configurable: true,
+      });
+    });
+
+    it('스크립트 로드 실패 시 에러 상태를 표시해야 함', async () => {
       render(<MapContainer _testScriptError={true} />);
 
       // 에러 상태가 표시되어야 함
