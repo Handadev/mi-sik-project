@@ -273,13 +273,12 @@ export default function MapCluster({
     }));
   }, [icons]);
 
-  // 클러스터링 초기화
+  // 마커 초기화 (클러스터링 또는 개별 마커)
   useEffect(() => {
     if (
       !map ||
       typeof window === 'undefined' ||
       !window.naver?.maps ||
-      !window.MarkerClustering ||
       markers.length === 0
     ) {
       return;
@@ -287,29 +286,36 @@ export default function MapCluster({
 
     const naverMarkers = createNaverMarkers();
 
-    // 클러스터링 생성
-    const clustering = new window.MarkerClustering({
-      minClusterSize,
-      maxZoom,
-      map,
-      markers: naverMarkers,
-      disableClickZoom,
-      gridSize,
-      icons: convertIcons(),
-      indexGenerator: [10, 50, 100],
-      averageCenter: true,
-      stylingFunction: (clusterMarker: naver.maps.Marker, count: number) => {
-        const element = clusterMarker.getElement();
-        if (element) {
-          const div = element.querySelector('div');
-          if (div) {
-            div.innerHTML = String(count);
+    // MarkerClustering 라이브러리가 있으면 클러스터링 사용
+    if (window.MarkerClustering) {
+      const clustering = new window.MarkerClustering({
+        minClusterSize,
+        maxZoom,
+        map,
+        markers: naverMarkers,
+        disableClickZoom,
+        gridSize,
+        icons: convertIcons(),
+        indexGenerator: [10, 50, 100],
+        averageCenter: true,
+        stylingFunction: (clusterMarker: naver.maps.Marker, count: number) => {
+          const element = clusterMarker.getElement();
+          if (element) {
+            const div = element.querySelector('div');
+            if (div) {
+              div.innerHTML = String(count);
+            }
           }
-        }
-      },
-    });
+        },
+      });
 
-    clusteringRef.current = clustering;
+      clusteringRef.current = clustering;
+    } else {
+      // MarkerClustering이 없으면 개별 마커를 직접 지도에 표시
+      naverMarkers.forEach((marker) => {
+        marker.setMap(map);
+      });
+    }
 
     // 클린업
     return () => {
@@ -346,11 +352,20 @@ export default function MapCluster({
 
   // 마커 데이터 변경 시 업데이트
   useEffect(() => {
-    if (clusteringRef.current && markers.length > 0) {
+    if (markers.length > 0) {
       const naverMarkers = createNaverMarkers();
-      clusteringRef.current.setMarkers(naverMarkers);
+
+      if (clusteringRef.current) {
+        // 클러스터링 사용 시
+        clusteringRef.current.setMarkers(naverMarkers);
+      } else if (map && window.naver?.maps) {
+        // 개별 마커 사용 시 - 직접 지도에 표시
+        naverMarkers.forEach((marker) => {
+          marker.setMap(map);
+        });
+      }
     }
-  }, [markers, createNaverMarkers]);
+  }, [markers, createNaverMarkers, map]);
 
   // 선택/호버 상태 변경 시 해당 마커 아이콘만 업데이트 (애니메이션 없이)
   useEffect(() => {
