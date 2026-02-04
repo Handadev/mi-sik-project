@@ -6,5 +6,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record DuplicateDetectionProperties(
     int radiusMeters,
     double nameSimilarityThreshold,
-    double addressSimilarityThreshold
-) {}
+    double addressSimilarityThreshold,
+    MichelinProperties michelin
+) {
+    public record MichelinProperties(
+        double nameSimilarityThreshold,
+        boolean skipAddressCheck
+    ) {}
+
+    public MichelinProperties michelinOrDefault() {
+        return michelin != null ? michelin
+            : new MichelinProperties(0.85, true);
+    }
+}

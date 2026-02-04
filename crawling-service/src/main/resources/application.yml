@@ -51,6 +51,9 @@ duplicate:
     radius-meters: 100
     name-similarity-threshold: 0.75
     address-similarity-threshold: 0.90
+    michelin:
+      name-similarity-threshold: 0.85
+      skip-address-check: true
 
 # H3 Index configuration
 h3:

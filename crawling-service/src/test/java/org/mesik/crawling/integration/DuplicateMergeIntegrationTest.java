@@ -50,7 +50,7 @@ class DuplicateMergeIntegrationTest {
     @BeforeEach
     void setUp() {
         similarityUtil = new StringSimilarityUtil();
-        properties = new DuplicateDetectionProperties(100, 0.75, 0.90);
+        properties = new DuplicateDetectionProperties(100, 0.75, 0.90, null);
         addressNormalizer = new AddressNormalizer();
 
         duplicateDetector = new DuplicateDetector(

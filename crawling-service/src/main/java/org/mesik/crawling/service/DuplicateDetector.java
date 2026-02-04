@@ -86,38 +86,67 @@ public class DuplicateDetector {
             RestaurantMarkerInfo existingMarker,
             String normalizedNewAddress
     ) {
+        boolean isMichelin = isMichelinData(newRestaurant);
+        double nameThreshold = isMichelin
+                ? properties.michelinOrDefault().nameSimilarityThreshold()
+                : properties.nameSimilarityThreshold();
+
         // Step 2: 이름 유사도 검사 (JaroWinkler)
         double nameSimilarity = similarityUtil.jaroWinklerSimilarity(
                 newRestaurant.getName(),
                 existingMarker.name()
         );
 
-        if (nameSimilarity < properties.nameSimilarityThreshold()) {
-            log.trace("Name similarity {} below threshold {} for: {} vs {}",
-                    nameSimilarity, properties.nameSimilarityThreshold(),
-                    newRestaurant.getName(), existingMarker.name());
+        if (nameSimilarity < nameThreshold) {
+            log.trace("Name similarity {} below threshold {} for: {} vs {} (michelin: {})",
+                    nameSimilarity, nameThreshold,
+                    newRestaurant.getName(), existingMarker.name(), isMichelin);
             return Optional.empty();
         }
 
-        // Step 3: 주소 유사도 검사 (Levenshtein) - 이미 정규화된 주소 사용
-        String normalizedExistingAddress = existingMarker.address();
-        double addressSimilarity = similarityUtil.levenshteinSimilarity(
-                normalizedNewAddress,
-                normalizedExistingAddress
-        );
+        // Step 3: 주소 유사도 검사 (Levenshtein) - 미슐랭은 조건부 스킵
+        double addressSimilarity;
+        if (shouldSkipAddressCheck(newRestaurant, normalizedNewAddress)) {
+            log.debug("Skipping address check for Michelin data: {}", newRestaurant.getName());
+            addressSimilarity = 1.0; // 주소 검사 스킵 시 최대 유사도 부여
+        } else {
+            String normalizedExistingAddress = existingMarker.address();
+            addressSimilarity = similarityUtil.levenshteinSimilarity(
+                    normalizedNewAddress,
+                    normalizedExistingAddress
+            );
 
-        if (addressSimilarity < properties.addressSimilarityThreshold()) {
-            log.trace("Address similarity {} below threshold {} for: {} vs {}",
-                    addressSimilarity, properties.addressSimilarityThreshold(),
-                    normalizedNewAddress, normalizedExistingAddress);
-            return Optional.empty();
+            if (addressSimilarity < properties.addressSimilarityThreshold()) {
+                log.trace("Address similarity {} below threshold {} for: {} vs {}",
+                        addressSimilarity, properties.addressSimilarityThreshold(),
+                        normalizedNewAddress, normalizedExistingAddress);
+                return Optional.empty();
+            }
         }
 
-        log.info("Duplicate detected: '{}' matches '{}' (name: {:.2f}, address: {:.2f})",
+        log.info("Duplicate detected: '{}' matches '{}' (name: {:.2f}, address: {:.2f}, michelin: {})",
                 newRestaurant.getName(), existingMarker.name(),
-                nameSimilarity, addressSimilarity);
+                nameSimilarity, addressSimilarity, isMichelin);
 
         return Optional.of(new DuplicateResult(existingMarker.id(), nameSimilarity, addressSimilarity));
+    }
+
+    /**
+     * 미슐랭 데이터 여부 확인
+     */
+    private boolean isMichelinData(Restaurant restaurant) {
+        return restaurant.getCpId() != null
+                && restaurant.getCpId().getMichelinId() != null;
+    }
+
+    /**
+     * 주소 검사 스킵 여부 결정
+     * - 미슐랭 데이터 + skipAddressCheck=true + 주소가 빈 문자열인 경우 스킵
+     */
+    private boolean shouldSkipAddressCheck(Restaurant restaurant, String address) {
+        return isMichelinData(restaurant)
+                && properties.michelinOrDefault().skipAddressCheck()
+                && (address == null || address.isEmpty());
     }
 
     /**
