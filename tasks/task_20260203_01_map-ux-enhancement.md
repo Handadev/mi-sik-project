@@ -230,6 +230,14 @@ function haversineDistance(coord1: Coordinates, coord2: Coordinates): number
 
 ---
 
+### [x] Hotfix: 상세 패널 레이아웃 수정
+> 스크린샷 `06-desktop-layout-feed-back.png` 분석 결과 발견된 레이아웃 오류 수정
+
+- [x] me-sik-front-service: RestaurantDetailPanel fixed → static 변경
+- [x] 검증: Playwright MCP 화면 테스트 (07, 08, 09 스크린샷)
+
+---
+
 ## 메모
 - **Phase 0 필수 선행**: mapStore 확장 완료 전 다른 세션 시작 금지
 - **파일 충돌 주의**: 각 세션은 담당 파일만 수정

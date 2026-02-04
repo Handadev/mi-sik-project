@@ -214,8 +214,8 @@ export default function HomePage() {
 
   return (
     <div className="flex h-full flex-col lg:flex-row">
-      {/* 목록 패널 (280px) */}
-      <div className="flex w-full flex-shrink-0 flex-col overflow-hidden border-r lg:w-[280px]">
+      {/* 목록 패널 (465px) */}
+      <div className="flex w-full flex-shrink-0 flex-col overflow-hidden border-r lg:w-[465px]">
         {/* 검색바 */}
         <div className="border-b p-4">
           <form onSubmit={handleSearch} className="flex gap-2">

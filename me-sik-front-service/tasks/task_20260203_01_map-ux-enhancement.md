@@ -401,6 +401,19 @@ function haversineDistance(coord1: Coordinates, coord2: Coordinates): number
 
 ---
 
+### [x] Hotfix: 상세 패널 레이아웃 수정
+> 스크린샷 `06-desktop-layout-feed-back.png` 분석 결과 발견된 레이아웃 오류 수정
+
+#### 문제점
+- `RestaurantDetailPanel`이 `fixed right-0 top-0`으로 지도 위에 오버레이됨
+- 의도한 3단 구조 `목록 | 상세 | 지도`와 불일치
+
+#### 수정 내용
+- [x] RestaurantDetailPanel: `fixed` → flex 흐름 참여로 변경
+- [x] 검증: Playwright MCP 화면 테스트 (07, 08, 09 스크린샷)
+
+---
+
 ## 파일 목록
 
 ### 신규 파일

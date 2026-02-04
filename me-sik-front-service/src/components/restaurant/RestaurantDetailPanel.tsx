@@ -85,10 +85,8 @@ export function RestaurantDetailPanel({
       role="complementary"
       aria-label="레스토랑 상세 정보"
       className={cn(
-        'fixed right-0 top-0 z-50 h-full w-[340px] bg-white border-l shadow-lg',
+        'h-full w-[350px] bg-white border-r flex-shrink-0',
         'flex flex-col overflow-hidden',
-        'transform transition-transform duration-200 ease-out',
-        isOpen ? 'translate-x-0' : 'translate-x-full',
         className
       )}
     >
