@@ -203,4 +203,122 @@ describe('useMapMarkers hook', () => {
 
     expect(result.current.error).toBeTruthy()
   })
+
+  describe('autoFetch 옵션', () => {
+    it('autoFetch=false일 때 center/zoom 변경 시 API를 호출하지 않아야 한다', async () => {
+      const { useMapMarkers } = await import('@/lib/hooks/map/useMapMarkers')
+      const { result, rerender } = renderHook(
+        ({ center, zoom }) =>
+          useMapMarkers({
+            center,
+            zoom,
+            autoFetch: false,
+          }),
+        {
+          wrapper,
+          initialProps: { center: { lat: 37.5665, lng: 126.978 }, zoom: 10 },
+        }
+      )
+
+      // 초기에는 호출되지 않아야 함
+      expect(mockGetMapMarkers).not.toHaveBeenCalled()
+
+      // center 변경
+      rerender({ center: { lat: 37.57, lng: 126.98 }, zoom: 10 })
+
+      // 디바운스 대기
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 400))
+      })
+
+      // 여전히 호출되지 않아야 함
+      expect(mockGetMapMarkers).not.toHaveBeenCalled()
+      expect(mockGetNearbyRestaurants).not.toHaveBeenCalled()
+    })
+
+    it('autoFetch=false일 때 refetch() 명시 호출로만 API를 실행해야 한다', async () => {
+      mockGetMapMarkers.mockResolvedValueOnce(mockMarkerResponse)
+
+      const { useMapMarkers } = await import('@/lib/hooks/map/useMapMarkers')
+      const { result } = renderHook(
+        () =>
+          useMapMarkers({
+            center: { lat: 37.5665, lng: 126.978 },
+            zoom: 10,
+            autoFetch: false,
+          }),
+        { wrapper }
+      )
+
+      // 초기에는 호출되지 않아야 함
+      expect(mockGetMapMarkers).not.toHaveBeenCalled()
+
+      // 명시적 refetch 호출
+      await act(async () => {
+        result.current.refetch()
+      })
+
+      await waitFor(
+        () => {
+          expect(mockGetMapMarkers).toHaveBeenCalled()
+        },
+        { timeout: 1000 }
+      )
+
+      expect(result.current.markers).toHaveLength(2)
+    })
+
+    it('autoFetch 기본값(true)일 때는 기존처럼 자동 호출되어야 한다', async () => {
+      mockGetMapMarkers.mockResolvedValueOnce(mockMarkerResponse)
+
+      const { useMapMarkers } = await import('@/lib/hooks/map/useMapMarkers')
+      const { result } = renderHook(
+        () =>
+          useMapMarkers({
+            center: { lat: 37.5665, lng: 126.978 },
+            zoom: 10,
+          }),
+        { wrapper }
+      )
+
+      await waitFor(
+        () => {
+          expect(result.current.isLoading).toBe(false)
+        },
+        { timeout: 1000 }
+      )
+
+      expect(mockGetMapMarkers).toHaveBeenCalled()
+    })
+
+    it('initialFetch=true일 때 첫 마운트에서 한 번 자동 호출되어야 한다', async () => {
+      mockGetMapMarkers.mockResolvedValueOnce(mockMarkerResponse)
+
+      const { useMapMarkers } = await import('@/lib/hooks/map/useMapMarkers')
+      const { result } = renderHook(
+        () =>
+          useMapMarkers({
+            center: { lat: 37.5665, lng: 126.978 },
+            zoom: 10,
+            autoFetch: false,
+            initialFetch: true,
+          }),
+        { wrapper }
+      )
+
+      await waitFor(
+        () => {
+          expect(mockGetMapMarkers).toHaveBeenCalledTimes(1)
+        },
+        { timeout: 1000 }
+      )
+
+      await waitFor(
+        () => {
+          expect(result.current.markers).toHaveLength(2)
+        },
+        { timeout: 1000 }
+      )
+    })
+  })
 })

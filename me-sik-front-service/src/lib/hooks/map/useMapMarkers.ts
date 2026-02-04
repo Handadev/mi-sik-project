@@ -35,6 +35,10 @@ interface UseMapMarkersParams {
   center: MapPosition
   zoom: number
   enabled?: boolean
+  /** 자동 호출 여부 (기본값: true) */
+  autoFetch?: boolean
+  /** 첫 마운트 시 자동 호출 여부 (autoFetch=false일 때만 유효, 기본값: false) */
+  initialFetch?: boolean
 }
 
 interface UseMapMarkersResult {
@@ -57,13 +61,18 @@ export function useMapMarkers({
   center,
   zoom,
   enabled = true,
+  autoFetch = true,
+  initialFetch = false,
 }: UseMapMarkersParams): UseMapMarkersResult {
   const [debouncedCenter, setDebouncedCenter] = useState(center)
   const [debouncedZoom, setDebouncedZoom] = useState(zoom)
+  const [hasFetchedInitial, setHasFetchedInitial] = useState(false)
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
-  // 디바운스 처리
+  // 디바운스 처리 (autoFetch가 true일 때만)
   useEffect(() => {
+    if (!autoFetch) return
+
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current)
     }
@@ -78,10 +87,22 @@ export function useMapMarkers({
         clearTimeout(timeoutRef.current)
       }
     }
-  }, [center, zoom])
+  }, [center, zoom, autoFetch])
+
+  // initialFetch 처리
+  useEffect(() => {
+    if (!autoFetch && initialFetch && !hasFetchedInitial) {
+      setDebouncedCenter(center)
+      setDebouncedZoom(zoom)
+      setHasFetchedInitial(true)
+    }
+  }, [autoFetch, initialFetch, hasFetchedInitial, center, zoom])
 
   // 줌 레벨에 따라 API 선택
   const useMarkersApi = debouncedZoom < ZOOM_THRESHOLD
+
+  // autoFetch=false일 때는 initialFetch가 완료된 후에만 쿼리 활성화
+  const shouldFetch = autoFetch || hasFetchedInitial
 
   // H3 캐시 기반 마커 조회 (줌 < 13)
   const markersQuery = useQuery<MarkerListResponse>({
@@ -96,7 +117,7 @@ export function useMapMarkers({
         lng: debouncedCenter.lng,
         zoom: debouncedZoom,
       }),
-    enabled: enabled && useMarkersApi,
+    enabled: enabled && useMarkersApi && shouldFetch,
     staleTime: 30 * 1000, // 30초
   })
 
@@ -114,7 +135,7 @@ export function useMapMarkers({
         radius: calculateRadiusFromZoom(debouncedZoom),
         size: 100,
       }),
-    enabled: enabled && !useMarkersApi,
+    enabled: enabled && !useMarkersApi && shouldFetch,
     staleTime: 30 * 1000,
   })
 
@@ -166,13 +187,26 @@ export function useMapMarkers({
 
   const activeQuery = useMarkersApi ? markersQuery : nearbyQuery
 
+  // 커스텀 refetch: autoFetch=false일 때도 데이터 가져오기
+  const handleRefetch = useCallback(() => {
+    if (!autoFetch && !hasFetchedInitial) {
+      // 최초 fetch 활성화 후 쿼리 실행
+      setDebouncedCenter(center)
+      setDebouncedZoom(zoom)
+      setHasFetchedInitial(true)
+    } else {
+      // 이미 활성화된 경우 기존 refetch 사용
+      activeQuery.refetch()
+    }
+  }, [autoFetch, hasFetchedInitial, center, zoom, activeQuery])
+
   return {
     markers,
     clusterMarkers,
     isLoading: activeQuery.isLoading,
     isError: activeQuery.isError,
     error: activeQuery.error,
-    refetch: activeQuery.refetch,
+    refetch: handleRefetch,
   }
 }
 

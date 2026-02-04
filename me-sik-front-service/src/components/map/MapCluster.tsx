@@ -49,8 +49,50 @@ export interface MapClusterProps {
   icons?: ClusterIcon[];
   /** 마커 클릭 이벤트 핸들러 */
   onMarkerClick?: (markerData: ClusterMarkerData) => void;
-  /** 클러스터 클릭 이벤트 핸들러 */
+  /** 클러스터 클릭 이벤트 핸들러 (TODO: 향후 구현 예정) */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onClusterClick?: (cluster: unknown) => void;
+  /** 선택된 마커 ID */
+  selectedMarkerId?: string | null;
+  /** 호버된 마커 ID */
+  hoveredMarkerId?: string | null;
+}
+
+/** 마커 상태 타입 */
+type MarkerState = 'default' | 'hover' | 'selected';
+
+/** 상태별 마커 아이콘 생성 함수 */
+function createMarkerIcon(state: MarkerState): naver.maps.HtmlIcon {
+  const size = state === 'selected' ? 32 : 24;
+  const borderWidth = state === 'selected' ? 3 : state === 'hover' ? 2 : 1;
+  const borderColor =
+    state === 'selected' ? '#3b82f6' : state === 'hover' ? '#60a5fa' : '#e5e7eb';
+  const bgColor = '#ffffff';
+  const dotColor = '#ef4444';
+
+  return {
+    content: `<div style="
+      width: ${size}px;
+      height: ${size}px;
+      border: ${borderWidth}px solid ${borderColor};
+      border-radius: 50%;
+      background: ${bgColor};
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      transition: all 0.15s ease-out;
+    ">
+      <div style="
+        width: ${size * 0.4}px;
+        height: ${size * 0.4}px;
+        background: ${dotColor};
+        border-radius: 50%;
+      "></div>
+    </div>`,
+    size: new naver.maps.Size(size, size),
+    anchor: new naver.maps.Point(size / 2, size / 2),
+  };
 }
 
 // 기본 클러스터 아이콘 스타일
@@ -117,11 +159,25 @@ export default function MapCluster({
   disableClickZoom = false,
   icons = DEFAULT_CLUSTER_ICONS,
   onMarkerClick,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onClusterClick,
+  selectedMarkerId,
+  hoveredMarkerId,
 }: MapClusterProps) {
   const clusteringRef = useRef<MarkerClusteringInstance | null>(null);
   const naverMarkersRef = useRef<naver.maps.Marker[]>([]);
   const listenersRef = useRef<naver.maps.MapEventListener[]>([]);
+  const markerMapRef = useRef<Map<string, naver.maps.Marker>>(new Map());
+
+  /** 마커 상태 결정 */
+  const getMarkerState = useCallback(
+    (markerId: string): MarkerState => {
+      if (selectedMarkerId === markerId) return 'selected';
+      if (hoveredMarkerId === markerId) return 'hover';
+      return 'default';
+    },
+    [selectedMarkerId, hoveredMarkerId]
+  );
 
   // 마커 데이터를 Naver 마커로 변환
   const createNaverMarkers = useCallback(() => {
@@ -134,6 +190,7 @@ export default function MapCluster({
       marker.setMap(null);
     });
     naverMarkersRef.current = [];
+    markerMapRef.current.clear();
 
     // 기존 리스너 정리
     if (window.naver?.maps?.Event) {
@@ -145,10 +202,17 @@ export default function MapCluster({
 
     // 새 마커 생성
     const naverMarkers = markers.map((markerData) => {
+      const state = getMarkerState(markerData.id);
+      const icon = createMarkerIcon(state);
+
       const marker = new naver.maps.Marker({
         position: new naver.maps.LatLng(markerData.lat, markerData.lng),
         title: markerData.title,
+        icon,
       });
+
+      // 마커 맵에 저장 (ID로 조회용)
+      markerMapRef.current.set(markerData.id, marker);
 
       // 클릭 이벤트 등록
       if (onMarkerClick) {
@@ -163,7 +227,7 @@ export default function MapCluster({
 
     naverMarkersRef.current = naverMarkers;
     return naverMarkers;
-  }, [map, markers, onMarkerClick]);
+  }, [map, markers, onMarkerClick, getMarkerState]);
 
   // 클러스터 아이콘을 Naver 형식으로 변환
   const convertIcons = useCallback(() => {
@@ -258,6 +322,21 @@ export default function MapCluster({
       clusteringRef.current.setMarkers(naverMarkers);
     }
   }, [markers, createNaverMarkers]);
+
+  // 선택/호버 상태 변경 시 해당 마커 아이콘만 업데이트
+  useEffect(() => {
+    if (!window.naver?.maps || markerMapRef.current.size === 0) return;
+
+    // 모든 마커의 아이콘을 현재 상태에 맞게 업데이트
+    markers.forEach((markerData) => {
+      const marker = markerMapRef.current.get(markerData.id);
+      if (marker) {
+        const state = getMarkerState(markerData.id);
+        const icon = createMarkerIcon(state);
+        marker.setIcon(icon);
+      }
+    });
+  }, [selectedMarkerId, hoveredMarkerId, markers, getMarkerState]);
 
   // 이 컴포넌트는 UI를 렌더링하지 않음
   return null;

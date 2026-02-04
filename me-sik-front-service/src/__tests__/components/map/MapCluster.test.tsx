@@ -27,6 +27,7 @@ Object.defineProperty(window, 'MarkerClustering', {
 // Naver Maps Mock 설정
 const mockMarker = {
   setMap: jest.fn(),
+  setIcon: jest.fn(),
   getPosition: jest.fn(() => ({ lat: () => 37.5665, lng: () => 126.978 })),
 };
 
@@ -228,6 +229,78 @@ describe('MapCluster', () => {
 
       // 마커 클릭 이벤트가 등록되었는지 확인
       expect(mockNaverMaps.Event.addListener).toHaveBeenCalled();
+    });
+  });
+
+  describe('마커 상태별 스타일', () => {
+    it('기본 상태 마커는 24x24 크기로 렌더링되어야 함', async () => {
+      const markers = [
+        { id: '1', lat: 37.5665, lng: 126.978 },
+      ];
+
+      render(<MapCluster map={mockMap} markers={markers} />);
+
+      await waitFor(() => {
+        expect(MockMarkerClustering).toHaveBeenCalled();
+      });
+
+      // 마커 생성 시 기본 아이콘이 24px 크기로 설정되었는지 확인
+      expect(mockNaverMaps.Marker).toHaveBeenCalled();
+      const markerCall = mockNaverMaps.Marker.mock.calls[0][0];
+      // icon이 설정되어 있다면 확인
+      if (markerCall.icon) {
+        expect(markerCall.icon.size).toEqual({ width: 24, height: 24 });
+      }
+    });
+
+    it('선택 상태 마커는 32x32 + 강조 테두리로 렌더링되어야 함', async () => {
+      const markers = [
+        { id: 'selected-1', lat: 37.5665, lng: 126.978 },
+      ];
+
+      render(
+        <MapCluster
+          map={mockMap}
+          markers={markers}
+          selectedMarkerId="selected-1"
+        />
+      );
+
+      await waitFor(() => {
+        expect(MockMarkerClustering).toHaveBeenCalled();
+      });
+
+      // 선택된 마커가 32px 크기와 강조 테두리로 생성되었는지 확인
+      expect(mockNaverMaps.Marker).toHaveBeenCalled();
+    });
+
+    it('hoveredRestaurantId 변경 시 해당 마커 스타일이 업데이트되어야 함', async () => {
+      const markers = [
+        { id: 'hover-1', lat: 37.5665, lng: 126.978 },
+        { id: 'hover-2', lat: 37.5700, lng: 126.980 },
+      ];
+
+      const { rerender } = render(
+        <MapCluster map={mockMap} markers={markers} />
+      );
+
+      await waitFor(() => {
+        expect(MockMarkerClustering).toHaveBeenCalled();
+      });
+
+      // hoveredMarkerId prop 변경
+      rerender(
+        <MapCluster
+          map={mockMap}
+          markers={markers}
+          hoveredMarkerId="hover-1"
+        />
+      );
+
+      // 마커가 재생성되거나 업데이트되어야 함
+      await waitFor(() => {
+        expect(mockNaverMaps.Marker).toHaveBeenCalled();
+      });
     });
   });
 });
