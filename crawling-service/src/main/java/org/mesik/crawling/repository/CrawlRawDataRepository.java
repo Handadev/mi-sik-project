@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface CrawlRawDataRepository extends MongoRepository<CrawlRawData, Long> {
 
-    List<CrawlRawData> findByStatus(String status);
+    List<CrawlRawData> findBySyncStatus(String syncStatus);
 
-    long countByStatus(String status);
+    long countBySyncStatus(String syncStatus);
 }

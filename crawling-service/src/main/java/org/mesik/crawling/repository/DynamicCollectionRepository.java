@@ -30,7 +30,7 @@ public class DynamicCollectionRepository {
 
         Document document = new Document(rawData);
         document.put("_id", id);
-        document.put("status", "PENDING");
+        document.put("syncStatus", "PENDING");
         document.put("updatedAt", LocalDateTime.now());
 
         if (!mongoTemplate.exists(Query.query(Criteria.where("_id").is(id)), collectionName)) {
@@ -66,7 +66,7 @@ public class DynamicCollectionRepository {
                     update.set(entry.getKey(), entry.getValue());
                 }
             }
-            update.set("status", "PENDING");
+            update.set("syncStatus", "PENDING");
             update.set("updatedAt", now);
             update.setOnInsert("createdAt", now);
 
@@ -102,22 +102,22 @@ public class DynamicCollectionRepository {
         return mongoTemplate.findAll(Document.class, collectionName);
     }
 
-    public List<Document> findByStatus(CpType cpType, String status) {
+    public List<Document> findBySyncStatus(CpType cpType, String syncStatus) {
         String collectionName = cpType.getTempCollectionName();
-        Query query = Query.query(Criteria.where("status").is(status));
+        Query query = Query.query(Criteria.where("syncStatus").is(syncStatus));
         return mongoTemplate.find(query, Document.class, collectionName);
     }
 
-    public void updateStatus(CpType cpType, Long id, String status) {
+    public void updateSyncStatus(CpType cpType, Long id, String syncStatus) {
         String collectionName = cpType.getTempCollectionName();
         Query query = Query.query(Criteria.where("_id").is(id));
-        Update update = Update.update("status", status).set("updatedAt", LocalDateTime.now());
+        Update update = Update.update("syncStatus", syncStatus).set("updatedAt", LocalDateTime.now());
         mongoTemplate.updateFirst(query, update, collectionName);
     }
 
-    public long countByStatus(CpType cpType, String status) {
+    public long countBySyncStatus(CpType cpType, String syncStatus) {
         String collectionName = cpType.getTempCollectionName();
-        Query query = Query.query(Criteria.where("status").is(status));
+        Query query = Query.query(Criteria.where("syncStatus").is(syncStatus));
         return mongoTemplate.count(query, collectionName);
     }
 

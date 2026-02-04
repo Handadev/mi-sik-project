@@ -185,7 +185,7 @@ class CrawlE2EIntegrationTest {
             // given
             Document doc = createBlueRibbonDocument(1L, "맛집1", "서울 강남구 도산대로 123", 127.05, 37.52);
 
-            when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING"))
+            when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING"))
                     .thenReturn(List.of(doc));
 
             // when
@@ -209,14 +209,14 @@ class CrawlE2EIntegrationTest {
             // given
             Document doc = createBlueRibbonDocument(1L, "맛집1", "서울 강남구", 127.05, 37.52);
 
-            when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING"))
+            when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING"))
                     .thenReturn(List.of(doc));
 
             // when
             dataSetService.syncByCpType(CpType.BLUE_RIBBON);
 
             // then
-            verify(dynamicRepository).updateStatus(CpType.BLUE_RIBBON, 1L, "PROCESSED");
+            verify(dynamicRepository).updateSyncStatus(CpType.BLUE_RIBBON, 1L, "PROCESSED");
         }
 
         @Test
@@ -226,7 +226,7 @@ class CrawlE2EIntegrationTest {
             // restaurantRepository.save()가 예외를 던지도록 설정)
             Document doc = createBlueRibbonDocument(1L, "맛집1", "서울 강남구", 127.05, 37.52);
 
-            when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING"))
+            when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING"))
                     .thenReturn(List.of(doc));
             doThrow(new RuntimeException("Save failed"))
                     .when(restaurantRepository).save(any(Restaurant.class));
@@ -237,7 +237,7 @@ class CrawlE2EIntegrationTest {
             // then
             assertThat(summary.failureCount()).isEqualTo(1);
             assertThat(summary.successCount()).isEqualTo(0);
-            verify(dynamicRepository).updateStatus(CpType.BLUE_RIBBON, 1L, "FAILED");
+            verify(dynamicRepository).updateSyncStatus(CpType.BLUE_RIBBON, 1L, "FAILED");
         }
     }
 
@@ -275,7 +275,7 @@ class CrawlE2EIntegrationTest {
 
             // given - Phase 2: 동기화를 위한 Mock 설정
             Document doc = createBlueRibbonDocument(100L, "유명맛집", "서울 강남구 테헤란로 123", 127.05, 37.52);
-            when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING"))
+            when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING"))
                     .thenReturn(List.of(doc));
 
             // when - Phase 2: 동기화 실행
@@ -352,6 +352,6 @@ class CrawlE2EIntegrationTest {
                 .append("juso", juso)
                 .append("gps", gps)
                 .append("defaultInfo", defaultInfo)
-                .append("status", "PENDING");
+                .append("syncStatus", "PENDING");
     }
 }

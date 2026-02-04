@@ -86,7 +86,7 @@ class DataSetServiceTest {
     void shouldSyncBlueRibbonDataToRestaurantCollection() {
         // given
         Document doc = createBlueRibbonDocument(1L, "테스트 레스토랑");
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
 
@@ -108,7 +108,7 @@ class DataSetServiceTest {
         assertThat(summary.failureCount()).isEqualTo(0);
 
         verify(restaurantRepository).save(any(Restaurant.class));
-        verify(dynamicRepository).updateStatus(CpType.BLUE_RIBBON, 1L, "PROCESSED");
+        verify(dynamicRepository).updateSyncStatus(CpType.BLUE_RIBBON, 1L, "PROCESSED");
     }
 
     @Test
@@ -117,7 +117,7 @@ class DataSetServiceTest {
         // given
         Document doc1 = createBlueRibbonDocument(1L, "레스토랑1");
         Document doc2 = createBlueRibbonDocument(2L, "레스토랑2");
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc1, doc2));
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc1, doc2));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
 
@@ -151,7 +151,7 @@ class DataSetServiceTest {
     void shouldUpdateStatusToProcessedOnSuccess() {
         // given
         Document doc = createBlueRibbonDocument(1L, "테스트 레스토랑");
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
 
@@ -167,7 +167,7 @@ class DataSetServiceTest {
         dataSetService.syncByCpType(CpType.BLUE_RIBBON);
 
         // then
-        verify(dynamicRepository).updateStatus(CpType.BLUE_RIBBON, 1L, "PROCESSED");
+        verify(dynamicRepository).updateSyncStatus(CpType.BLUE_RIBBON, 1L, "PROCESSED");
     }
 
     @Test
@@ -175,7 +175,7 @@ class DataSetServiceTest {
     void shouldUpdateStatusToFailedOnError() {
         // given
         Document doc = createBlueRibbonDocument(1L, "테스트 레스토랑");
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
         when(blueRibbonConverter.fromDocument(anyMap())).thenThrow(new RuntimeException("Conversion error"));
@@ -187,14 +187,14 @@ class DataSetServiceTest {
         assertThat(summary.totalCount()).isEqualTo(1);
         assertThat(summary.successCount()).isEqualTo(0);
         assertThat(summary.failureCount()).isEqualTo(1);
-        verify(dynamicRepository).updateStatus(CpType.BLUE_RIBBON, 1L, "FAILED");
+        verify(dynamicRepository).updateSyncStatus(CpType.BLUE_RIBBON, 1L, "FAILED");
     }
 
     @Test
     @DisplayName("빈 temp 컬렉션을 처리할 수 있어야 한다")
     void shouldHandleEmptyTempCollection() {
         // given
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(Collections.emptyList());
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(Collections.emptyList());
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
 
         // when
@@ -211,9 +211,9 @@ class DataSetServiceTest {
     @DisplayName("올바른 동기화 상태를 반환해야 한다")
     void shouldReturnCorrectSyncStatus() {
         // given
-        when(dynamicRepository.countByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(5L);
-        when(dynamicRepository.countByStatus(CpType.BLUE_RIBBON, "PROCESSED")).thenReturn(10L);
-        when(dynamicRepository.countByStatus(CpType.BLUE_RIBBON, "FAILED")).thenReturn(2L);
+        when(dynamicRepository.countBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(5L);
+        when(dynamicRepository.countBySyncStatus(CpType.BLUE_RIBBON, "PROCESSED")).thenReturn(10L);
+        when(dynamicRepository.countBySyncStatus(CpType.BLUE_RIBBON, "FAILED")).thenReturn(2L);
 
         // when
         DataSetService.SyncStatus status = dataSetService.getSyncStatus(CpType.BLUE_RIBBON);
@@ -234,7 +234,7 @@ class DataSetServiceTest {
         when(sikSinConverter.getCpType()).thenReturn(CpType.SIK_SIN);
         when(michelinConverter.getCpType()).thenReturn(CpType.MICHELIN);
 
-        when(dynamicRepository.findByStatus(any(CpType.class), eq("PENDING"))).thenReturn(Collections.emptyList());
+        when(dynamicRepository.findBySyncStatus(any(CpType.class), eq("PENDING"))).thenReturn(Collections.emptyList());
 
         // when
         Map<CpType, DataSetService.SyncSummary> summaries = dataSetService.syncAll();
@@ -251,7 +251,7 @@ class DataSetServiceTest {
         doc.put("defaultInfo", Map.of("phone", "02-1234-5678"));
         doc.put("juso", Map.of("roadAddrPart1", "서울시 강남구 테헤란로 123", "siNm", "서울"));
         doc.put("gps", Map.of("latitude", 37.5, "longitude", 127.0));
-        doc.put("status", "PENDING");
+        doc.put("syncStatus", "PENDING");
         return doc;
     }
 
@@ -293,7 +293,7 @@ class DataSetServiceTest {
     void shouldRegisterLocationToRedisGeoOnNewInsert() {
         // given
         Document doc = createBlueRibbonDocument(1L, "신규 레스토랑");
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
 
@@ -328,7 +328,7 @@ class DataSetServiceTest {
     void shouldMergeWithExistingDataWhenDuplicateDetected() {
         // given
         Document doc = createBlueRibbonDocument(1L, "중복 레스토랑");
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
 
@@ -382,7 +382,7 @@ class DataSetServiceTest {
     void shouldSaveDirectlyWhenNoCoordinates() {
         // given
         Document doc = createBlueRibbonDocument(1L, "좌표없는 레스토랑");
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);
 
@@ -417,7 +417,7 @@ class DataSetServiceTest {
         Document doc2 = createBlueRibbonDocument(2L, "중복");
         Document doc3 = createBlueRibbonDocument(3L, "좌표없음");
 
-        when(dynamicRepository.findByStatus(CpType.BLUE_RIBBON, "PENDING"))
+        when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING"))
                 .thenReturn(List.of(doc1, doc2, doc3));
 
         when(blueRibbonConverter.getCpType()).thenReturn(CpType.BLUE_RIBBON);

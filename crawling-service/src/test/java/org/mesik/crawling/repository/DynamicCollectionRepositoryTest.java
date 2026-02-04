@@ -53,7 +53,7 @@ class DynamicCollectionRepositoryTest {
 
         Document savedDocument = documentCaptor.getValue();
         assertThat(savedDocument.getLong("_id")).isEqualTo(123L);
-        assertThat(savedDocument.getString("status")).isEqualTo("PENDING");
+        assertThat(savedDocument.getString("syncStatus")).isEqualTo("PENDING");
         assertThat(savedDocument.getString("name")).isEqualTo("Test Restaurant");
     }
 
@@ -82,7 +82,7 @@ class DynamicCollectionRepositoryTest {
         CpType cpType = CpType.MICHELIN;
 
         // when
-        repository.findByStatus(cpType, "PENDING");
+        repository.findBySyncStatus(cpType, "PENDING");
 
         // then
         verify(mongoTemplate).find(any(Query.class), eq(Document.class), eq("michelin_temp"));
@@ -96,7 +96,7 @@ class DynamicCollectionRepositoryTest {
         Long id = 789L;
 
         // when
-        repository.updateStatus(cpType, id, "PROCESSED");
+        repository.updateSyncStatus(cpType, id, "PROCESSED");
 
         // then
         verify(mongoTemplate).updateFirst(any(Query.class), any(), eq("blueRibbon_temp"));

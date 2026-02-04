@@ -20,7 +20,7 @@ public class CrawlRawData {
 
     private Map<String, Object> rawData;
 
-    private String status;
+    private String syncStatus;
 
     @CreatedDate
     private LocalDateTime createdAt;

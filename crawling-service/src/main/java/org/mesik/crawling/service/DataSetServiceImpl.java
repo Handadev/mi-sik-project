@@ -65,9 +65,9 @@ public class DataSetServiceImpl implements DataSetService {
 
     @Override
     public SyncStatus getSyncStatus(CpType cpType) {
-        long pendingCount = dynamicRepository.countByStatus(cpType, STATUS_PENDING);
-        long processedCount = dynamicRepository.countByStatus(cpType, STATUS_PROCESSED);
-        long failedCount = dynamicRepository.countByStatus(cpType, STATUS_FAILED);
+        long pendingCount = dynamicRepository.countBySyncStatus(cpType, STATUS_PENDING);
+        long processedCount = dynamicRepository.countBySyncStatus(cpType, STATUS_PROCESSED);
+        long failedCount = dynamicRepository.countBySyncStatus(cpType, STATUS_FAILED);
 
         return new SyncStatus(cpType, pendingCount, processedCount, failedCount);
     }
@@ -83,7 +83,7 @@ public class DataSetServiceImpl implements DataSetService {
         }
 
         RestaurantConverter converter = converterOpt.get();
-        List<Document> documents = dynamicRepository.findByStatus(cpType, status);
+        List<Document> documents = dynamicRepository.findBySyncStatus(cpType, status);
 
         int successCount = 0;
         int failureCount = 0;
@@ -141,12 +141,12 @@ public class DataSetServiceImpl implements DataSetService {
                     log.debug("Inserted restaurant without coordinates: id={}, name={}", id, restaurant.getName());
                 }
 
-                dynamicRepository.updateStatus(cpType, id, STATUS_PROCESSED);
+                dynamicRepository.updateSyncStatus(cpType, id, STATUS_PROCESSED);
                 successCount++;
 
             } catch (Exception e) {
                 log.error("Failed to sync document id={} for CP type={}: {}", id, cpType, e.getMessage());
-                dynamicRepository.updateStatus(cpType, id, STATUS_FAILED);
+                dynamicRepository.updateSyncStatus(cpType, id, STATUS_FAILED);
                 failureCount++;
             }
         }
