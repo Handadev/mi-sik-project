@@ -5,13 +5,16 @@ import dynamic from 'next/dynamic'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { RestaurantList, RestaurantListSkeleton } from '@/components/restaurant'
 import { RecommendationSectionSkeleton } from '@/components/recommendation'
+import { EmptyState, FilterEmptyState, ErrorState } from '@/components/common'
+import { FloatingCategoryFilter } from '@/components/map/FloatingCategoryFilter'
 import MapSkeleton from '@/components/map/MapSkeleton'
 import { useGeolocation, DEFAULT_POSITION } from '@/lib/hooks/useGeolocation'
+import { useDebounce } from '@/lib/hooks/useDebounce'
 import { useMapMarkers } from '@/lib/hooks/map/useMapMarkers'
-import { useNearbyRestaurants } from '@/lib/hooks/useRestaurants'
+import { useNearbyRestaurants, useSearchRestaurants } from '@/lib/hooks/useRestaurants'
+import { useMapStore } from '@/lib/stores/mapStore'
 import type { MainCategory } from '@/types/restaurant'
 import { DEFAULT_ZOOM } from '@/lib/map'
 
@@ -26,17 +29,6 @@ const HomeRecommendations = dynamic(
   () => import('@/components/recommendation/HomeRecommendations').then((mod) => mod.HomeRecommendations),
   { ssr: false, loading: () => <RecommendationSectionSkeleton count={3} /> }
 )
-
-const CATEGORIES = [
-  '전체',
-  '한식',
-  '일식',
-  '중식',
-  '양식',
-  '고기',
-  '카페',
-  '분식',
-]
 
 // UI 카테고리 → MainCategory 매핑
 const CATEGORY_TO_MAIN: Record<string, MainCategory | undefined> = {
@@ -55,6 +47,13 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('전체')
   const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM)
+
+  // 검색어 디바운스 (300ms)
+  const debouncedQuery = useDebounce(searchQuery, 300)
+  const shouldSearch = debouncedQuery.length >= 2
+
+  // mapStore에서 상세 패널 상태 조회
+  const { isDetailPanelOpen } = useMapStore()
 
   // 현재 위치 조회
   const { position, isLoading: isLocationLoading } = useGeolocation()
@@ -79,6 +78,8 @@ export default function HomePage() {
   const {
     data: restaurantData,
     isLoading: isRestaurantsLoading,
+    error: restaurantsError,
+    refetch: refetchRestaurants,
   } = useNearbyRestaurants({
     lat: mapCenter.lat,
     lng: mapCenter.lng,
@@ -87,18 +88,37 @@ export default function HomePage() {
     size: 20,
   })
 
-  const filteredRestaurants = restaurantData?.restaurants ?? []
+  // 검색 API (디바운스된 쿼리로 호출)
+  const {
+    data: searchData,
+    isLoading: isSearching,
+    error: searchError,
+    refetch: refetchSearch,
+  } = useSearchRestaurants(
+    { q: debouncedQuery },
+  )
+
+  // 표시할 데이터 결정 (검색 중이면 검색 결과, 아니면 주변 맛집)
+  const displayRestaurants = shouldSearch
+    ? (searchData?.restaurants ?? [])
+    : (restaurantData?.restaurants ?? [])
+
+  const isLoading = shouldSearch ? isSearching : isRestaurantsLoading
+  const error = shouldSearch ? searchError : restaurantsError
+  const refetch = shouldSearch ? refetchSearch : refetchRestaurants
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    // TODO: 실제 검색 API 연동
-    console.log('Search:', searchQuery)
+  }
+
+  const handleResetSearch = () => {
+    setSearchQuery('')
   }
 
   return (
     <div className="flex h-full flex-col lg:flex-row">
-      {/* 왼쪽 패널: 검색 + 목록 */}
-      <div className="flex w-full flex-col border-r lg:w-[400px] xl:w-[450px]">
+      {/* 목록 패널 (280px) */}
+      <div className="flex w-full flex-shrink-0 flex-col overflow-hidden border-r lg:w-[280px]">
         {/* 검색바 */}
         <div className="border-b p-4">
           <form onSubmit={handleSearch} className="flex gap-2">
@@ -116,20 +136,6 @@ export default function HomePage() {
           </form>
         </div>
 
-        {/* 카테고리 필터 */}
-        <div className="flex gap-2 overflow-x-auto border-b p-4">
-          {CATEGORIES.map((category) => (
-            <Badge
-              key={category}
-              variant={selectedCategory === category ? 'default' : 'secondary'}
-              className="cursor-pointer whitespace-nowrap"
-              onClick={() => setSelectedCategory(category)}
-            >
-              {category}
-            </Badge>
-          ))}
-        </div>
-
         {/* 추천 섹션 */}
         <div className="border-b px-4">
           <HomeRecommendations />
@@ -138,16 +144,29 @@ export default function HomePage() {
         {/* 레스토랑 목록 */}
         <div className="flex-1 overflow-y-auto p-4">
           <div className="mb-4 text-sm text-muted-foreground">
-            {isRestaurantsLoading
+            {isLoading
               ? '맛집 검색 중...'
-              : `${filteredRestaurants.length}개의 맛집`}
+              : shouldSearch
+                ? `"${debouncedQuery}" 검색 결과 ${displayRestaurants.length}개`
+                : `${displayRestaurants.length}개의 맛집`}
           </div>
-          {isRestaurantsLoading ? (
+          {error ? (
+            <ErrorState onRetry={() => refetch()} />
+          ) : isLoading ? (
             <RestaurantListSkeleton count={5} />
+          ) : displayRestaurants.length === 0 ? (
+            shouldSearch ? (
+              <FilterEmptyState
+                message={`"${debouncedQuery}"에 대한 검색 결과가 없어요`}
+                onReset={handleResetSearch}
+              />
+            ) : (
+              <EmptyState />
+            )
           ) : (
             <Suspense fallback={<RestaurantListSkeleton count={5} />}>
               <RestaurantList
-                restaurants={filteredRestaurants}
+                restaurants={displayRestaurants}
                 showDistance
               />
             </Suspense>
@@ -155,8 +174,26 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* 오른쪽 패널: 지도 */}
-      <div className="hidden flex-1 lg:block">
+      {/* 상세 패널 (340px) - Desktop만, 조건부 렌더링 */}
+      {isDetailPanelOpen && (
+        <div
+          data-testid="detail-panel"
+          className="hidden w-[340px] flex-shrink-0 border-r lg:flex"
+        >
+          {/* 세션 A에서 RestaurantDetailPanel 구현 예정 */}
+          <div className="flex flex-1 items-center justify-center text-muted-foreground">
+            상세 패널 (세션 A)
+          </div>
+        </div>
+      )}
+
+      {/* 지도 영역 */}
+      <div className="relative hidden flex-1 lg:flex">
+        <FloatingCategoryFilter
+          selectedCategory={selectedCategory}
+          onCategoryChange={setSelectedCategory}
+          className="absolute left-4 top-4 z-10"
+        />
         <MapContainer
           className="h-full w-full"
           center={mapCenter}

@@ -1,5 +1,6 @@
 // Hooks - 커스텀 훅 모음
 
+export { useDebounce } from './useDebounce'
 export { useGeolocation, DEFAULT_POSITION } from './useGeolocation'
 export { default as useNaverMap } from './useNaverMap'
 export { useInfiniteRestaurants } from './useInfiniteRestaurants'

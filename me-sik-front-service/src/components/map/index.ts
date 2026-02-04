@@ -27,3 +27,6 @@ export type {
 } from './CurrentLocation';
 
 export { default as MapSkeleton } from './MapSkeleton';
+
+export { FloatingCategoryFilter } from './FloatingCategoryFilter';
+export type { FloatingCategoryFilterProps } from './FloatingCategoryFilter';
