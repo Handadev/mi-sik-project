@@ -24,6 +24,9 @@ export interface MapCenter {
   lng: number;
 }
 
+/** 스크립트 로딩 타임아웃 (밀리초) */
+const SCRIPT_LOAD_TIMEOUT = 15000;
+
 export interface MapContainerProps {
   /** 지도 중심 좌표 */
   center?: MapCenter;
@@ -47,6 +50,10 @@ export interface MapContainerProps {
   children?: React.ReactNode;
   /** 테스트용: 스크립트 이미 로드됨 가정 */
   _testScriptLoaded?: boolean;
+  /** 테스트용: 스크립트 에러 상태 시뮬레이션 */
+  _testScriptError?: boolean;
+  /** 테스트용: 타임아웃 상태 시뮬레이션 */
+  _testTimeout?: boolean;
 }
 
 export default function MapContainer({
@@ -61,17 +68,49 @@ export default function MapContainer({
   className = '',
   children,
   _testScriptLoaded = false,
+  _testScriptError = false,
+  _testTimeout = false,
 }: MapContainerProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<naver.maps.Map | null>(null);
   const [isScriptLoaded, setIsScriptLoaded] = useState(_testScriptLoaded);
   const [isMapReady, setIsMapReady] = useState(false);
+  const [error, setError] = useState<string | null>(
+    _testScriptError ? '지도 스크립트를 불러오는데 실패했습니다' : null
+  );
 
   // 스크립트 로드 완료 핸들러
   const handleScriptLoad = useCallback(() => {
     onNaverMapsLoad();
     setIsScriptLoaded(true);
+    setError(null);
   }, []);
+
+  // 스크립트 로드 에러 핸들러
+  const handleScriptError = useCallback(() => {
+    setError('지도 스크립트를 불러오는데 실패했습니다');
+  }, []);
+
+  // 다시 시도 핸들러
+  const handleRetry = useCallback(() => {
+    window.location.reload();
+  }, []);
+
+  // 타임아웃 처리
+  useEffect(() => {
+    // 이미 지도가 준비되었거나 에러가 있으면 타이머 불필요
+    if (isMapReady || error) return;
+    // 테스트 모드가 아니고 스크립트가 로드되었으면 타이머 불필요
+    if (isScriptLoaded && !_testTimeout) return;
+
+    const timer = setTimeout(() => {
+      if (!isMapReady && !error) {
+        setError('지도 로딩 시간이 초과되었습니다');
+      }
+    }, SCRIPT_LOAD_TIMEOUT);
+
+    return () => clearTimeout(timer);
+  }, [isMapReady, error, isScriptLoaded, _testTimeout]);
 
   // 지도 초기화
   useEffect(() => {
@@ -159,6 +198,7 @@ export default function MapContainer({
         src={getNaverMapScriptUrl()}
         strategy="afterInteractive"
         onLoad={handleScriptLoad}
+        onError={handleScriptError}
       />
 
       <div
@@ -169,7 +209,13 @@ export default function MapContainer({
         aria-label="네이버 지도"
         role="application"
       >
-        {!isMapReady && <MapSkeleton className="absolute inset-0" />}
+        {!isMapReady && (
+          <MapSkeleton
+            className="absolute inset-0"
+            error={error}
+            onRetry={handleRetry}
+          />
+        )}
         {children}
       </div>
     </>

@@ -1,14 +1,46 @@
 'use client';
 
 /**
- * MapSkeleton - 지도 로딩 스켈레톤 컴포넌트
+ * MapSkeleton - 지도 로딩 스켈레톤 및 에러 상태 컴포넌트
  */
+
+import { AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface MapSkeletonProps {
   className?: string;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
-export default function MapSkeleton({ className = '' }: MapSkeletonProps) {
+export default function MapSkeleton({ className = '', error, onRetry }: MapSkeletonProps) {
+  // 에러 상태
+  if (error) {
+    return (
+      <div
+        data-testid="map-skeleton"
+        className={`relative flex items-center justify-center bg-gray-100 ${className}`}
+        style={{ minHeight: '400px' }}
+        role="alert"
+      >
+        <div className="text-center p-6">
+          <AlertCircle
+            data-testid="error-icon"
+            className="w-12 h-12 text-destructive mx-auto mb-3"
+            aria-hidden="true"
+          />
+          <p className="text-gray-700 mb-4">{error}</p>
+          {onRetry && (
+            <Button onClick={onRetry} variant="outline">
+              다시 시도
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // 로딩 상태
   return (
     <div
       data-testid="map-skeleton"

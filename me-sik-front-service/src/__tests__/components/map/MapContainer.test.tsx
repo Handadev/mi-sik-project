@@ -203,4 +203,51 @@ describe('MapContainer', () => {
       expect(mapElement).toHaveAttribute('role', 'application');
     });
   });
+
+  describe('에러 처리', () => {
+    it('스크립트 로드 실패 시 에러 상태를 표시해야 함', async () => {
+      // onError 핸들러를 트리거하기 위한 특수 모킹
+      let capturedOnError: (() => void) | undefined;
+      jest.mock('next/script', () => {
+        return function MockScript({ onError }: { onError?: () => void }) {
+          capturedOnError = onError;
+          return null;
+        };
+      });
+
+      render(<MapContainer _testScriptError={true} />);
+
+      // 에러 상태가 표시되어야 함
+      await waitFor(() => {
+        const errorElement = screen.queryByRole('alert');
+        expect(errorElement).toBeInTheDocument();
+      });
+    });
+
+    it('타임아웃 시 에러 상태를 표시해야 함', async () => {
+      jest.useFakeTimers();
+
+      // 스크립트가 로드되지 않는 상태에서 타임아웃 테스트
+      render(<MapContainer _testTimeout={true} />);
+
+      // 15초 경과
+      jest.advanceTimersByTime(15000);
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(screen.getByText('지도 로딩 시간이 초과되었습니다')).toBeInTheDocument();
+      });
+
+      jest.useRealTimers();
+    });
+
+    it('다시 시도 버튼이 렌더링되어야 함', async () => {
+      render(<MapContainer _testScriptError={true} />);
+
+      await waitFor(() => {
+        const retryButton = screen.getByRole('button', { name: '다시 시도' });
+        expect(retryButton).toBeInTheDocument();
+      });
+    });
+  });
 });

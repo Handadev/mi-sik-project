@@ -5,7 +5,8 @@ import dynamic from 'next/dynamic'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { RestaurantList, RestaurantListSkeleton } from '@/components/restaurant'
+import { RestaurantList, RestaurantListSkeleton, SortDropdown, FilterChips } from '@/components/restaurant'
+import type { SortValue, FilterValue } from '@/components/restaurant'
 import { RecommendationSectionSkeleton } from '@/components/recommendation'
 import { EmptyState, FilterEmptyState, ErrorState } from '@/components/common'
 import { FloatingCategoryFilter } from '@/components/map/FloatingCategoryFilter'
@@ -62,6 +63,8 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('전체')
   const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM)
+  const [sortBy, setSortBy] = useState<SortValue>('distance')
+  const [activeFilters, setActiveFilters] = useState<FilterValue[]>([])
 
   // Refs
   const mapRef = useRef<naver.maps.Map | null>(null)
@@ -143,6 +146,15 @@ export default function HomePage() {
   const handleResetSearch = () => {
     setSearchQuery('')
   }
+
+  // 필터 토글 핸들러
+  const handleFilterToggle = useCallback((filter: FilterValue) => {
+    setActiveFilters((prev) =>
+      prev.includes(filter)
+        ? prev.filter((f) => f !== filter)
+        : [...prev, filter]
+    )
+  }, [])
 
   // 지도 준비 완료 핸들러
   const handleMapReady = useCallback((map: naver.maps.Map) => {
@@ -240,12 +252,18 @@ export default function HomePage() {
 
         {/* 레스토랑 목록 */}
         <div className="flex-1 overflow-y-auto p-4">
-          <div className="mb-4 text-sm text-muted-foreground">
-            {isLoading
-              ? '맛집 검색 중...'
-              : shouldSearch
-                ? `"${debouncedQuery}" 검색 결과 ${displayRestaurants.length}개`
-                : `${displayRestaurants.length}개의 맛집`}
+          <div className="mb-4 flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                {isLoading
+                  ? '맛집 검색 중...'
+                  : shouldSearch
+                    ? `"${debouncedQuery}" 검색 결과 ${displayRestaurants.length}개`
+                    : `${displayRestaurants.length}개의 맛집`}
+              </span>
+              <SortDropdown value={sortBy} onChange={setSortBy} />
+            </div>
+            <FilterChips activeFilters={activeFilters} onToggle={handleFilterToggle} />
           </div>
           {error ? (
             <ErrorState onRetry={() => refetch()} />
