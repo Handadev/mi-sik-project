@@ -185,6 +185,7 @@ secrets/
 playwright-report/
 playwright/.cache/
 test-results/
+.playwright-mcp/
 
 # ================================
 # Monitoring
