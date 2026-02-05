@@ -16,6 +16,7 @@ public class ClaudeClientConfig {
     public AnthropicClient anthropicClient() {
         return AnthropicOkHttpClient.builder()
                 .apiKey(claudeProperties.getApiKey())
+                .maxRetries(0)  // WebFlux 환경에서 sleep interrupt 방지
                 .build();
     }
 }

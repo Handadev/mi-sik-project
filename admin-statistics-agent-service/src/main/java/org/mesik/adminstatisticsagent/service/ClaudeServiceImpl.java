@@ -48,6 +48,7 @@ public class ClaudeServiceImpl implements ClaudeService {
                     return anthropicClient.messages().create(builder.build());
                 })
                 .subscribeOn(Schedulers.boundedElastic())
+                .timeout(claudeProperties.getTimeout())
                 .doOnSuccess(message -> log.debug("Claude API 응답: id={}, stopReason={}",
                         message.id(), message.stopReason()))
                 .doOnError(e -> log.error("Claude API 호출 실패: {}", e.getMessage()))
@@ -71,6 +72,7 @@ public class ClaudeServiceImpl implements ClaudeService {
                     return anthropicClient.messages().create(builder.build());
                 })
                 .subscribeOn(Schedulers.boundedElastic())
+                .timeout(claudeProperties.getTimeout())
                 .doOnSuccess(message -> log.debug("Claude API 응답: id={}, stopReason={}",
                         message.id(), message.stopReason()))
                 .doOnError(e -> log.error("Claude API 호출 실패: {}", e.getMessage()))
