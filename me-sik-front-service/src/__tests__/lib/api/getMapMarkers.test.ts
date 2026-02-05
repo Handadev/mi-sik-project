@@ -19,6 +19,7 @@ describe('getMapMarkers API', () => {
           lat: 37.5665,
           lng: 126.978,
           foodTypes: ['한식'],
+          mainCategory: 'KOREAN',
         },
         {
           id: 'marker-2',
@@ -26,6 +27,7 @@ describe('getMapMarkers API', () => {
           lat: 37.567,
           lng: 126.979,
           foodTypes: ['일식'],
+          mainCategory: 'JAPANESE',
         },
       ],
       resolution: 6,

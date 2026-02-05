@@ -1,6 +1,7 @@
 package org.mesik.restaurant.cache;
 
 import org.mesik.restaurant.domain.document.Restaurant;
+import org.mesik.restaurant.domain.enums.MainCategory;
 
 import java.io.Serializable;
 import java.util.List;
@@ -14,7 +15,8 @@ public record MarkerCacheEntry(
         String name,
         double lat,
         double lng,
-        List<String> foodTypes
+        List<String> foodTypes,
+        MainCategory mainCategory
 ) implements Serializable {
 
     /**
@@ -37,7 +39,8 @@ public record MarkerCacheEntry(
                 restaurant.getName(),
                 restaurant.getCoordinates().getY(),  // latitude
                 restaurant.getCoordinates().getX(),  // longitude
-                restaurant.getFoodTypes() != null ? restaurant.getFoodTypes() : List.of()
+                restaurant.getFoodTypes() != null ? restaurant.getFoodTypes() : List.of(),
+                restaurant.getMainCategory()
         );
     }
 }

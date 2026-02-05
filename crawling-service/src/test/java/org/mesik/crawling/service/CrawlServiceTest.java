@@ -52,6 +52,8 @@ class CrawlServiceTest {
                 CrawlResult.success(CpType.BLUE_RIBBON, 1L, Map.of("name", "Restaurant 1")),
                 CrawlResult.success(CpType.BLUE_RIBBON, 2L, Map.of("name", "Restaurant 2"))
         ));
+        when(repository.bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), any()))
+                .thenReturn(new DynamicCollectionRepository.BulkUpsertResult(2, 2, 0));
 
         // when
         var result = crawlService.crawlByCpType(CpType.BLUE_RIBBON);
@@ -60,7 +62,7 @@ class CrawlServiceTest {
         assertThat(result.totalCount()).isEqualTo(2);
         assertThat(result.successCount()).isEqualTo(2);
         assertThat(result.failureCount()).isEqualTo(0);
-        verify(repository, times(2)).saveToTempCollection(eq(CpType.BLUE_RIBBON), any(), any());
+        verify(repository).bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), any());
     }
 
     @Test
@@ -72,6 +74,8 @@ class CrawlServiceTest {
                 CrawlResult.success(CpType.SIK_SIN, 1L, Map.of("name", "Restaurant 1")),
                 CrawlResult.failure(CpType.SIK_SIN, 2L, "Page not found")
         ));
+        when(repository.bulkUpsertToTempCollection(eq(CpType.SIK_SIN), any()))
+                .thenReturn(new DynamicCollectionRepository.BulkUpsertResult(1, 1, 0));
 
         // when
         var result = crawlService.crawlByCpType(CpType.SIK_SIN);
@@ -80,7 +84,7 @@ class CrawlServiceTest {
         assertThat(result.totalCount()).isEqualTo(2);
         assertThat(result.successCount()).isEqualTo(1);
         assertThat(result.failureCount()).isEqualTo(1);
-        verify(repository, times(1)).saveToTempCollection(eq(CpType.SIK_SIN), any(), any());
+        verify(repository).bulkUpsertToTempCollection(eq(CpType.SIK_SIN), any());
     }
 
     @Test
@@ -100,6 +104,8 @@ class CrawlServiceTest {
         when(michelinCrawler.crawl()).thenReturn(List.of(
                 CrawlResult.success(CpType.MICHELIN, 1L, Map.of("name", "MC1"))
         ));
+        when(repository.bulkUpsertToTempCollection(any(), any()))
+                .thenReturn(new DynamicCollectionRepository.BulkUpsertResult(1, 1, 0));
 
         // when
         var results = crawlService.crawlAll();

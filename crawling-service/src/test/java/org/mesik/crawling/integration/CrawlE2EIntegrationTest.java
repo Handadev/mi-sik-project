@@ -116,6 +116,8 @@ class CrawlE2EIntegrationTest {
             when(blueRibbonCrawler.crawl()).thenReturn(List.of(
                     CrawlResult.success(CpType.BLUE_RIBBON, 1L, rawData)
             ));
+            when(dynamicRepository.bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), any()))
+                    .thenReturn(new DynamicCollectionRepository.BulkUpsertResult(1, 1, 0));
 
             // when
             CrawlService.CrawlSummary summary = crawlService.crawlByCpType(CpType.BLUE_RIBBON);
@@ -124,17 +126,19 @@ class CrawlE2EIntegrationTest {
             assertThat(summary.successCount()).isEqualTo(1);
             assertThat(summary.failureCount()).isEqualTo(0);
 
-            ArgumentCaptor<Map<String, Object>> dataCaptor = ArgumentCaptor.forClass(Map.class);
-            verify(dynamicRepository).saveToTempCollection(eq(CpType.BLUE_RIBBON), eq(1L), dataCaptor.capture());
-
-            Map<String, Object> savedData = dataCaptor.getValue();
             @SuppressWarnings("unchecked")
-            Map<String, Object> headerInfo = (Map<String, Object>) savedData.get("headerInfo");
+            ArgumentCaptor<List<Map<String, Object>>> dataCaptor = ArgumentCaptor.forClass(List.class);
+            verify(dynamicRepository).bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), dataCaptor.capture());
+
+            List<Map<String, Object>> savedDataList = dataCaptor.getValue();
+            assertThat(savedDataList).hasSize(1);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> headerInfo = (Map<String, Object>) savedDataList.get(0).get("headerInfo");
             assertThat(headerInfo.get("nameKR")).isEqualTo("맛집1");
         }
 
         @Test
-        @DisplayName("여러 건의 크롤링 결과가 순차적으로 저장되어야 한다")
+        @DisplayName("여러 건의 크롤링 결과가 bulk 저장되어야 한다")
         void shouldSaveMultipleCrawlResults() {
             // given
             List<CrawlResult> crawlResults = List.of(
@@ -145,6 +149,8 @@ class CrawlE2EIntegrationTest {
 
             when(blueRibbonCrawler.getCpType()).thenReturn(CpType.BLUE_RIBBON);
             when(blueRibbonCrawler.crawl()).thenReturn(crawlResults);
+            when(dynamicRepository.bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), any()))
+                    .thenReturn(new DynamicCollectionRepository.BulkUpsertResult(3, 3, 0));
 
             // when
             CrawlService.CrawlSummary summary = crawlService.crawlByCpType(CpType.BLUE_RIBBON);
@@ -152,7 +158,11 @@ class CrawlE2EIntegrationTest {
             // then
             assertThat(summary.totalCount()).isEqualTo(3);
             assertThat(summary.successCount()).isEqualTo(3);
-            verify(dynamicRepository, times(3)).saveToTempCollection(eq(CpType.BLUE_RIBBON), any(), any());
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<Map<String, Object>>> dataCaptor = ArgumentCaptor.forClass(List.class);
+            verify(dynamicRepository).bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), dataCaptor.capture());
+            assertThat(dataCaptor.getValue()).hasSize(3);
         }
 
         @Test
@@ -164,6 +174,8 @@ class CrawlE2EIntegrationTest {
                     CrawlResult.success(CpType.BLUE_RIBBON, 1L, createBlueRibbonRawData(1L, "맛집1", "주소1")),
                     CrawlResult.failure(CpType.BLUE_RIBBON, 2L, "Connection timeout")
             ));
+            when(dynamicRepository.bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), any()))
+                    .thenReturn(new DynamicCollectionRepository.BulkUpsertResult(1, 1, 0));
 
             // when
             CrawlService.CrawlSummary summary = crawlService.crawlByCpType(CpType.BLUE_RIBBON);
@@ -171,7 +183,12 @@ class CrawlE2EIntegrationTest {
             // then
             assertThat(summary.successCount()).isEqualTo(1);
             assertThat(summary.failureCount()).isEqualTo(1);
-            verify(dynamicRepository, times(1)).saveToTempCollection(any(), any(), any());
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<Map<String, Object>>> dataCaptor = ArgumentCaptor.forClass(List.class);
+            verify(dynamicRepository).bulkUpsertToTempCollection(any(), dataCaptor.capture());
+            // 성공한 건만 저장되어야 함
+            assertThat(dataCaptor.getValue()).hasSize(1);
         }
     }
 
@@ -260,11 +277,13 @@ class CrawlE2EIntegrationTest {
 
             // 저장된 데이터를 캡처하여 동기화에 사용
             List<Map<String, Object>> savedDataList = new ArrayList<>();
-            doAnswer(invocation -> {
-                Map<String, Object> data = invocation.getArgument(2);
-                savedDataList.add(new HashMap<>(data));
-                return null;
-            }).when(dynamicRepository).saveToTempCollection(any(), any(), any());
+            when(dynamicRepository.bulkUpsertToTempCollection(any(), any()))
+                    .thenAnswer(invocation -> {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> dataList = invocation.getArgument(1);
+                        savedDataList.addAll(dataList);
+                        return new DynamicCollectionRepository.BulkUpsertResult(dataList.size(), dataList.size(), 0);
+                    });
 
             // when - Phase 1: 크롤링 실행
             CrawlService.CrawlSummary crawlSummary = crawlService.crawlByCpType(CpType.BLUE_RIBBON);
@@ -305,6 +324,8 @@ class CrawlE2EIntegrationTest {
             when(blueRibbonCrawler.crawl()).thenReturn(List.of(
                     CrawlResult.success(CpType.BLUE_RIBBON, 1L, createBlueRibbonRawData(1L, "블루리본맛집", "주소1"))
             ));
+            when(dynamicRepository.bulkUpsertToTempCollection(eq(CpType.BLUE_RIBBON), any()))
+                    .thenReturn(new DynamicCollectionRepository.BulkUpsertResult(1, 1, 0));
 
             // when
             CrawlService.CrawlSummary crawlSummary = crawlService.crawlByCpType(CpType.BLUE_RIBBON);
@@ -314,8 +335,8 @@ class CrawlE2EIntegrationTest {
             assertThat(crawlSummary.successCount()).isEqualTo(1);
 
             // 다른 CP 타입에 영향 없음 확인
-            verify(dynamicRepository, never()).saveToTempCollection(eq(CpType.SIK_SIN), any(), any());
-            verify(dynamicRepository, never()).saveToTempCollection(eq(CpType.MICHELIN), any(), any());
+            verify(dynamicRepository, never()).bulkUpsertToTempCollection(eq(CpType.SIK_SIN), any());
+            verify(dynamicRepository, never()).bulkUpsertToTempCollection(eq(CpType.MICHELIN), any());
         }
     }
 

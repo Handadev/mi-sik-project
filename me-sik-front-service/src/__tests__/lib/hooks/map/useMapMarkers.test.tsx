@@ -21,6 +21,7 @@ const mockMarkerResponse = {
       lat: 37.5665,
       lng: 126.978,
       foodTypes: ['한식'],
+      mainCategory: 'KOREAN' as const,
     },
     {
       id: 'marker-2',
@@ -28,6 +29,7 @@ const mockMarkerResponse = {
       lat: 37.567,
       lng: 126.979,
       foodTypes: ['일식'],
+      mainCategory: 'JAPANESE' as const,
     },
   ],
   resolution: 6,

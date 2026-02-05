@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.restaurant.config.CacheProperties;
 import org.mesik.restaurant.domain.document.Restaurant;
+import org.mesik.restaurant.domain.enums.MainCategory;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
@@ -60,13 +61,14 @@ class MarkerCacheServiceTest {
                 .name(name)
                 .coordinates(new GeoJsonPoint(lng, lat))
                 .foodTypes(List.of("한식"))
+                .mainCategory(MainCategory.KOREAN)
                 .build();
     }
 
     private H3MarkerCache createSampleCache() {
         List<MarkerCacheEntry> markers = List.of(
-                new MarkerCacheEntry("rest-001", "맛집1", LAT, LNG, List.of("한식")),
-                new MarkerCacheEntry("rest-002", "맛집2", LAT + 0.001, LNG + 0.001, List.of("양식"))
+                new MarkerCacheEntry("rest-001", "맛집1", LAT, LNG, List.of("한식"), MainCategory.KOREAN),
+                new MarkerCacheEntry("rest-002", "맛집2", LAT + 0.001, LNG + 0.001, List.of("양식"), MainCategory.WESTERN)
         );
         return H3MarkerCache.of(H3_INDEX, RESOLUTION, markers);
     }
@@ -186,10 +188,10 @@ class MarkerCacheServiceTest {
             String cacheKey2 = RestaurantCacheKeys.markerH3(RESOLUTION, h3Index2);
 
             H3MarkerCache cache1 = H3MarkerCache.of(h3Index1, RESOLUTION, List.of(
-                    new MarkerCacheEntry("rest-001", "맛집1", LAT, LNG, List.of("한식"))
+                    new MarkerCacheEntry("rest-001", "맛집1", LAT, LNG, List.of("한식"), MainCategory.KOREAN)
             ));
             H3MarkerCache cache2 = H3MarkerCache.of(h3Index2, RESOLUTION, List.of(
-                    new MarkerCacheEntry("rest-002", "맛집2", LAT + 0.01, LNG + 0.01, List.of("양식"))
+                    new MarkerCacheEntry("rest-002", "맛집2", LAT + 0.01, LNG + 0.01, List.of("양식"), MainCategory.WESTERN)
             ));
 
             given(redisTemplate.opsForValue()).willReturn(valueOps);

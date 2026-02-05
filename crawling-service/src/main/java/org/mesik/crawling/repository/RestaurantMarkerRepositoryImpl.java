@@ -21,12 +21,14 @@ public class RestaurantMarkerRepositoryImpl implements RestaurantMarkerRepositor
     private static final String MARKER_KEY_PREFIX = "restaurant:marker:";
 
     private final RedisTemplate<String, String> redisTemplate;
+    private final CpIdIndexRepository cpIdIndexRepository;
 
     @Override
     @SuppressWarnings("unchecked")
     public void save(RestaurantMarkerInfo markerInfo) {
         String key = MARKER_KEY_PREFIX + markerInfo.id();
         redisTemplate.opsForHash().putAll(key, markerInfo.toMap());
+        cpIdIndexRepository.saveIndex(markerInfo);
     }
 
     @Override
@@ -72,6 +74,8 @@ public class RestaurantMarkerRepositoryImpl implements RestaurantMarkerRepositor
 
     @Override
     public void delete(String restaurantId) {
+        // 먼저 마커 정보를 조회하여 CP ID 인덱스 삭제
+        findById(restaurantId).ifPresent(cpIdIndexRepository::deleteIndex);
         redisTemplate.delete(MARKER_KEY_PREFIX + restaurantId);
     }
 
@@ -81,5 +85,6 @@ public class RestaurantMarkerRepositoryImpl implements RestaurantMarkerRepositor
         if (keys != null && !keys.isEmpty()) {
             redisTemplate.delete(keys);
         }
+        cpIdIndexRepository.clearAll();
     }
 }

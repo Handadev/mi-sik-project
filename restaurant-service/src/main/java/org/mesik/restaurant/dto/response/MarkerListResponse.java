@@ -51,7 +51,8 @@ public record MarkerListResponse(
             String name,
             double lat,
             double lng,
-            List<String> foodTypes
+            List<String> foodTypes,
+            String mainCategory
     ) {
         public static MarkerDto from(MarkerCacheEntry entry) {
             return new MarkerDto(
@@ -59,7 +60,8 @@ public record MarkerListResponse(
                     entry.name(),
                     entry.lat(),
                     entry.lng(),
-                    entry.foodTypes()
+                    entry.foodTypes(),
+                    entry.mainCategory() != null ? entry.mainCategory().name() : null
             );
         }
     }

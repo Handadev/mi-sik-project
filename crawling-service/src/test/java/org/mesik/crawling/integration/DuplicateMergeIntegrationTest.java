@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
 import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.repository.CpIdIndexRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
 import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.service.DuplicateDetector;
@@ -41,6 +42,9 @@ class DuplicateMergeIntegrationTest {
     @Mock
     private RestaurantMarkerRepository markerRepository;
 
+    @Mock
+    private CpIdIndexRepository cpIdIndexRepository;
+
     private DuplicateDetector duplicateDetector;
     private MergeDataService mergeDataService;
     private StringSimilarityUtil similarityUtil;
@@ -54,7 +58,7 @@ class DuplicateMergeIntegrationTest {
         addressNormalizer = new AddressNormalizer();
 
         duplicateDetector = new DuplicateDetector(
-                geoRepository, markerRepository, similarityUtil, properties
+                geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
         );
         mergeDataService = new MergeDataServiceImpl();
     }
@@ -459,7 +463,11 @@ class DuplicateMergeIntegrationTest {
                 address,  // normalizedAddress로 저장
                 latitude,
                 longitude,
-                List.of()
+                List.of(),
+                null,
+                null,
+                null,
+                null
         );
     }
 }

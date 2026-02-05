@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
 import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.repository.CpIdIndexRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
 import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.util.StringSimilarityUtil;
@@ -31,6 +32,9 @@ class DuplicateDetectorTest {
     @Mock
     private RestaurantMarkerRepository markerRepository;
 
+    @Mock
+    private CpIdIndexRepository cpIdIndexRepository;
+
     private StringSimilarityUtil similarityUtil;
     private DuplicateDetectionProperties properties;
     private DuplicateDetector duplicateDetector;
@@ -47,6 +51,7 @@ class DuplicateDetectorTest {
         duplicateDetector = new DuplicateDetector(
                 geoRepository,
                 markerRepository,
+                cpIdIndexRepository,
                 similarityUtil,
                 properties
         );
@@ -203,7 +208,11 @@ class DuplicateDetectorTest {
                 normalizedAddress,
                 LATITUDE,
                 LONGITUDE,
-                List.of()
+                List.of(),
+                null,
+                null,
+                null,
+                null
         );
     }
 }

@@ -222,6 +222,7 @@ export interface MarkerDto {
   lat: number
   lng: number
   foodTypes: string[]
+  mainCategory: MainCategory | null
 }
 
 export interface MarkerListResponse {

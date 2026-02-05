@@ -25,6 +25,7 @@ class RestaurantMarkerRepositoryTest {
 
     private RedisTemplate<String, String> redisTemplate;
     private HashOperations<String, Object, Object> hashOperations;
+    private CpIdIndexRepository cpIdIndexRepository;
     private RestaurantMarkerRepositoryImpl markerRepository;
 
     private static final String MARKER_KEY_PREFIX = "restaurant:marker:";
@@ -34,9 +35,10 @@ class RestaurantMarkerRepositoryTest {
     void setUp() {
         redisTemplate = mock(RedisTemplate.class);
         hashOperations = mock(HashOperations.class);
+        cpIdIndexRepository = mock(CpIdIndexRepository.class);
         doReturn(hashOperations).when(redisTemplate).opsForHash();
 
-        markerRepository = new RestaurantMarkerRepositoryImpl(redisTemplate);
+        markerRepository = new RestaurantMarkerRepositoryImpl(redisTemplate, cpIdIndexRepository);
     }
 
     @Nested
@@ -53,7 +55,11 @@ class RestaurantMarkerRepositoryTest {
                     "서울 강남구 테헤란로 123",
                     37.5665,
                     126.9780,
-                    List.of("한식", "중식")
+                    List.of("한식", "중식"),
+                    null,
+                    null,
+                    null,
+                    null
             );
 
             // when
@@ -61,6 +67,31 @@ class RestaurantMarkerRepositoryTest {
 
             // then
             verify(hashOperations).putAll(eq(MARKER_KEY_PREFIX + "restaurant-123"), any(Map.class));
+            verify(cpIdIndexRepository).saveIndex(markerInfo);
+        }
+
+        @Test
+        @DisplayName("CP ID가 있으면 CP ID 인덱스도 저장된다")
+        void shouldSaveCpIdIndexWhenCpIdExists() {
+            // given
+            RestaurantMarkerInfo markerInfo = new RestaurantMarkerInfo(
+                    "restaurant-123",
+                    "맛있는 식당",
+                    "서울 강남구 테헤란로 123",
+                    37.5665,
+                    126.9780,
+                    List.of("한식", "중식"),
+                    null,
+                    12345L,
+                    67890L,
+                    11111L
+            );
+
+            // when
+            markerRepository.save(markerInfo);
+
+            // then
+            verify(cpIdIndexRepository).saveIndex(markerInfo);
         }
     }
 
@@ -74,14 +105,17 @@ class RestaurantMarkerRepositoryTest {
         void shouldReturnMarkerInfoWhenExists() {
             // given
             String restaurantId = "restaurant-123";
-            Map<Object, Object> storedMap = Map.of(
-                    "id", "restaurant-123",
-                    "name", "맛있는 식당",
-                    "address", "서울 강남구 테헤란로 123",
-                    "lat", "37.5665",
-                    "lng", "126.9780",
-                    "foodTypes", "[\"한식\",\"중식\"]"
-            );
+            Map<Object, Object> storedMap = new java.util.HashMap<>();
+            storedMap.put("id", "restaurant-123");
+            storedMap.put("name", "맛있는 식당");
+            storedMap.put("address", "서울 강남구 테헤란로 123");
+            storedMap.put("lat", "37.5665");
+            storedMap.put("lng", "126.9780");
+            storedMap.put("foodTypes", "[\"한식\",\"중식\"]");
+            storedMap.put("mainCategory", "");
+            storedMap.put("blueRibbonId", "");
+            storedMap.put("sikSinId", "");
+            storedMap.put("michelinId", "");
             doReturn(storedMap).when(hashOperations).entries(MARKER_KEY_PREFIX + restaurantId);
 
             // when
@@ -120,22 +154,29 @@ class RestaurantMarkerRepositoryTest {
             // given
             List<String> ids = List.of("restaurant-1", "restaurant-2");
 
-            Map<String, String> map1 = Map.of(
-                    "id", "restaurant-1",
-                    "name", "식당1",
-                    "address", "주소1",
-                    "lat", "37.5",
-                    "lng", "127.0",
-                    "foodTypes", "[]"
-            );
-            Map<String, String> map2 = Map.of(
-                    "id", "restaurant-2",
-                    "name", "식당2",
-                    "address", "주소2",
-                    "lat", "37.6",
-                    "lng", "127.1",
-                    "foodTypes", "[]"
-            );
+            Map<String, String> map1 = new java.util.HashMap<>();
+            map1.put("id", "restaurant-1");
+            map1.put("name", "식당1");
+            map1.put("address", "주소1");
+            map1.put("lat", "37.5");
+            map1.put("lng", "127.0");
+            map1.put("foodTypes", "[]");
+            map1.put("mainCategory", "");
+            map1.put("blueRibbonId", "");
+            map1.put("sikSinId", "");
+            map1.put("michelinId", "");
+
+            Map<String, String> map2 = new java.util.HashMap<>();
+            map2.put("id", "restaurant-2");
+            map2.put("name", "식당2");
+            map2.put("address", "주소2");
+            map2.put("lat", "37.6");
+            map2.put("lng", "127.1");
+            map2.put("foodTypes", "[]");
+            map2.put("mainCategory", "");
+            map2.put("blueRibbonId", "");
+            map2.put("sikSinId", "");
+            map2.put("michelinId", "");
 
             when(redisTemplate.executePipelined(any(RedisCallback.class)))
                     .thenReturn(List.of(map1, map2));
@@ -181,11 +222,38 @@ class RestaurantMarkerRepositoryTest {
         void shouldDeleteMarkerInfo() {
             // given
             String restaurantId = "restaurant-123";
+            doReturn(Collections.emptyMap()).when(hashOperations).entries(MARKER_KEY_PREFIX + restaurantId);
 
             // when
             markerRepository.delete(restaurantId);
 
             // then
+            verify(redisTemplate).delete(MARKER_KEY_PREFIX + restaurantId);
+        }
+
+        @Test
+        @DisplayName("CP ID가 있는 마커 삭제 시 CP ID 인덱스도 삭제된다")
+        void shouldDeleteCpIdIndexWhenMarkerHasCpId() {
+            // given
+            String restaurantId = "restaurant-123";
+            Map<Object, Object> storedMap = new java.util.HashMap<>();
+            storedMap.put("id", "restaurant-123");
+            storedMap.put("name", "맛있는 식당");
+            storedMap.put("address", "서울 강남구");
+            storedMap.put("lat", "37.5665");
+            storedMap.put("lng", "126.9780");
+            storedMap.put("foodTypes", "[]");
+            storedMap.put("mainCategory", "");
+            storedMap.put("blueRibbonId", "12345");
+            storedMap.put("sikSinId", "67890");
+            storedMap.put("michelinId", "");
+            doReturn(storedMap).when(hashOperations).entries(MARKER_KEY_PREFIX + restaurantId);
+
+            // when
+            markerRepository.delete(restaurantId);
+
+            // then
+            verify(cpIdIndexRepository).deleteIndex(any(RestaurantMarkerInfo.class));
             verify(redisTemplate).delete(MARKER_KEY_PREFIX + restaurantId);
         }
     }
@@ -195,8 +263,8 @@ class RestaurantMarkerRepositoryTest {
     class ClearAllTest {
 
         @Test
-        @DisplayName("모든 마커 정보가 삭제된다")
-        void shouldClearAllMarkerInfo() {
+        @DisplayName("모든 마커 정보와 CP ID 인덱스가 삭제된다")
+        void shouldClearAllMarkerInfoAndCpIdIndex() {
             // given
             when(redisTemplate.keys(MARKER_KEY_PREFIX + "*"))
                     .thenReturn(java.util.Set.of("restaurant:marker:1", "restaurant:marker:2"));
@@ -207,6 +275,7 @@ class RestaurantMarkerRepositoryTest {
             // then
             verify(redisTemplate).keys(MARKER_KEY_PREFIX + "*");
             verify(redisTemplate).delete(any(java.util.Collection.class));
+            verify(cpIdIndexRepository).clearAll();
         }
     }
 }

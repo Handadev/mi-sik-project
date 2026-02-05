@@ -9,6 +9,7 @@ import org.mesik.crawling.config.DuplicateDetectionProperties;
 import org.mesik.crawling.config.DuplicateDetectionProperties.MichelinProperties;
 import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.repository.CpIdIndexRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
 import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.util.StringSimilarityUtil;
@@ -38,6 +39,9 @@ class DuplicateDetectorMichelinTest {
     @Mock
     private RestaurantMarkerRepository markerRepository;
 
+    @Mock
+    private CpIdIndexRepository cpIdIndexRepository;
+
     private StringSimilarityUtil similarityUtil;
     private DuplicateDetector duplicateDetector;
 
@@ -61,7 +65,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
@@ -93,7 +97,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 블루리본 데이터 (michelinId 없음, 주소도 없음)
@@ -130,7 +134,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
@@ -162,7 +166,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, false)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
@@ -198,7 +202,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 이름 유사도: "정식당" vs "정식당 본점 강남" = ~0.77 (0.75 이상, 0.85 미만)
@@ -230,7 +234,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 이름 정확 일치
@@ -268,7 +272,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant blueRibbonRestaurant = createBlueRibbonRestaurant(
@@ -299,7 +303,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 이름 유사도 ~0.80
@@ -331,7 +335,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant sikSinRestaurant = createSikSinRestaurant(
@@ -368,7 +372,7 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, null
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, similarityUtil, properties
+                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
@@ -431,7 +435,11 @@ class DuplicateDetectorMichelinTest {
                 normalizedAddress,
                 LATITUDE,
                 LONGITUDE,
-                List.of()
+                List.of(),
+                null,
+                null,
+                null,
+                null
         );
     }
 }

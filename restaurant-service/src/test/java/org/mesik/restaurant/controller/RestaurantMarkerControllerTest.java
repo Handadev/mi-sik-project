@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mesik.restaurant.domain.document.H3Index;
 import org.mesik.restaurant.domain.document.Restaurant;
+import org.mesik.restaurant.domain.enums.MainCategory;
 import org.mesik.restaurant.domain.enums.Province;
 import org.mesik.restaurant.repository.RestaurantRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,30 +66,34 @@ class RestaurantMarkerControllerTest {
         Restaurant restaurant1 = createRestaurant(
                 "marker-1", "테스트 한식당",
                 126.9785, 37.5670,
-                List.of("한식", "가정식")
+                List.of("한식", "가정식"),
+                MainCategory.KOREAN
         );
 
         Restaurant restaurant2 = createRestaurant(
                 "marker-2", "테스트 일식당",
                 126.9790, 37.5660,
-                List.of("일식", "스시")
+                List.of("일식", "스시"),
+                MainCategory.JAPANESE
         );
 
         Restaurant restaurant3 = createRestaurant(
                 "marker-3", "테스트 양식당",
                 126.9850, 37.5700,
-                List.of("양식", "파스타")
+                List.of("양식", "파스타"),
+                MainCategory.WESTERN
         );
 
         restaurantRepository.saveAll(List.of(restaurant1, restaurant2, restaurant3)).blockLast();
     }
 
-    private Restaurant createRestaurant(String id, String name, double lng, double lat, List<String> foodTypes) {
+    private Restaurant createRestaurant(String id, String name, double lng, double lat, List<String> foodTypes, MainCategory mainCategory) {
         return Restaurant.builder()
                 .id(id)
                 .name(name)
                 .coordinates(new GeoJsonPoint(lng, lat))
                 .foodTypes(foodTypes)
+                .mainCategory(mainCategory)
                 .province(Province.SEOUL)
                 .h3Index(H3Index.builder()
                         .resFive("8530e1d9fffffff")
@@ -169,7 +174,7 @@ class RestaurantMarkerControllerTest {
         }
 
         @Test
-        @DisplayName("마커에는 id, name, lat, lng, foodTypes가 포함된다")
+        @DisplayName("마커에는 id, name, lat, lng, foodTypes, mainCategory가 포함된다")
         void shouldIncludeMarkerFields() {
             webTestClient.get()
                     .uri(uriBuilder -> uriBuilder
@@ -185,7 +190,8 @@ class RestaurantMarkerControllerTest {
                     .jsonPath("$.data.markers[0].name").exists()
                     .jsonPath("$.data.markers[0].lat").exists()
                     .jsonPath("$.data.markers[0].lng").exists()
-                    .jsonPath("$.data.markers[0].foodTypes").isArray();
+                    .jsonPath("$.data.markers[0].foodTypes").isArray()
+                    .jsonPath("$.data.markers[0].mainCategory").exists();
         }
 
         @Test

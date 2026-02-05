@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
 import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
+import org.mesik.crawling.repository.CpIdIndexRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
 import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.util.StringSimilarityUtil;
@@ -16,7 +17,7 @@ import java.util.Optional;
 
 /**
  * 레스토랑 중복 감지 서비스
- * 3단계 알고리즘: 위치(Geo) -> 이름(JaroWinkler) -> 주소(Levenshtein)
+ * 4단계 알고리즘: CP ID -> 위치(Geo) -> 이름(JaroWinkler) -> 주소(Levenshtein)
  */
 @Slf4j
 @Service
@@ -25,6 +26,7 @@ public class DuplicateDetector {
 
     private final RestaurantGeoRepository geoRepository;
     private final RestaurantMarkerRepository markerRepository;
+    private final CpIdIndexRepository cpIdIndexRepository;
     private final StringSimilarityUtil similarityUtil;
     private final DuplicateDetectionProperties properties;
 
@@ -35,9 +37,17 @@ public class DuplicateDetector {
      * @return 중복 결과 (없으면 Optional.empty)
      */
     public Optional<DuplicateResult> findDuplicate(Restaurant newRestaurant) {
-        // 좌표가 없으면 중복 감지 불가
+        // Step 0: CP ID 일치 검사 (O(1) - 가장 먼저 수행)
+        Optional<DuplicateResult> cpIdResult = findByCpId(newRestaurant);
+        if (cpIdResult.isPresent()) {
+            log.info("Duplicate detected by CP ID: '{}' matches existing ID '{}'",
+                    newRestaurant.getName(), cpIdResult.get().existingRestaurantId());
+            return cpIdResult;
+        }
+
+        // 좌표가 없으면 Geo 기반 중복 감지 불가
         if (newRestaurant.getCoordinates() == null) {
-            log.debug("Restaurant has no coordinates, skipping duplicate detection: {}", newRestaurant.getName());
+            log.debug("Restaurant has no coordinates, skipping geo-based duplicate detection: {}", newRestaurant.getName());
             return Optional.empty();
         }
 
@@ -76,6 +86,24 @@ public class DuplicateDetector {
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .max(Comparator.comparingDouble(this::combinedScore));
+    }
+
+    /**
+     * CP ID로 기존 레스토랑 찾기 (O(1) 조회)
+     */
+    private Optional<DuplicateResult> findByCpId(Restaurant newRestaurant) {
+        if (newRestaurant.getCpId() == null) {
+            return Optional.empty();
+        }
+
+        Restaurant.CpId cpId = newRestaurant.getCpId();
+        Optional<String> existingId = cpIdIndexRepository.findByCpIds(
+                cpId.getBlueRibbonId(),
+                cpId.getSikSinId(),
+                cpId.getMichelinId()
+        );
+
+        return existingId.map(id -> new DuplicateResult(id, 1.0, 1.0));
     }
 
     /**
@@ -124,7 +152,7 @@ public class DuplicateDetector {
             }
         }
 
-        log.info("Duplicate detected: '{}' matches '{}' (name: {:.2f}, address: {:.2f}, michelin: {})",
+        log.info("Duplicate detected: '{}' matches '{}' (name: {}, address: {}, michelin: {})",
                 newRestaurant.getName(), existingMarker.name(),
                 nameSimilarity, addressSimilarity, isMichelin);
 

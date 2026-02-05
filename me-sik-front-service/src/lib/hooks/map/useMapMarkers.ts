@@ -147,6 +147,7 @@ export function useMapMarkers({
       lat: restaurant.coordinates.latitude,
       lng: restaurant.coordinates.longitude,
       foodTypes: restaurant.foodTypes,
+      mainCategory: restaurant.mainCategory,
     }),
     []
   )
