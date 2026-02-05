@@ -117,6 +117,14 @@ export const useAuthStore = create<AuthState>()(
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
       }),
+      onRehydrateStorage: () => (state) => {
+        // hydration 완료 후 accessToken이 있으면 authenticated 상태로 설정
+        if (state?.accessToken) {
+          state.status = 'authenticated'
+        } else {
+          state.status = 'unauthenticated'
+        }
+      },
     }
   )
 )
