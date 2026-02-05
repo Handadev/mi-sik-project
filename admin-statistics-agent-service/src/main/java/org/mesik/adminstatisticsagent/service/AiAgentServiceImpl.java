@@ -60,7 +60,7 @@ public class AiAgentServiceImpl implements AiAgentService {
         // Stop reason 확인
         StopReason stopReason = message.stopReason().orElse(StopReason.END_TURN);
 
-        if (stopReason == StopReason.TOOL_USE) {
+        if (StopReason.TOOL_USE.equals(stopReason)) {
             return handleToolUse(message, query, queryId, tools, conversationHistory, startTime);
         } else {
             return handleFinalResponse(message, query, queryId, null, null, startTime);
@@ -158,7 +158,7 @@ public class AiAgentServiceImpl implements AiAgentService {
                     return claudeService.sendMessages(newHistory, tools)
                             .flatMap(nextMessage -> {
                                 StopReason nextStopReason = nextMessage.stopReason().orElse(StopReason.END_TURN);
-                                if (nextStopReason == StopReason.TOOL_USE) {
+                                if (StopReason.TOOL_USE.equals(nextStopReason)) {
                                     // 추가 Tool 사용 (재귀)
                                     return processMessage(nextMessage, query, queryId, tools, newHistory, startTime);
                                 } else {
