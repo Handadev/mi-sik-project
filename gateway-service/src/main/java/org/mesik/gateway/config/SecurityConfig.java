@@ -31,6 +31,8 @@ public class SecurityConfig {
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
+                        // OPTIONS 요청 (CORS preflight) 허용
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // 공개 경로
                         .pathMatchers(securityProperties.getPublicPaths().toArray(new String[0])).permitAll()
                         // GET 요청 레스토랑 조회 (비회원 허용)
