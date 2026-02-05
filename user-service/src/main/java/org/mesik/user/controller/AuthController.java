@@ -2,6 +2,7 @@ package org.mesik.user.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.mesik.user.config.CookieProperties;
 import org.mesik.user.dto.request.LoginRequest;
 import org.mesik.user.dto.request.SignupRequest;
 import org.mesik.user.dto.response.ApiResponse;
@@ -36,6 +37,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final OAuthService oAuthService;
+    private final CookieProperties cookieProperties;
 
     @PostMapping("/signup")
     public Mono<ResponseEntity<ApiResponse<TokenResponse>>> signup(
@@ -115,8 +117,8 @@ public class AuthController {
     private void setRefreshTokenCookie(ServerWebExchange exchange, String token) {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, token)
                 .httpOnly(true)
-                .secure(false)
-                .sameSite("Strict")
+                .secure(cookieProperties.isSecure())
+                .sameSite(cookieProperties.getSameSite())
                 .path(COOKIE_PATH)
                 .maxAge(REFRESH_TOKEN_MAX_AGE)
                 .build();
@@ -138,8 +140,8 @@ public class AuthController {
     private void clearRefreshTokenCookie(ServerWebExchange exchange) {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, "")
                 .httpOnly(true)
-                .secure(false)
-                .sameSite("Strict")
+                .secure(cookieProperties.isSecure())
+                .sameSite(cookieProperties.getSameSite())
                 .path(COOKIE_PATH)
                 .maxAge(0)
                 .build();

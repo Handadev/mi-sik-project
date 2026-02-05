@@ -3,6 +3,7 @@ package org.mesik.admin.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.mesik.admin.config.CookieProperties;
 import org.mesik.admin.dto.request.AdminLoginRequest;
 import org.mesik.admin.dto.request.AdminSignupRequest;
 import org.mesik.admin.dto.request.OtpLoginRequest;
@@ -34,6 +35,7 @@ public class AdminAuthController {
 
     private final AdminAuthService adminAuthService;
     private final AdminJwtService adminJwtService;
+    private final CookieProperties cookieProperties;
 
     private static final String REFRESH_TOKEN_COOKIE = "refreshToken";
     private static final String COOKIE_PATH = "/api/v1/admin/auth";
@@ -136,8 +138,8 @@ public class AdminAuthController {
     private void setRefreshTokenCookie(ServerWebExchange exchange, String token) {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, token)
                 .httpOnly(true)
-                .secure(true)
-                .sameSite("Strict")
+                .secure(cookieProperties.isSecure())
+                .sameSite(cookieProperties.getSameSite())
                 .path(COOKIE_PATH)
                 .maxAge(REFRESH_TOKEN_MAX_AGE)
                 .build();
@@ -153,8 +155,8 @@ public class AdminAuthController {
     private void clearRefreshTokenCookie(ServerWebExchange exchange) {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, "")
                 .httpOnly(true)
-                .secure(true)
-                .sameSite("Strict")
+                .secure(cookieProperties.isSecure())
+                .sameSite(cookieProperties.getSameSite())
                 .path(COOKIE_PATH)
                 .maxAge(0)
                 .build();

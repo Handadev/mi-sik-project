@@ -35,6 +35,7 @@ export async function publicApiClient<T>(
   const config: RequestInit = {
     ...restOptions,
     headers,
+    credentials: 'include',
   }
 
   if (body) {
@@ -91,6 +92,7 @@ export async function apiClient<T>(
   const config: RequestInit = {
     ...restOptions,
     headers,
+    credentials: 'include',
   }
 
   if (body) {

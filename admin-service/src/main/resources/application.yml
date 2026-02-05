@@ -1,6 +1,10 @@
 server:
   port: ${ADMIN_SERVICE_PORT:8084}
 
+cookie:
+  secure: ${COOKIE_SECURE:false}
+  same-site: ${COOKIE_SAME_SITE:Lax}
+
 spring:
   application:
     name: admin-service

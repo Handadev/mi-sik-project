@@ -16,6 +16,7 @@ import org.mesik.admin.dto.request.OtpVerifyRequest;
 import org.mesik.admin.dto.response.AdminAuthResponse;
 import org.mesik.admin.dto.response.OtpSetupResponse;
 import org.mesik.admin.dto.response.TempTokenResponse;
+import org.mesik.admin.config.CookieProperties;
 import org.mesik.admin.exception.BusinessException;
 import org.mesik.admin.exception.ErrorCode;
 import org.mesik.admin.service.AdminAuthService;
@@ -23,6 +24,8 @@ import org.mesik.admin.service.AdminJwtService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +45,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("AdminAuthController 테스트")
 class AdminAuthControllerTest {
 
@@ -51,8 +55,17 @@ class AdminAuthControllerTest {
     @Mock
     private AdminJwtService adminJwtService;
 
+    @Mock
+    private CookieProperties cookieProperties;
+
     @InjectMocks
     private AdminAuthController adminAuthController;
+
+    @BeforeEach
+    void setUp() {
+        when(cookieProperties.isSecure()).thenReturn(false);
+        when(cookieProperties.getSameSite()).thenReturn("Lax");
+    }
 
     @Nested
     @DisplayName("signup 메서드")
