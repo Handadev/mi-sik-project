@@ -43,7 +43,7 @@ claude:
   api-key: ${ANTHROPIC_API_KEY:}
   model: claude-sonnet-4-20250514
   max-tokens: 4096
-  timeout: 30s
+  timeout: 60s
   rate-limit:
     requests-per-minute: 10
 

@@ -76,8 +76,8 @@ http-client:
   max-connections: 500
   max-idle-time-seconds: 30
   connect-timeout-ms: 3000
-  response-timeout-ms: 5000
-  read-timeout-seconds: 10
+  response-timeout-ms: 60000
+  read-timeout-seconds: 65
   write-timeout-seconds: 10
 
 request-size-limit:
