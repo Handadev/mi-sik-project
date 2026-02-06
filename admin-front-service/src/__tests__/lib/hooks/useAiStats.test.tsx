@@ -35,7 +35,6 @@ describe('useAiStats hooks', () => {
       queryId: '123',
       query: '테스트 질의',
       answer: '분석 결과입니다.',
-      status: 'completed',
       chartSpec: {
         chartType: 'bar',
         title: '테스트 차트',
@@ -46,7 +45,6 @@ describe('useAiStats hooks', () => {
       },
       toolUsed: 'getRestaurantRanking',
       processingTimeMs: 2500,
-      createdAt: '2026-01-28T10:00:00Z',
     }
 
     it('질의를 제출하고 결과를 반환한다', async () => {

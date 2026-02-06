@@ -92,7 +92,6 @@ describe('AiStatsContent', () => {
       const user = userEvent.setup()
       const mockResponse: AiStatsQueryResponse = {
         queryId: '123',
-        status: 'completed',
         chartSpec: {
           chartType: 'bar',
           title: '테스트 차트',
@@ -101,7 +100,6 @@ describe('AiStatsContent', () => {
             datasets: [{ label: '데이터', data: [10, 20] }],
           },
         },
-        createdAt: '2026-01-28T10:00:00Z',
       }
       mockAiStatsApi.submitAiStatsQuery.mockResolvedValue(mockResponse)
 
@@ -115,19 +113,55 @@ describe('AiStatsContent', () => {
       })
     })
 
-    it('질의 실패 시 에러 메시지를 표시한다', async () => {
+    it('차트 없이 텍스트 답변만 있으면 답변을 표시한다', async () => {
       const user = userEvent.setup()
       const mockResponse: AiStatsQueryResponse = {
         queryId: '123',
-        status: 'failed',
-        error: {
-          code: 'QUERY_FAILED',
-          message: '질의 처리에 실패했습니다',
-          suggestion: '다른 질문으로 시도해보세요',
-        },
-        createdAt: '2026-01-28T10:00:00Z',
+        answer: '현재 등록된 음식점은 총 42개입니다.',
+        processingTimeMs: 1500,
       }
       mockAiStatsApi.submitAiStatsQuery.mockResolvedValue(mockResponse)
+
+      render(<AiStatsContent />, { wrapper: createWrapper() })
+
+      await user.type(screen.getByRole('textbox'), '음식점 수')
+      await user.click(screen.getByRole('button', { name: /분석/i }))
+
+      await waitFor(() => {
+        expect(screen.getByText('현재 등록된 음식점은 총 42개입니다.')).toBeInTheDocument()
+      })
+    })
+
+    it('차트와 텍스트 답변이 모두 있으면 둘 다 표시한다', async () => {
+      const user = userEvent.setup()
+      const mockResponse: AiStatsQueryResponse = {
+        queryId: '123',
+        answer: '상위 음식점 분석 결과입니다.',
+        chartSpec: {
+          chartType: 'bar',
+          title: '인기 음식점',
+          data: {
+            labels: ['A', 'B'],
+            datasets: [{ label: '리뷰 수', data: [50, 30] }],
+          },
+        },
+      }
+      mockAiStatsApi.submitAiStatsQuery.mockResolvedValue(mockResponse)
+
+      render(<AiStatsContent />, { wrapper: createWrapper() })
+
+      await user.type(screen.getByRole('textbox'), '인기 음식점')
+      await user.click(screen.getByRole('button', { name: /분석/i }))
+
+      await waitFor(() => {
+        expect(screen.getByText('상위 음식점 분석 결과입니다.')).toBeInTheDocument()
+        expect(screen.getByText('인기 음식점')).toBeInTheDocument()
+      })
+    })
+
+    it('질의 실패 시 에러 메시지를 표시한다', async () => {
+      const user = userEvent.setup()
+      mockAiStatsApi.submitAiStatsQuery.mockRejectedValue(new Error('요청 처리 중 오류가 발생했습니다'))
 
       render(<AiStatsContent />, { wrapper: createWrapper() })
 
@@ -136,7 +170,6 @@ describe('AiStatsContent', () => {
 
       await waitFor(() => {
         expect(screen.getByRole('alert')).toBeInTheDocument()
-        expect(screen.getByText('QUERY_FAILED')).toBeInTheDocument()
       })
     })
   })

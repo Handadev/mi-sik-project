@@ -9,6 +9,7 @@ import { QueryHistory } from './QueryHistory'
 import { LoadingSpinner } from './LoadingSpinner'
 import { ErrorMessage } from './ErrorMessage'
 import { EmptyState } from './EmptyState'
+import { AnswerDisplay } from './AnswerDisplay'
 import {
   useAiStatsQuery,
   useAiStatsHistory,
@@ -75,25 +76,23 @@ export function AiStatsContent() {
     }
 
     if (queryMutation.data) {
-      const { status, chartSpec, error } = queryMutation.data
+      const { answer, chartSpec, processingTimeMs } = queryMutation.data
 
-      if (status === 'failed' && error) {
+      if (answer && chartSpec) {
         return (
-          <ErrorMessage
-            code={error.code}
-            message={error.message}
-            suggestion={error.suggestion}
-            onRetry={handleRetry}
-          />
+          <div className="space-y-4">
+            <AnswerDisplay answer={answer} processingTimeMs={processingTimeMs} />
+            <DynamicChart spec={chartSpec} />
+          </div>
         )
       }
 
-      if (status === 'processing') {
-        return <LoadingSpinner message="처리 중입니다... 잠시만 기다려주세요" />
+      if (chartSpec) {
+        return <DynamicChart spec={chartSpec} />
       }
 
-      if (status === 'completed' && chartSpec) {
-        return <DynamicChart spec={chartSpec} />
+      if (answer) {
+        return <AnswerDisplay answer={answer} processingTimeMs={processingTimeMs} />
       }
     }
 

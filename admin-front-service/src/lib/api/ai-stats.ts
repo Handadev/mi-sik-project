@@ -8,6 +8,7 @@ import type {
   AiStatsHistoryResponse,
   AiStatsSuggestionsResponse,
 } from '@/types/ai-stats'
+import type { ApiResponse } from '@/types/api'
 
 /**
  * AI 통계 질의 제출
@@ -16,7 +17,7 @@ export async function submitAiStatsQuery(
   query: string,
   token: string
 ): Promise<AiStatsQueryResponse> {
-  return apiClient<AiStatsQueryResponse>(
+  const response = await apiClient<ApiResponse<AiStatsQueryResponse>>(
     '/api/v1/ai-stats/query',
     {
       method: 'POST',
@@ -24,6 +25,7 @@ export async function submitAiStatsQuery(
     },
     token
   )
+  return response.data!
 }
 
 /**
@@ -34,11 +36,12 @@ export async function getAiStatsHistory(
   page: number = 0,
   size: number = 10
 ): Promise<AiStatsHistoryResponse> {
-  return apiClient<AiStatsHistoryResponse>(
+  const response = await apiClient<ApiResponse<AiStatsHistoryResponse>>(
     `/api/v1/ai-stats/history?page=${page}&size=${size}`,
     { method: 'GET' },
     token
   )
+  return response.data!
 }
 
 /**
@@ -47,9 +50,10 @@ export async function getAiStatsHistory(
 export async function getAiStatsSuggestions(
   token: string
 ): Promise<AiStatsSuggestionsResponse> {
-  return apiClient<AiStatsSuggestionsResponse>(
+  const response = await apiClient<ApiResponse<AiStatsSuggestionsResponse>>(
     '/api/v1/ai-stats/suggestions',
     { method: 'GET' },
     token
   )
+  return response.data!
 }
