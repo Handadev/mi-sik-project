@@ -7,7 +7,7 @@
 
 ## 작업 내역
 
-### [x] Phase 1: crawling-service - RestaurantMarkerInfo 확장
+### [x] Phase 1: crawling-service - RestaurantMarkerInfo 확장 | 6f3e563
 - [x] RestaurantMarkerInfoTest 테스트 추가 (mainCategory, cpIds)
 - [x] RestaurantMarkerInfo 필드 추가 구현
 - [x] toMap(), fromMap(), fromRestaurant() 수정

@@ -108,7 +108,7 @@ export const DEFAULT_CENTER = {
 /**
  * 기본 줌 레벨
  */
-export const DEFAULT_ZOOM = 18;
+export const DEFAULT_ZOOM = 17;
 
 /**
  * 줌 레벨 범위
