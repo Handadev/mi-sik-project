@@ -77,6 +77,33 @@ public class H3Util {
     }
 
     /**
+     * 뷰포트 영역을 커버하는 H3 셀 목록을 반환합니다.
+     *
+     * @param swLat      남서쪽 위도
+     * @param swLng      남서쪽 경도
+     * @param neLat      북동쪽 위도
+     * @param neLng      북동쪽 경도
+     * @param resolution H3 해상도 (0-15)
+     * @return H3 인덱스 목록
+     */
+    public List<String> viewportToCells(double swLat, double swLng, double neLat, double neLng, int resolution) {
+        try {
+            // 뷰포트 꼭짓점을 LatLng 리스트로 생성
+            List<com.uber.h3core.util.LatLng> polygon = List.of(
+                    new com.uber.h3core.util.LatLng(swLat, swLng),
+                    new com.uber.h3core.util.LatLng(neLat, swLng),
+                    new com.uber.h3core.util.LatLng(neLat, neLng),
+                    new com.uber.h3core.util.LatLng(swLat, neLng)
+            );
+            return h3.polygonToCellAddresses(polygon, List.of(), resolution);
+        } catch (Exception e) {
+            log.warn("Failed to convert viewport to H3 cells: sw({},{}), ne({},{}), res={}: {}",
+                    swLat, swLng, neLat, neLng, resolution, e.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
      * H3 인덱스의 해상도를 반환합니다.
      *
      * @param h3Index H3 인덱스

@@ -7,7 +7,7 @@ import {
   getCategories,
   getMainCategories,
   getPopularRestaurants,
-  getNearbyRestaurants,
+  getViewportRestaurants,
   getRestaurantById,
   getMapMarkers,
 } from '@/lib/api/restaurant'
@@ -20,6 +20,7 @@ import type {
   Restaurant,
   MarkerListResponse,
   MarkerSearchParams,
+  ViewportSearchParams,
 } from '@/types/restaurant'
 
 export const restaurantKeys = {
@@ -31,18 +32,10 @@ export const restaurantKeys = {
   detail: (id: string) => [...restaurantKeys.details(), id] as const,
   popular: (params?: PopularParams) =>
     [...restaurantKeys.all, 'popular', params] as const,
-  nearby: (params: {
-    lat: number
-    lng: number
-    radius?: number
-    category?: string
-    minRating?: number
-    sort?: 'distance' | 'rating'
-    page?: number
-    size?: number
-  }) => [...restaurantKeys.all, 'nearby', params] as const,
   markers: (params: MarkerSearchParams) =>
     [...restaurantKeys.all, 'markers', params] as const,
+  viewport: (params: ViewportSearchParams) =>
+    [...restaurantKeys.all, 'viewport', params] as const,
   categories: () => [...restaurantKeys.all, 'categories'] as const,
   mainCategories: () => [...restaurantKeys.all, 'mainCategories'] as const,
 }
@@ -85,20 +78,12 @@ export function useRestaurantDetail(id: string) {
   })
 }
 
-export function useNearbyRestaurants(params: {
-  lat: number
-  lng: number
-  radius?: number
-  category?: string
-  minRating?: number
-  sort?: 'distance' | 'rating'
-  page?: number
-  size?: number
-}) {
+export function useViewportRestaurants(params: ViewportSearchParams | null) {
   return useQuery<RestaurantListResponse>({
-    queryKey: restaurantKeys.nearby(params),
-    queryFn: () => getNearbyRestaurants(params),
-    enabled: !!params.lat && !!params.lng,
+    queryKey: restaurantKeys.viewport(params!),
+    queryFn: () => getViewportRestaurants(params!),
+    enabled: !!params && !!params.swLat && !!params.neLat,
+    staleTime: 30 * 1000,
   })
 }
 

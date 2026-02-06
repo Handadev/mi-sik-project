@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Restaurant } from '@/types/restaurant'
+import type { Restaurant, MapBounds } from '@/types/restaurant'
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '@/lib/map'
 
 interface MapState {
@@ -14,6 +14,7 @@ interface MapState {
   hoveredRestaurantId: string | null
   shouldRefreshMarkers: boolean
   lastSearchCenter: { lat: number; lng: number } | null
+  mapBounds: MapBounds | null
 
   // 기존 액션
   setCurrentLocation: (location: { lat: number; lng: number } | null) => void
@@ -28,6 +29,7 @@ interface MapState {
   setHoveredRestaurantId: (id: string | null) => void
   setShouldRefreshMarkers: (should: boolean) => void
   setLastSearchCenter: (center: { lat: number; lng: number } | null) => void
+  setMapBounds: (bounds: MapBounds | null) => void
   openDetailPanel: (restaurant: Restaurant) => void
   closeDetailPanel: () => void
 }
@@ -43,6 +45,7 @@ const initialState = {
   hoveredRestaurantId: null,
   shouldRefreshMarkers: false,
   lastSearchCenter: null,
+  mapBounds: null,
 }
 
 export const useMapStore = create<MapState>((set) => ({
@@ -61,6 +64,7 @@ export const useMapStore = create<MapState>((set) => ({
   setHoveredRestaurantId: (id) => set({ hoveredRestaurantId: id }),
   setShouldRefreshMarkers: (should) => set({ shouldRefreshMarkers: should }),
   setLastSearchCenter: (center) => set({ lastSearchCenter: center }),
+  setMapBounds: (bounds) => set({ mapBounds: bounds }),
   openDetailPanel: (restaurant) =>
     set({ selectedRestaurant: restaurant, isDetailPanelOpen: true }),
   closeDetailPanel: () =>

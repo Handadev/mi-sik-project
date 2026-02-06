@@ -9,7 +9,6 @@ export {
   useCategories,
   usePopularRestaurants,
   useRestaurantDetail,
-  useNearbyRestaurants,
   restaurantKeys,
 } from './useRestaurants'
 export { useImageUpload } from './useImageUpload'

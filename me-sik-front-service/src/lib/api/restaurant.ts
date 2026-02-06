@@ -9,6 +9,7 @@ import type {
   PageInfo,
   MarkerListResponse,
   MarkerSearchParams,
+  ViewportSearchParams,
 } from '@/types/restaurant'
 
 interface ApiResponseWrapper<T> {
@@ -95,35 +96,26 @@ export async function getRestaurantById(id: string): Promise<Restaurant> {
   return response.data
 }
 
-export async function getNearbyRestaurants(params: {
-  lat: number
-  lng: number
-  radius?: number
-  category?: string
-  minRating?: number
-  sort?: 'distance' | 'rating'
-  page?: number
-  size?: number
-}): Promise<RestaurantListResponse> {
+export async function getViewportRestaurants(
+  params: ViewportSearchParams
+): Promise<RestaurantListResponse> {
   const queryParams = new URLSearchParams()
 
-  queryParams.set('lat', params.lat.toString())
-  queryParams.set('lng', params.lng.toString())
-  if (params.radius !== undefined)
-    queryParams.set('radius', params.radius.toString())
-  if (params.category) queryParams.set('category', params.category)
-  if (params.minRating !== undefined)
-    queryParams.set('minRating', params.minRating.toString())
+  queryParams.set('swLat', params.swLat.toString())
+  queryParams.set('swLng', params.swLng.toString())
+  queryParams.set('neLat', params.neLat.toString())
+  queryParams.set('neLng', params.neLng.toString())
+  if (params.zoom !== undefined) queryParams.set('zoom', params.zoom.toString())
+  if (params.mainCategory) queryParams.set('mainCategory', params.mainCategory)
+  if (params.minRating !== undefined) queryParams.set('minRating', params.minRating.toString())
   if (params.sort) queryParams.set('sort', params.sort)
   if (params.page !== undefined) queryParams.set('page', params.page.toString())
   if (params.size !== undefined) queryParams.set('size', params.size.toString())
 
-  const endpoint = `/api/v1/restaurants/nearby?${queryParams.toString()}`
+  const endpoint = `/api/v1/restaurants/viewport?${queryParams.toString()}`
 
   const response =
-    await publicApiClient<ApiResponseWrapper<BackendRestaurantListResponse>>(
-      endpoint
-    )
+    await publicApiClient<ApiResponseWrapper<BackendRestaurantListResponse>>(endpoint)
   return transformListResponse(response)
 }
 

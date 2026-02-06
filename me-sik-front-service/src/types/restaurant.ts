@@ -236,3 +236,23 @@ export interface MarkerSearchParams {
   lng: number
   zoom?: number
 }
+
+export interface ViewportSearchParams {
+  swLat: number
+  swLng: number
+  neLat: number
+  neLng: number
+  zoom?: number
+  mainCategory?: string
+  minRating?: number
+  sort?: 'rating' | 'distance'
+  page?: number
+  size?: number
+}
+
+export interface MapBounds {
+  swLat: number
+  swLng: number
+  neLat: number
+  neLng: number
+}

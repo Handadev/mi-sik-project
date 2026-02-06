@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { getMapMarkers, getNearbyRestaurants } from '@/lib/api/restaurant'
+import { getMapMarkers, getViewportRestaurants } from '@/lib/api/restaurant'
 import type {
   MarkerDto,
   MarkerListResponse,
   Restaurant,
   RestaurantListResponse,
+  MapBounds,
 } from '@/types/restaurant'
 import type { ClusterMarkerData } from '@/components/map/MapCluster'
 
@@ -22,8 +23,8 @@ export const mapMarkerKeys = {
   all: ['mapMarkers'] as const,
   markers: (lat: number, lng: number, zoom: number) =>
     [...mapMarkerKeys.all, 'markers', lat, lng, zoom] as const,
-  nearby: (lat: number, lng: number, zoom: number) =>
-    [...mapMarkerKeys.all, 'nearby', lat, lng, zoom] as const,
+  viewport: (bounds: MapBounds, zoom: number) =>
+    [...mapMarkerKeys.all, 'viewport', bounds.swLat, bounds.swLng, bounds.neLat, bounds.neLng, zoom] as const,
 }
 
 interface MapPosition {
@@ -34,6 +35,7 @@ interface MapPosition {
 interface UseMapMarkersParams {
   center: MapPosition
   zoom: number
+  bounds?: MapBounds | null
   enabled?: boolean
   /** 자동 호출 여부 (기본값: true) */
   autoFetch?: boolean
@@ -60,12 +62,14 @@ interface UseMapMarkersResult {
 export function useMapMarkers({
   center,
   zoom,
+  bounds,
   enabled = true,
   autoFetch = true,
   initialFetch = false,
 }: UseMapMarkersParams): UseMapMarkersResult {
   const [debouncedCenter, setDebouncedCenter] = useState(center)
   const [debouncedZoom, setDebouncedZoom] = useState(zoom)
+  const [debouncedBounds, setDebouncedBounds] = useState<MapBounds | null>(bounds ?? null)
   const [hasFetchedInitial, setHasFetchedInitial] = useState(false)
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -80,6 +84,7 @@ export function useMapMarkers({
     timeoutRef.current = setTimeout(() => {
       setDebouncedCenter(center)
       setDebouncedZoom(zoom)
+      setDebouncedBounds(bounds ?? null)
     }, DEBOUNCE_DELAY)
 
     return () => {
@@ -87,7 +92,7 @@ export function useMapMarkers({
         clearTimeout(timeoutRef.current)
       }
     }
-  }, [center, zoom, autoFetch])
+  }, [center, zoom, bounds, autoFetch])
 
   // initialFetch 처리
   useEffect(() => {
@@ -121,21 +126,19 @@ export function useMapMarkers({
     staleTime: 30 * 1000, // 30초
   })
 
-  // 기존 nearby API 조회 (줌 >= 13)
-  const nearbyQuery = useQuery<RestaurantListResponse>({
-    queryKey: mapMarkerKeys.nearby(
-      debouncedCenter.lat,
-      debouncedCenter.lng,
-      debouncedZoom
-    ),
+  // viewport API 조회 (줌 >= 13)
+  const viewportQuery = useQuery<RestaurantListResponse>({
+    queryKey: mapMarkerKeys.viewport(debouncedBounds!, debouncedZoom),
     queryFn: () =>
-      getNearbyRestaurants({
-        lat: debouncedCenter.lat,
-        lng: debouncedCenter.lng,
-        radius: calculateRadiusFromZoom(debouncedZoom),
+      getViewportRestaurants({
+        swLat: debouncedBounds!.swLat,
+        swLng: debouncedBounds!.swLng,
+        neLat: debouncedBounds!.neLat,
+        neLng: debouncedBounds!.neLng,
+        zoom: debouncedZoom,
         size: 100,
       }),
-    enabled: enabled && !useMarkersApi && shouldFetch,
+    enabled: enabled && !useMarkersApi && shouldFetch && !!debouncedBounds,
     staleTime: 30 * 1000,
   })
 
@@ -170,13 +173,13 @@ export function useMapMarkers({
       return markersQuery.data?.markers ?? []
     } else {
       return (
-        nearbyQuery.data?.restaurants.map(convertRestaurantToMarker) ?? []
+        viewportQuery.data?.restaurants.map(convertRestaurantToMarker) ?? []
       )
     }
   }, [
     useMarkersApi,
     markersQuery.data,
-    nearbyQuery.data,
+    viewportQuery.data,
     convertRestaurantToMarker,
   ])
 
@@ -186,7 +189,7 @@ export function useMapMarkers({
     [markers, convertToClusterMarker]
   )
 
-  const activeQuery = useMarkersApi ? markersQuery : nearbyQuery
+  const activeQuery = useMarkersApi ? markersQuery : viewportQuery
 
   // 커스텀 refetch: autoFetch=false일 때도 데이터 가져오기
   const handleRefetch = useCallback(() => {
@@ -209,19 +212,6 @@ export function useMapMarkers({
     error: activeQuery.error,
     refetch: handleRefetch,
   }
-}
-
-/**
- * 줌 레벨에 따른 검색 반경 계산 (미터)
- */
-function calculateRadiusFromZoom(zoom: number): number {
-  // 줌 레벨이 높을수록 반경 줄임
-  if (zoom >= 17) return 200
-  if (zoom >= 16) return 400
-  if (zoom >= 15) return 800
-  if (zoom >= 14) return 1500
-  if (zoom >= 13) return 3000
-  return 5000
 }
 
 /**

@@ -16,11 +16,11 @@ import MapSkeleton from '@/components/map/MapSkeleton'
 import { useGeolocation, DEFAULT_POSITION } from '@/lib/hooks/useGeolocation'
 import { useDebounce } from '@/lib/hooks/useDebounce'
 import { useMapMarkers } from '@/lib/hooks/map/useMapMarkers'
-import { useNearbyRestaurants, useSearchRestaurants } from '@/lib/hooks/useRestaurants'
+import { useViewportRestaurants, useSearchRestaurants } from '@/lib/hooks/useRestaurants'
 import { useMapStore } from '@/lib/stores/mapStore'
 import { panToWithOffset, DETAIL_PANEL_OFFSET } from '@/lib/utils/map'
 import { isDistanceExceeded } from '@/lib/utils/geo'
-import type { MainCategory, Restaurant } from '@/types/restaurant'
+import type { MainCategory, Restaurant, MapBounds } from '@/types/restaurant'
 import type { RestaurantListRef } from '@/components/restaurant/RestaurantList'
 import type { ClusterMarkerData } from '@/components/map/MapCluster'
 import { DEFAULT_ZOOM } from '@/lib/map'
@@ -84,6 +84,8 @@ export default function HomePage() {
   const setHoveredRestaurantId = useMapStore((state) => state.setHoveredRestaurantId)
   const setShouldRefreshMarkers = useMapStore((state) => state.setShouldRefreshMarkers)
   const setLastSearchCenter = useMapStore((state) => state.setLastSearchCenter)
+  const mapBounds = useMapStore((state) => state.mapBounds)
+  const setMapBounds = useMapStore((state) => state.setMapBounds)
 
   // 현재 위치 조회
   const { position, isLoading: isLocationLoading } = useGeolocation()
@@ -102,23 +104,28 @@ export default function HomePage() {
   } = useMapMarkers({
     center: mapCenter,
     zoom: mapZoom,
+    bounds: mapBounds,
     enabled: !!position, // 위치가 있을 때만 API 호출
   })
 
-  // 주변 음식점 목록 조회 (실제 API)
+  // 뷰포트 기반 음식점 목록 조회
   const mainCategory = CATEGORY_TO_MAIN[selectedCategory]
+  const viewportParams = useMemo(() => {
+    if (!mapBounds) return null
+    return {
+      ...mapBounds,
+      zoom: mapZoom,
+      mainCategory: mainCategory,
+      size: 20,
+    }
+  }, [mapBounds, mapZoom, mainCategory])
+
   const {
     data: restaurantData,
     isLoading: isRestaurantsLoading,
     error: restaurantsError,
     refetch: refetchRestaurants,
-  } = useNearbyRestaurants({
-    lat: mapCenter.lat,
-    lng: mapCenter.lng,
-    radius: 3000,
-    category: mainCategory,
-    size: 20,
-  })
+  } = useViewportRestaurants(viewportParams)
 
   // 검색 API (디바운스된 쿼리로 호출)
   const {
@@ -195,18 +202,28 @@ export default function HomePage() {
     }
   }, [displayRestaurants, openDetailPanel])
 
-  // 지도 이동 완료 핸들러 → 500m 초과 시 "여기 음식점 보기" 버튼 표시
+  // 지도 이동 완료 핸들러 → bounds 업데이트 + 500m 초과 시 "여기 음식점 보기" 버튼 표시
   const handleBoundsChanged = useCallback((bounds: naver.maps.Bounds) => {
-    if (!mapRef.current || !lastSearchCenter) return
+    if (!mapRef.current) return
 
+    // bounds에서 SW/NE 좌표 추출
+    const sw = (bounds as naver.maps.LatLngBounds).getSW()
+    const ne = (bounds as naver.maps.LatLngBounds).getNE()
+    const newBounds: MapBounds = {
+      swLat: sw.lat(),
+      swLng: sw.lng(),
+      neLat: ne.lat(),
+      neLng: ne.lng(),
+    }
+    setMapBounds(newBounds)
+
+    // "여기 음식점 보기" 버튼 로직
     const newCenter = mapRef.current.getCenter()
     const currentCenter = { lat: newCenter.y, lng: newCenter.x }
-
-    // 마지막 검색 위치에서 500m 이상 이동했는지 확인
-    if (isDistanceExceeded(lastSearchCenter, currentCenter, SEARCH_DISTANCE_THRESHOLD)) {
+    if (lastSearchCenter && isDistanceExceeded(lastSearchCenter, currentCenter, SEARCH_DISTANCE_THRESHOLD)) {
       setShouldRefreshMarkers(true)
     }
-  }, [lastSearchCenter, setShouldRefreshMarkers])
+  }, [lastSearchCenter, setShouldRefreshMarkers, setMapBounds])
 
   // "여기 음식점 보기" 클릭 핸들러
   const handleSearchHere = useCallback(async () => {
@@ -215,14 +232,24 @@ export default function HomePage() {
     const center = mapRef.current.getCenter()
     const newCenter = { lat: center.y, lng: center.x }
 
+    // bounds 업데이트
+    const bounds = mapRef.current.getBounds() as naver.maps.LatLngBounds
+    const sw = bounds.getSW()
+    const ne = bounds.getNE()
+    setMapBounds({
+      swLat: sw.lat(),
+      swLng: sw.lng(),
+      neLat: ne.lat(),
+      neLng: ne.lng(),
+    })
+
     // 검색 중심 업데이트 후 마커 재조회
     setLastSearchCenter(newCenter)
     setShouldRefreshMarkers(false)
 
     // 마커 데이터 새로고침
     refetchMarkers()
-    refetchRestaurants()
-  }, [setLastSearchCenter, setShouldRefreshMarkers, refetchMarkers, refetchRestaurants])
+  }, [setLastSearchCenter, setShouldRefreshMarkers, refetchMarkers, setMapBounds])
 
   return (
     <div className="flex h-full flex-col lg:flex-row">

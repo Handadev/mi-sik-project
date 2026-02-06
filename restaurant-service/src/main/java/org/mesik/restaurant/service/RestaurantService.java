@@ -2,7 +2,6 @@ package org.mesik.restaurant.service;
 
 import lombok.RequiredArgsConstructor;
 import org.mesik.restaurant.domain.document.Restaurant;
-import org.mesik.restaurant.dto.request.NearbySearchRequest;
 import org.mesik.restaurant.dto.request.PopularRequest;
 import org.mesik.restaurant.dto.request.SearchRequest;
 import org.mesik.restaurant.dto.response.CategoryResponse;
@@ -10,7 +9,6 @@ import org.mesik.restaurant.dto.response.MainCategoryResponse;
 import org.mesik.restaurant.dto.response.PageInfo;
 import org.mesik.restaurant.dto.response.RestaurantListResponse;
 import org.mesik.restaurant.dto.response.RestaurantResponse;
-import org.mesik.restaurant.dto.response.RestaurantWithDistance;
 import org.mesik.restaurant.exception.BusinessException;
 import org.mesik.restaurant.exception.ErrorCode;
 import org.mesik.restaurant.repository.RestaurantCustomRepository;
@@ -32,25 +30,6 @@ public class RestaurantService {
     public Mono<Restaurant> findById(String id) {
         return restaurantRepository.findById(id)
                 .switchIfEmpty(Mono.error(new BusinessException(ErrorCode.RESTAURANT_NOT_FOUND)));
-    }
-
-    public Mono<RestaurantListResponse> findNearby(NearbySearchRequest request) {
-        Pageable pageable = PageRequest.of(request.page(), request.size());
-
-        Mono<List<RestaurantResponse>> contentMono = restaurantCustomRepository
-                .findNearbyWithDistance(request, pageable)
-                .map(rwd -> RestaurantResponse.from(rwd.restaurant(), rwd.distance()))
-                .collectList();
-
-        Mono<Long> countMono = restaurantCustomRepository.countNearbyWithFilters(request);
-
-        return Mono.zip(contentMono, countMono)
-                .map(tuple -> {
-                    List<RestaurantResponse> content = tuple.getT1();
-                    Long totalElements = tuple.getT2();
-                    PageInfo pageInfo = PageInfo.of(request.page(), request.size(), totalElements);
-                    return RestaurantListResponse.of(content, pageInfo);
-                });
     }
 
     public Mono<RestaurantListResponse> search(SearchRequest request) {
