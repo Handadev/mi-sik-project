@@ -5,27 +5,7 @@
 #   docker build -f gateway-service/Dockerfile -t matzip/gateway-service .
 
 # ============================================
-# Stage 1: Build
-# ============================================
-FROM eclipse-temurin:21-jdk-alpine AS builder
-
-WORKDIR /build
-
-# gateway-service 전체 복사 (gradlew 포함)
-COPY gateway-service/ ./gateway-service/
-
-# 의존성 다운로드 (레이어 캐싱)
-WORKDIR /build/gateway-service
-RUN chmod +x gradlew && \
-    --mount=type=cache,target=/root/.gradle \
-    ./gradlew dependencies --no-daemon || true
-
-# 빌드
-RUN --mount=type=cache,target=/root/.gradle \
-    ./gradlew bootJar --no-daemon -x test
-
-# ============================================
-# Stage 2: Runtime
+# Runtime Only (pre-built JAR 사용)
 # ============================================
 FROM eclipse-temurin:21-jre-alpine
 
@@ -44,8 +24,8 @@ RUN apk add --no-cache curl tzdata
 # 타임존 설정
 ENV TZ=Asia/Seoul
 
-# 빌드된 JAR 파일 복사
-COPY --from=builder /build/gateway-service/build/libs/*.jar app.jar
+# 로컬에서 빌드된 JAR 파일 복사
+COPY gateway-service/build/libs/*.jar app.jar
 
 # 사용자 변경
 USER appuser
