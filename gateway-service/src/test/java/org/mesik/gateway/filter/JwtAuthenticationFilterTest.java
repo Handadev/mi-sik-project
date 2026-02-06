@@ -14,8 +14,10 @@ import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import org.mesik.gateway.config.CorsProperties;
 import org.mesik.gateway.config.SecurityProperties;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -43,6 +45,8 @@ class JwtAuthenticationFilterTest {
         publicKey = (RSAPublicKey) keyPair.getPublic();
     }
 
+    private CorsProperties corsProperties;
+
     @BeforeEach
     void setUp() {
         SecurityProperties securityProperties = new SecurityProperties();
@@ -53,7 +57,9 @@ class JwtAuthenticationFilterTest {
                 "/api/v1/auth/refresh",
                 "/actuator/health"
         ));
-        filter = new JwtAuthenticationFilter(publicKey, securityProperties);
+        corsProperties = new CorsProperties();
+        corsProperties.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:3001"));
+        filter = new JwtAuthenticationFilter(publicKey, securityProperties, corsProperties);
     }
 
     private String generateValidToken(Long userId, String email) {
@@ -361,6 +367,113 @@ class JwtAuthenticationFilterTest {
 
             StepVerifier.create(filter.filter(exchange, chainWithHeaderCheck))
                     .verifyComplete();
+        }
+    }
+
+    @Nested
+    @DisplayName("401 응답 CORS 헤더 + 에러 코드 테스트")
+    class UnauthorizedCorsTests {
+
+        private String extractResponseBody(MockServerWebExchange exchange) {
+            return exchange.getResponse().getBodyAsString().block();
+        }
+
+        @Test
+        @DisplayName("만료된 토큰 + 허용된 Origin → 401 응답에 CORS 헤더 포함")
+        void expiredToken_withAllowedOrigin_shouldIncludeCorsHeaders() {
+            String expiredToken = generateExpiredToken(1L, "test@example.com");
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/users/me")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + expiredToken)
+                    .header(HttpHeaders.ORIGIN, "http://localhost:3001")
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(filter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(exchange.getResponse().getHeaders().getFirst("Access-Control-Allow-Origin"))
+                    .isEqualTo("http://localhost:3001");
+            assertThat(exchange.getResponse().getHeaders().getFirst("Access-Control-Allow-Credentials"))
+                    .isEqualTo("true");
+        }
+
+        @Test
+        @DisplayName("만료된 토큰 → error code TOKEN_EXPIRED 반환")
+        void expiredToken_shouldReturnTokenExpiredCode() {
+            String expiredToken = generateExpiredToken(1L, "test@example.com");
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/users/me")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + expiredToken)
+                    .header(HttpHeaders.ORIGIN, "http://localhost:3001")
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(filter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            String body = extractResponseBody(exchange);
+            assertThat(body).contains("\"code\":\"TOKEN_EXPIRED\"");
+        }
+
+        @Test
+        @DisplayName("변조된 토큰 → error code INVALID_TOKEN 반환")
+        void malformedToken_shouldReturnInvalidTokenCode() {
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/users/me")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer invalid.jwt.token")
+                    .header(HttpHeaders.ORIGIN, "http://localhost:3000")
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(filter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            String body = extractResponseBody(exchange);
+            assertThat(body).contains("\"code\":\"INVALID_TOKEN\"");
+            assertThat(exchange.getResponse().getHeaders().getFirst("Access-Control-Allow-Origin"))
+                    .isEqualTo("http://localhost:3000");
+        }
+
+        @Test
+        @DisplayName("허용되지 않은 Origin → CORS 헤더 미포함")
+        void unauthorizedWithDisallowedOrigin_shouldNotIncludeCorsHeaders() {
+            String expiredToken = generateExpiredToken(1L, "test@example.com");
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/users/me")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + expiredToken)
+                    .header(HttpHeaders.ORIGIN, "http://evil.example.com")
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(filter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(exchange.getResponse().getHeaders().getFirst("Access-Control-Allow-Origin"))
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("Authorization 헤더 없음 → error code UNAUTHORIZED 반환")
+        void noAuthHeader_shouldReturnUnauthorizedCode() {
+            MockServerHttpRequest request = MockServerHttpRequest
+                    .get("/api/v1/users/me")
+                    .header(HttpHeaders.ORIGIN, "http://localhost:3001")
+                    .build();
+            MockServerWebExchange exchange = MockServerWebExchange.from(request);
+
+            StepVerifier.create(filter.filter(exchange, mockChain()))
+                    .verifyComplete();
+
+            assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            String body = extractResponseBody(exchange);
+            assertThat(body).contains("\"code\":\"UNAUTHORIZED\"");
+            // CORS 헤더는 포함 (허용된 Origin이므로)
+            assertThat(exchange.getResponse().getHeaders().getFirst("Access-Control-Allow-Origin"))
+                    .isEqualTo("http://localhost:3001");
         }
     }
 

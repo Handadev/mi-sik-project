@@ -100,7 +100,21 @@ export async function apiClient<T>(
     config.body = JSON.stringify(body)
   }
 
-  const response = await fetch(`${ADMIN_API_URL}${endpoint}`, config)
+  let response: Response
+  try {
+    response = await fetch(`${ADMIN_API_URL}${endpoint}`, config)
+  } catch (error) {
+    // CORS 차단 등으로 fetch 자체가 TypeError를 던지는 경우
+    // 401 응답과 동일하게 처리
+    if (error instanceof TypeError) {
+      const errorCode = handleUnauthorized(null)
+      throw new ApiClientError({
+        code: errorCode,
+        message: getAuthErrorMessage(errorCode),
+      })
+    }
+    throw error
+  }
 
   if (response.status === 401) {
     let responseBody: unknown = null

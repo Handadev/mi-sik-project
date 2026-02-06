@@ -6,6 +6,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.SignatureException;
 import lombok.extern.slf4j.Slf4j;
+import org.mesik.gateway.config.CorsProperties;
 import org.mesik.gateway.config.SecurityProperties;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
@@ -42,11 +43,13 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
 
     private final RSAPublicKey publicKey;
     private final SecurityProperties securityProperties;
+    private final CorsProperties corsProperties;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
-    public JwtAuthenticationFilter(RSAPublicKey publicKey, SecurityProperties securityProperties) {
+    public JwtAuthenticationFilter(RSAPublicKey publicKey, SecurityProperties securityProperties, CorsProperties corsProperties) {
         this.publicKey = publicKey;
         this.securityProperties = securityProperties;
+        this.corsProperties = corsProperties;
     }
 
     @Override
@@ -79,7 +82,7 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
 
         if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
             log.debug("Missing or invalid Authorization header for path: {}", path);
-            return unauthorized(exchange);
+            return unauthorized(exchange, "Unauthorized", "UNAUTHORIZED");
         }
 
         String token = authHeader.substring(BEARER_PREFIX.length());
@@ -122,13 +125,13 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
 
         } catch (ExpiredJwtException e) {
             log.debug("Expired token for path: {}", path);
-            return unauthorized(exchange, "Token expired");
+            return unauthorized(exchange, "Token expired", "TOKEN_EXPIRED");
         } catch (MalformedJwtException | SignatureException | IllegalArgumentException e) {
             log.debug("Invalid token for path: {} - {}", path, e.getMessage());
-            return unauthorized(exchange, "Invalid token");
+            return unauthorized(exchange, "Invalid token", "INVALID_TOKEN");
         } catch (Exception e) {
             log.error("JWT validation error for path: {}", path, e);
-            return unauthorized(exchange, "Authentication failed");
+            return unauthorized(exchange, "Authentication failed", "UNAUTHORIZED");
         }
     }
 
@@ -161,14 +164,18 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
                 .getPayload();
     }
 
-    private Mono<Void> unauthorized(ServerWebExchange exchange) {
-        return unauthorized(exchange, "Unauthorized");
-    }
-
-    private Mono<Void> unauthorized(ServerWebExchange exchange, String message) {
+    private Mono<Void> unauthorized(ServerWebExchange exchange, String message, String errorCode) {
         exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
         exchange.getResponse().getHeaders().add("Content-Type", "application/json");
-        String body = String.format("{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"%s\"}}", message);
+
+        // 허용된 Origin일 경우 CORS 헤더 추가
+        String origin = exchange.getRequest().getHeaders().getFirst(HttpHeaders.ORIGIN);
+        if (origin != null && corsProperties.getAllowedOrigins().contains(origin)) {
+            exchange.getResponse().getHeaders().add("Access-Control-Allow-Origin", origin);
+            exchange.getResponse().getHeaders().add("Access-Control-Allow-Credentials", "true");
+        }
+
+        String body = String.format("{\"success\":false,\"error\":{\"code\":\"%s\",\"message\":\"%s\"}}", errorCode, message);
         return exchange.getResponse().writeWith(
                 Mono.just(exchange.getResponse().bufferFactory().wrap(body.getBytes()))
         );

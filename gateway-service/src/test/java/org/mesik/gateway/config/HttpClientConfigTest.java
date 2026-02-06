@@ -13,12 +13,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class HttpClientConfigTest {
 
-    private HttpClientProperties properties;
+    private GatewayHttpClientProperties properties;
     private HttpClientConfig config;
 
     @BeforeEach
     void setUp() {
-        properties = new HttpClientProperties();
+        properties = new GatewayHttpClientProperties();
         config = new HttpClientConfig(properties);
     }
 

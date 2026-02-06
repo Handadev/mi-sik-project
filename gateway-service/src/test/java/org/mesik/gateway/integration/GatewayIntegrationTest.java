@@ -23,6 +23,7 @@ import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import org.mesik.gateway.config.CorsProperties;
 import org.mesik.gateway.config.SecurityProperties;
 
 import java.io.IOException;
@@ -85,7 +86,9 @@ class GatewayIntegrationTest {
                 "/api/v1/restaurants/{id}",
                 "/actuator/health"
         ));
-        jwtFilter = new JwtAuthenticationFilter(publicKey, securityProperties);
+        CorsProperties corsProperties = new CorsProperties();
+        corsProperties.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:3001"));
+        jwtFilter = new JwtAuthenticationFilter(publicKey, securityProperties, corsProperties);
 
         // Rate Limit 필터 설정
         RateLimitProperties props = new RateLimitProperties();

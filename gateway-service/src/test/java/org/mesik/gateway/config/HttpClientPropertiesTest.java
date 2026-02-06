@@ -6,14 +6,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * HttpClientProperties 단위 테스트
+ * GatewayHttpClientProperties 단위 테스트
  */
-class HttpClientPropertiesTest {
+class GatewayHttpClientPropertiesTest {
 
     @Test
     @DisplayName("기본값이 올바르게 설정됨")
     void defaultValues_shouldBeCorrect() {
-        HttpClientProperties properties = new HttpClientProperties();
+        GatewayHttpClientProperties properties = new GatewayHttpClientProperties();
 
         assertThat(properties.getMaxConnections()).isEqualTo(500);
         assertThat(properties.getMaxIdleTimeSeconds()).isEqualTo(30);
@@ -26,7 +26,7 @@ class HttpClientPropertiesTest {
     @Test
     @DisplayName("값 설정이 올바르게 동작함")
     void setters_shouldWorkCorrectly() {
-        HttpClientProperties properties = new HttpClientProperties();
+        GatewayHttpClientProperties properties = new GatewayHttpClientProperties();
 
         properties.setMaxConnections(1000);
         properties.setMaxIdleTimeSeconds(60);

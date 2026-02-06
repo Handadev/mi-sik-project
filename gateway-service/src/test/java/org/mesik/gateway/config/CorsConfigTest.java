@@ -45,7 +45,7 @@ class CorsConfigTest {
         @Test
         @DisplayName("CorsWebFilter Bean이 생성되어야 함")
         void corsWebFilter_shouldBeCreated() {
-            CorsWebFilter corsWebFilter = corsConfig.corsWebFilter();
+            CorsWebFilter corsWebFilter = corsConfig.corsWebFilter(corsConfig.corsConfigurationSource());
             assertThat(corsWebFilter).isNotNull();
         }
     }

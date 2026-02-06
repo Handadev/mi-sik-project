@@ -108,6 +108,38 @@ describe('apiClient 401 handling', () => {
     }
   })
 
+  it('fetch()가 TypeError 던질 때 handleUnauthorized 호출 + ApiClientError 던짐', async () => {
+    // CORS 차단으로 인한 TypeError 시뮬레이션
+    server.use(
+      http.get(`${BASE_URL}/api/v1/test`, () => {
+        return HttpResponse.error()
+      })
+    )
+
+    await expect(apiClient('/api/v1/test', {}, 'test-token')).rejects.toThrow(
+      ApiClientError
+    )
+
+    expect(mockToastError).toHaveBeenCalled()
+    expect(mockLogout).toHaveBeenCalled()
+  })
+
+  it('fetch() TypeError 시 에러 코드가 UNAUTHORIZED', async () => {
+    server.use(
+      http.get(`${BASE_URL}/api/v1/test`, () => {
+        return HttpResponse.error()
+      })
+    )
+
+    try {
+      await apiClient('/api/v1/test', {}, 'test-token')
+    } catch (error) {
+      expect(error).toBeInstanceOf(ApiClientError)
+      const apiError = error as ApiClientError
+      expect(apiError.code).toBe('UNAUTHORIZED')
+    }
+  })
+
   it('401이 아닌 에러는 기존 방식으로 처리한다', async () => {
     server.use(
       http.get(`${BASE_URL}/api/v1/test`, () => {
