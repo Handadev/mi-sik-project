@@ -13,6 +13,7 @@ import org.mesik.restaurant.domain.enums.RibbonType;
 import org.mesik.restaurant.repository.RestaurantRepository;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.mongodb.core.ReactiveMongoTemplate;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -32,6 +33,9 @@ class RestaurantServiceGrpcServerTest {
     @Mock
     private RestaurantRepository restaurantRepository;
 
+    @Mock
+    private ReactiveMongoTemplate mongoTemplate;
+
     private RestaurantServiceGrpcServer grpcServer;
 
     private Restaurant testRestaurant;
@@ -39,7 +43,7 @@ class RestaurantServiceGrpcServerTest {
 
     @BeforeEach
     void setUp() {
-        grpcServer = new RestaurantServiceGrpcServer(restaurantRepository);
+        grpcServer = new RestaurantServiceGrpcServer(restaurantRepository, mongoTemplate);
 
         testRestaurant = Restaurant.builder()
                 .id("restaurant-123")

@@ -15,10 +15,10 @@ jest.mock('@/lib/hooks/map/useMapMarkers', () => ({
 }))
 
 // Mock useRestaurants hooks
-const mockUseNearbyRestaurants = jest.fn()
+const mockUseViewportRestaurants = jest.fn()
 const mockUseSearchRestaurants = jest.fn()
 jest.mock('@/lib/hooks/useRestaurants', () => ({
-  useNearbyRestaurants: (params: unknown) => mockUseNearbyRestaurants(params),
+  useViewportRestaurants: (params: unknown) => mockUseViewportRestaurants(params),
   useSearchRestaurants: (params: unknown) => mockUseSearchRestaurants(params),
   usePrefetchRestaurantDetail: () => jest.fn(),
 }))
@@ -35,11 +35,13 @@ let mockMapStoreState = {
   hoveredRestaurantId: null,
   shouldRefreshMarkers: false,
   lastSearchCenter: null,
+  mapBounds: { swLat: 37.5, swLng: 126.9, neLat: 37.6, neLng: 127.0 } as { swLat: number; swLng: number; neLat: number; neLng: number } | null,
   openDetailPanel: jest.fn(),
   closeDetailPanel: jest.fn(),
   setHoveredRestaurantId: jest.fn(),
   setShouldRefreshMarkers: jest.fn(),
   setLastSearchCenter: jest.fn(),
+  setMapBounds: jest.fn(),
 }
 
 jest.mock('@/lib/stores/mapStore', () => ({
@@ -116,7 +118,7 @@ jest.mock('@/lib/mocks/restaurant', () => ({
   ],
 }))
 
-// Mock restaurant data for useNearbyRestaurants
+// Mock restaurant data for useViewportRestaurants
 const mockRestaurants = [
   {
     id: 'mock-1',
@@ -169,7 +171,7 @@ describe('HomePage', () => {
       error: null,
       refetch: jest.fn(),
     })
-    mockUseNearbyRestaurants.mockReturnValue({
+    mockUseViewportRestaurants.mockReturnValue({
       data: { restaurants: mockRestaurants, pageInfo: { hasNext: false, totalElements: 2 } },
       isLoading: false,
       isError: false,
@@ -190,11 +192,13 @@ describe('HomePage', () => {
       hoveredRestaurantId: null,
       shouldRefreshMarkers: false,
       lastSearchCenter: null,
+      mapBounds: { swLat: 37.5, swLng: 126.9, neLat: 37.6, neLng: 127.0 },
       openDetailPanel: jest.fn(),
       closeDetailPanel: jest.fn(),
       setHoveredRestaurantId: jest.fn(),
       setShouldRefreshMarkers: jest.fn(),
       setLastSearchCenter: jest.fn(),
+      setMapBounds: jest.fn(),
     }
   })
 
@@ -359,8 +363,8 @@ describe('HomePage', () => {
       fireEvent.click(koreanTab)
 
       // 한식 카테고리('KOREAN')로 API 호출되는지 확인
-      expect(mockUseNearbyRestaurants).toHaveBeenCalledWith(
-        expect.objectContaining({ category: 'KOREAN' })
+      expect(mockUseViewportRestaurants).toHaveBeenCalledWith(
+        expect.objectContaining({ mainCategory: 'KOREAN' })
       )
     })
 
@@ -373,9 +377,9 @@ describe('HomePage', () => {
       // 전체 선택
       fireEvent.click(screen.getByRole('tab', { name: '전체' }))
 
-      // category가 undefined로 API 호출되는지 확인
-      expect(mockUseNearbyRestaurants).toHaveBeenLastCalledWith(
-        expect.objectContaining({ category: undefined })
+      // mainCategory가 undefined로 API 호출되는지 확인
+      expect(mockUseViewportRestaurants).toHaveBeenLastCalledWith(
+        expect.objectContaining({ mainCategory: undefined })
       )
     })
 
@@ -422,7 +426,7 @@ describe('HomePage', () => {
 
   describe('빈 상태 처리', () => {
     it('레스토랑이 없으면 EmptyState를 표시한다', () => {
-      mockUseNearbyRestaurants.mockReturnValue({
+      mockUseViewportRestaurants.mockReturnValue({
         data: { restaurants: [], pageInfo: { hasNext: false, totalElements: 0 } },
         isLoading: false,
         isError: false,

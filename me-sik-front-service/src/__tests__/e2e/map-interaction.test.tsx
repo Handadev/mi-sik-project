@@ -59,7 +59,7 @@ const mockRestaurants: Restaurant[] = [
 // Mock hooks
 const mockUseGeolocation = jest.fn()
 const mockUseMapMarkers = jest.fn()
-const mockUseNearbyRestaurants = jest.fn()
+const mockUseViewportRestaurants = jest.fn()
 const mockUseSearchRestaurants = jest.fn()
 const mockRefetchMarkers = jest.fn()
 const mockRefetchRestaurants = jest.fn()
@@ -74,7 +74,7 @@ jest.mock('@/lib/hooks/map/useMapMarkers', () => ({
 }))
 
 jest.mock('@/lib/hooks/useRestaurants', () => ({
-  useNearbyRestaurants: (params: unknown) => mockUseNearbyRestaurants(params),
+  useViewportRestaurants: (params: unknown) => mockUseViewportRestaurants(params),
   useSearchRestaurants: (params: unknown) => mockUseSearchRestaurants(params),
   usePrefetchRestaurantDetail: () => jest.fn(),
 }))
@@ -90,6 +90,7 @@ let mapStoreState = {
   hoveredRestaurantId: null as string | null,
   shouldRefreshMarkers: false,
   lastSearchCenter: null as { lat: number; lng: number } | null,
+  mapBounds: { swLat: 37.5, swLng: 126.9, neLat: 37.6, neLng: 127.0 } as { swLat: number; swLng: number; neLat: number; neLng: number } | null,
 }
 
 const mockOpenDetailPanel = jest.fn((restaurant: Restaurant) => {
@@ -114,6 +115,8 @@ const mockSetLastSearchCenter = jest.fn((center: { lat: number; lng: number } | 
   mapStoreState.lastSearchCenter = center
 })
 
+const mockSetMapBounds = jest.fn()
+
 // Create full store object for selector pattern
 const getFullStore = () => ({
   ...mapStoreState,
@@ -122,6 +125,7 @@ const getFullStore = () => ({
   setHoveredRestaurantId: mockSetHoveredRestaurantId,
   setShouldRefreshMarkers: mockSetShouldRefreshMarkers,
   setLastSearchCenter: mockSetLastSearchCenter,
+  setMapBounds: mockSetMapBounds,
 })
 
 jest.mock('@/lib/stores/mapStore', () => ({
@@ -159,7 +163,10 @@ jest.mock('next/dynamic', () => {
             getCenter: () => ({ y: 37.5665, x: 126.978 }),
             panTo: jest.fn(),
             setCenter: jest.fn(),
-            getBounds: () => ({}),
+            getBounds: () => ({
+              getSW: () => ({ lat: () => 37.5, lng: () => 126.9 }),
+              getNE: () => ({ lat: () => 37.6, lng: () => 127.0 }),
+            }),
             getProjection: () => ({
               fromCoordToOffset: () => ({ x: 0, y: 0 }),
               fromOffsetToCoord: () => ({ lat: 37.5665, lng: 126.978 }),
@@ -250,6 +257,7 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
       hoveredRestaurantId: null,
       shouldRefreshMarkers: false,
       lastSearchCenter: null,
+      mapBounds: { swLat: 37.5, swLng: 126.9, neLat: 37.6, neLng: 127.0 },
     }
 
     // Default mock implementations
@@ -274,7 +282,7 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
       refetch: mockRefetchMarkers,
     })
 
-    mockUseNearbyRestaurants.mockReturnValue({
+    mockUseViewportRestaurants.mockReturnValue({
       data: {
         restaurants: mockRestaurants,
         pageInfo: { hasNext: false, totalElements: mockRestaurants.length },
@@ -369,7 +377,6 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
 
       // refetch 함수들이 호출되었는지 확인
       expect(mockRefetchMarkers).toHaveBeenCalled()
-      expect(mockRefetchRestaurants).toHaveBeenCalled()
 
       // shouldRefreshMarkers가 false로 설정되었는지 확인
       expect(mockSetShouldRefreshMarkers).toHaveBeenCalledWith(false)
@@ -473,7 +480,7 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
 
   describe('로딩 및 에러 상태', () => {
     it('로딩 중일 때 스켈레톤이 표시된다', () => {
-      mockUseNearbyRestaurants.mockReturnValue({
+      mockUseViewportRestaurants.mockReturnValue({
         data: null,
         isLoading: true,
         isError: false,
@@ -487,7 +494,7 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
     })
 
     it('에러 발생 시 에러 상태가 표시된다', () => {
-      mockUseNearbyRestaurants.mockReturnValue({
+      mockUseViewportRestaurants.mockReturnValue({
         data: null,
         isLoading: false,
         isError: true,
@@ -504,7 +511,7 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
     it('다시 시도 버튼 클릭 시 refetch가 호출된다', async () => {
       const user = userEvent.setup()
 
-      mockUseNearbyRestaurants.mockReturnValue({
+      mockUseViewportRestaurants.mockReturnValue({
         data: null,
         isLoading: false,
         isError: true,

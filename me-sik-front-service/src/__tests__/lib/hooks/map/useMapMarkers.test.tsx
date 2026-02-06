@@ -5,11 +5,11 @@ import type { ReactNode } from 'react'
 
 // Mock API functions
 const mockGetMapMarkers = jest.fn()
-const mockGetNearbyRestaurants = jest.fn()
+const mockGetViewportRestaurants = jest.fn()
 
 jest.mock('@/lib/api/restaurant', () => ({
   getMapMarkers: () => mockGetMapMarkers(),
-  getNearbyRestaurants: () => mockGetNearbyRestaurants(),
+  getViewportRestaurants: () => mockGetViewportRestaurants(),
 }))
 
 // Test fixtures
@@ -36,7 +36,7 @@ const mockMarkerResponse = {
   totalCount: 2,
 }
 
-const mockNearbyResponse = {
+const mockViewportResponse = {
   restaurants: [
     {
       id: 'rest-1',
@@ -108,19 +108,21 @@ describe('useMapMarkers hook', () => {
     )
 
     expect(mockGetMapMarkers).toHaveBeenCalled()
-    expect(mockGetNearbyRestaurants).not.toHaveBeenCalled()
+    expect(mockGetViewportRestaurants).not.toHaveBeenCalled()
     expect(result.current.markers).toHaveLength(2)
   })
 
-  it('줌 레벨 >= 13일 때 nearby API를 사용해야 한다', async () => {
-    mockGetNearbyRestaurants.mockResolvedValueOnce(mockNearbyResponse)
+  it('줌 레벨 >= 13이고 bounds가 있을 때 viewport API를 사용해야 한다', async () => {
+    mockGetViewportRestaurants.mockResolvedValueOnce(mockViewportResponse)
 
+    const mockBounds = { swLat: 37.5, swLng: 126.9, neLat: 37.6, neLng: 127.0 }
     const { useMapMarkers } = await import('@/lib/hooks/map/useMapMarkers')
     const { result } = renderHook(
       () =>
         useMapMarkers({
           center: { lat: 37.5665, lng: 126.978 },
           zoom: 15,
+          bounds: mockBounds,
         }),
       { wrapper }
     )
@@ -132,7 +134,7 @@ describe('useMapMarkers hook', () => {
       { timeout: 1000 }
     )
 
-    expect(mockGetNearbyRestaurants).toHaveBeenCalled()
+    expect(mockGetViewportRestaurants).toHaveBeenCalled()
     expect(mockGetMapMarkers).not.toHaveBeenCalled()
     expect(result.current.markers).toHaveLength(1)
   })
@@ -235,7 +237,7 @@ describe('useMapMarkers hook', () => {
 
       // 여전히 호출되지 않아야 함
       expect(mockGetMapMarkers).not.toHaveBeenCalled()
-      expect(mockGetNearbyRestaurants).not.toHaveBeenCalled()
+      expect(mockGetViewportRestaurants).not.toHaveBeenCalled()
     })
 
     it('autoFetch=false일 때 refetch() 명시 호출로만 API를 실행해야 한다', async () => {
