@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
@@ -44,8 +45,13 @@ export default function MyPage() {
     )
   }
 
+  useEffect(() => {
+    if (status === 'unauthenticated' || !session?.user) {
+      router.push('/login')
+    }
+  }, [status, session, router])
+
   if (status === 'unauthenticated' || !session?.user) {
-    router.push('/login')
     return null
   }
 

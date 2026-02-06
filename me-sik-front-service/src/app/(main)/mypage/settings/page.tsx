@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { ChevronLeft } from 'lucide-react'
@@ -24,8 +25,13 @@ export default function SettingsPage() {
     )
   }
 
+  useEffect(() => {
+    if (status === 'unauthenticated' || !session?.user) {
+      router.push('/login')
+    }
+  }, [status, session, router])
+
   if (status === 'unauthenticated' || !session?.user) {
-    router.push('/login')
     return null
   }
 
