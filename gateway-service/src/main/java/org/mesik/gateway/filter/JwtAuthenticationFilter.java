@@ -60,6 +60,8 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
         String path = request.getPath().value();
         String method = request.getMethod().name();
 
+        log.debug("JwtAuthenticationFilter processing: method={}, path={}", method, path);
+
         // 공개 경로 체크
         if (isPublicPath(path, method)) {
             log.debug("Public path accessed: {} {}", method, path);
@@ -131,6 +133,11 @@ public class JwtAuthenticationFilter implements WebFilter, Ordered {
     }
 
     private boolean isPublicPath(String path, String method) {
+        // OPTIONS 요청은 CORS preflight이므로 공개
+        if ("OPTIONS".equals(method)) {
+            return true;
+        }
+
         // GET 요청으로 레스토랑 조회는 공개
         if ("GET".equals(method) && path.startsWith("/api/v1/restaurants")) {
             return true;
