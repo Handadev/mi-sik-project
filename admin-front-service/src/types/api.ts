@@ -22,6 +22,7 @@ export const ERROR_CODES = {
   UNAUTHORIZED: 'UNAUTHORIZED',
   TOKEN_EXPIRED: 'TOKEN_EXPIRED',
   INACTIVE_TIMEOUT: 'INACTIVE_TIMEOUT',
+  SESSION_INACTIVE: 'SESSION_INACTIVE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const
 
@@ -39,6 +40,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   [ERROR_CODES.UNAUTHORIZED]: '로그인이 필요합니다',
   [ERROR_CODES.TOKEN_EXPIRED]: '세션이 만료되었습니다',
   [ERROR_CODES.INACTIVE_TIMEOUT]: '30분간 활동이 없어 자동 로그아웃되었습니다',
+  [ERROR_CODES.SESSION_INACTIVE]: '30분간 활동이 없어 자동 로그아웃되었습니다',
   [ERROR_CODES.INTERNAL_ERROR]: '서버 오류가 발생했습니다',
 }
 

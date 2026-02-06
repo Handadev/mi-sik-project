@@ -7,13 +7,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.adminstatisticsagent.dto.tool.CategoryDistResult;
 import org.mesik.adminstatisticsagent.grpc.RestaurantGrpcClient;
+import org.mesik.restaurant.grpc.*;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CategoryDistributionToolTest {
@@ -61,14 +65,28 @@ class CategoryDistributionToolTest {
                 "limit", 10
         );
 
+        when(restaurantGrpcClient.getRestaurantStatsByGroup(anyString()))
+                .thenReturn(Mono.just(StatsGroupResponse.newBuilder()
+                        .addGroups(GroupStats.newBuilder()
+                                .setGroupName("한식").setRestaurantCount(100)
+                                .setTotalReviewCount(500).setAverageRating(4.3).build())
+                        .addGroups(GroupStats.newBuilder()
+                                .setGroupName("중식").setRestaurantCount(80)
+                                .setTotalReviewCount(300).setAverageRating(4.1).build())
+                        .addGroups(GroupStats.newBuilder()
+                                .setGroupName("일식").setRestaurantCount(60)
+                                .setTotalReviewCount(200).setAverageRating(4.5).build())
+                        .setTotalRestaurantCount(240)
+                        .build()));
+
         // when & then
         StepVerifier.create(tool.execute(params))
                 .assertNext(result -> {
                     assertThat(result).isInstanceOf(CategoryDistResult.class);
                     CategoryDistResult distResult = (CategoryDistResult) result;
                     assertThat(distResult.getDistributionType()).isEqualTo("foodCategory");
-                    assertThat(distResult.getCategories()).isNotEmpty();
-                    assertThat(distResult.getTotalCount()).isPositive();
+                    assertThat(distResult.getCategories()).hasSize(3);
+                    assertThat(distResult.getTotalCount()).isEqualTo(240);
                 })
                 .verifyComplete();
     }
@@ -81,21 +99,41 @@ class CategoryDistributionToolTest {
                 "type", "province"
         );
 
+        when(restaurantGrpcClient.getRestaurantCountByProvince())
+                .thenReturn(Mono.just(ProvinceCountResponse.newBuilder()
+                        .addProvinceCounts(ProvinceCount.newBuilder().setProvince("서울").setCount(150).build())
+                        .addProvinceCounts(ProvinceCount.newBuilder().setProvince("경기").setCount(100).build())
+                        .addProvinceCounts(ProvinceCount.newBuilder().setProvince("부산").setCount(50).build())
+                        .setTotalCount(300)
+                        .build()));
+
         // when & then
         StepVerifier.create(tool.execute(params))
                 .assertNext(result -> {
                     CategoryDistResult distResult = (CategoryDistResult) result;
                     assertThat(distResult.getDistributionType()).isEqualTo("province");
-                    assertThat(distResult.getCategories()).isNotEmpty();
+                    assertThat(distResult.getCategories()).hasSize(3);
+                    assertThat(distResult.getTotalCount()).isEqualTo(300);
                 })
                 .verifyComplete();
     }
 
     @Test
-    @DisplayName("퍼센티지 합이 100%에 근접해야 한다")
-    void shouldHavePercentageSumNearHundred() {
+    @DisplayName("퍼센티지가 올바르게 계산되어야 한다")
+    void shouldCalculatePercentageCorrectly() {
         // given
         Map<String, Object> params = Map.of("type", "foodCategory");
+
+        when(restaurantGrpcClient.getRestaurantStatsByGroup(anyString()))
+                .thenReturn(Mono.just(StatsGroupResponse.newBuilder()
+                        .addGroups(GroupStats.newBuilder()
+                                .setGroupName("한식").setRestaurantCount(50)
+                                .setTotalReviewCount(200).setAverageRating(4.0).build())
+                        .addGroups(GroupStats.newBuilder()
+                                .setGroupName("중식").setRestaurantCount(50)
+                                .setTotalReviewCount(200).setAverageRating(4.0).build())
+                        .setTotalRestaurantCount(100)
+                        .build()));
 
         // when & then
         StepVerifier.create(tool.execute(params))
@@ -104,7 +142,7 @@ class CategoryDistributionToolTest {
                     double totalPercentage = distResult.getCategories().stream()
                             .mapToDouble(CategoryDistResult.CategoryItem::getPercentage)
                             .sum();
-                    assertThat(totalPercentage).isBetween(99.0, 101.0);
+                    assertThat(totalPercentage).isEqualTo(100.0);
                 })
                 .verifyComplete();
     }

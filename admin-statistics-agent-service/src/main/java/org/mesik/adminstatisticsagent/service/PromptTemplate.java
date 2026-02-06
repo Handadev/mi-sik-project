@@ -28,15 +28,7 @@ public class PromptTemplate {
 
             4. **getCategoryDistribution**: 분포 데이터 조회
                - 음식 카테고리별 음식점 분포
-               - 지역별 분포, 가격대별 분포
-
-            5. **getSearchKeywordTrends**: 검색어 트렌드 조회
-               - 인기 검색어 Top N
-               - 급상승 검색어
-
-            6. **getUserActivityStats**: 사용자 활동 통계 조회
-               - 요일별/시간대별 활동 패턴
-               - 활동 유형별 통계
+               - 지역별 분포
 
             ## 응답 가이드라인
 

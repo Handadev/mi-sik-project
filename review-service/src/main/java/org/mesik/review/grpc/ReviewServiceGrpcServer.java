@@ -2,8 +2,7 @@ package org.mesik.review.grpc;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.mesik.common.grpc.PageInfo;
-import org.mesik.common.grpc.Timestamp;
+import org.mesik.common.grpc.*;
 import org.mesik.review.domain.Review;
 import org.mesik.review.domain.enums.ReportStatus;
 import org.mesik.review.domain.enums.ReviewStatus;
@@ -12,8 +11,10 @@ import org.mesik.review.repository.ReviewRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -127,6 +128,72 @@ public class ReviewServiceGrpcServer extends ReactorReviewServiceGrpc.ReviewServ
                     .onErrorResume(e -> {
                         log.error("신고 통계 조회 실패", e);
                         return Mono.just(ReportStatsResponse.newBuilder().build());
+                    });
+        });
+    }
+
+    @Override
+    public Mono<OverallReviewStatsResponse> getOverallReviewStats(Mono<EmptyRequest> request) {
+        return request.flatMap(req -> {
+            Mono<Long> countMono = reviewRepository.countByStatus(ReviewStatus.ACTIVE);
+            Mono<Double> avgMono = reviewRepository.calculateOverallAverageRating(ReviewStatus.ACTIVE)
+                    .defaultIfEmpty(0.0);
+            Mono<Map<Integer, Long>> distMono = reviewRepository.getOverallRatingDistribution(ReviewStatus.ACTIVE)
+                    .collectMap(ReviewRepository.RatingCount::rating, ReviewRepository.RatingCount::count);
+
+            return Mono.zip(countMono, avgMono, distMono)
+                    .map(tuple -> OverallReviewStatsResponse.newBuilder()
+                            .setTotalCount(tuple.getT1())
+                            .setAverageRating(Math.round(tuple.getT2() * 100) / 100.0)
+                            .setRating1Count(tuple.getT3().getOrDefault(1, 0L).intValue())
+                            .setRating2Count(tuple.getT3().getOrDefault(2, 0L).intValue())
+                            .setRating3Count(tuple.getT3().getOrDefault(3, 0L).intValue())
+                            .setRating4Count(tuple.getT3().getOrDefault(4, 0L).intValue())
+                            .setRating5Count(tuple.getT3().getOrDefault(5, 0L).intValue())
+                            .build())
+                    .onErrorResume(e -> {
+                        log.error("전체 리뷰 통계 조회 실패", e);
+                        return Mono.just(OverallReviewStatsResponse.newBuilder().build());
+                    });
+        });
+    }
+
+    @Override
+    public Mono<DateRangeCountResponse> getReviewCountByDateRange(Mono<DateRangeCountRequest> request) {
+        return request.flatMap(req -> {
+            LocalDate startDate = LocalDate.parse(req.getStartDate());
+            LocalDate endDate = LocalDate.parse(req.getEndDate());
+            String interval = req.getInterval();
+
+            String format = switch (interval) {
+                case "WEEK" -> "%Y-W%v";
+                case "MONTH" -> "%Y-%m";
+                default -> "%Y-%m-%d";
+            };
+
+            return reviewRepository.countByDateRange(
+                            startDate.atStartOfDay(),
+                            endDate.plusDays(1).atStartOfDay(),
+                            format)
+                    .collectList()
+                    .map(results -> {
+                        long totalCount = 0;
+                        List<DateCount> counts = new ArrayList<>();
+                        for (ReviewRepository.DateLabelCount r : results) {
+                            totalCount += r.cnt();
+                            counts.add(DateCount.newBuilder()
+                                    .setDate(r.dateLabel())
+                                    .setCount(r.cnt())
+                                    .build());
+                        }
+                        return DateRangeCountResponse.newBuilder()
+                                .addAllCounts(counts)
+                                .setTotalCount(totalCount)
+                                .build();
+                    })
+                    .onErrorResume(e -> {
+                        log.error("기간별 리뷰 수 조회 실패", e);
+                        return Mono.just(DateRangeCountResponse.newBuilder().build());
                     });
         });
     }

@@ -3,6 +3,8 @@ package org.mesik.adminstatisticsagent.grpc;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.mesik.common.grpc.DateRangeCountRequest;
+import org.mesik.common.grpc.DateRangeCountResponse;
 import org.mesik.review.grpc.*;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -77,6 +79,32 @@ public class ReviewGrpcClient {
                 .doOnSuccess(response ->
                         log.debug("gRPC 호출 완료: getRecentReviews resultCount={}",
                                 response.getReviewsCount()));
+    }
+
+    public Mono<OverallReviewStatsResponse> getOverallReviewStats() {
+        log.debug("gRPC 호출: getOverallReviewStats");
+
+        return reactorStub.getOverallReviewStats(Mono.just(EmptyRequest.newBuilder().build()))
+                .doOnError(StatusRuntimeException.class, e ->
+                        log.error("gRPC 호출 실패: getOverallReviewStats, status={}", e.getStatus()))
+                .doOnSuccess(response ->
+                        log.debug("gRPC 호출 완료: getOverallReviewStats totalCount={}", response.getTotalCount()));
+    }
+
+    public Mono<DateRangeCountResponse> getReviewCountByDateRange(String startDate, String endDate, String interval) {
+        DateRangeCountRequest request = DateRangeCountRequest.newBuilder()
+                .setStartDate(startDate)
+                .setEndDate(endDate)
+                .setInterval(interval)
+                .build();
+
+        log.debug("gRPC 호출: getReviewCountByDateRange start={}, end={}, interval={}", startDate, endDate, interval);
+
+        return reactorStub.getReviewCountByDateRange(Mono.just(request))
+                .doOnError(StatusRuntimeException.class, e ->
+                        log.error("gRPC 호출 실패: getReviewCountByDateRange, status={}", e.getStatus()))
+                .doOnSuccess(response ->
+                        log.debug("gRPC 호출 완료: getReviewCountByDateRange totalCount={}", response.getTotalCount()));
     }
 
     public Mono<ReportStatsResponse> getReportStats() {

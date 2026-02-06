@@ -26,11 +26,10 @@ public enum ChartType {
      */
     public static ChartType fromToolName(String toolName) {
         return switch (toolName) {
-            case "getRestaurantRanking", "getSearchKeywordTrends" -> BAR;
+            case "getRestaurantRanking" -> BAR;
             case "getReviewStats" -> BAR;
             case "getTimeSeriesData" -> LINE;
             case "getCategoryDistribution" -> DOUGHNUT;
-            case "getUserActivityStats" -> RADAR;
             default -> BAR;
         };
     }

@@ -7,6 +7,7 @@ import org.springframework.data.r2dbc.repository.R2dbcRepository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 
 public interface ReviewRepository extends R2dbcRepository<Review, Long> {
@@ -50,4 +51,18 @@ public interface ReviewRepository extends R2dbcRepository<Review, Long> {
     Flux<Review> findByStatus(ReviewStatus status);
 
     Mono<Long> countByStatus(ReviewStatus status);
+
+    // [Stats] 전체 평균 평점
+    @Query("SELECT AVG(rating) FROM reviews WHERE status = :status")
+    Mono<Double> calculateOverallAverageRating(ReviewStatus status);
+
+    // [Stats] 전체 별점 분포
+    @Query("SELECT rating, COUNT(*) as count FROM reviews WHERE status = :status GROUP BY rating")
+    Flux<RatingCount> getOverallRatingDistribution(ReviewStatus status);
+
+    // [Stats] 기간별 리뷰 수
+    @Query("SELECT DATE_FORMAT(created_at, :format) as date_label, COUNT(*) as cnt FROM reviews WHERE status = 'ACTIVE' AND created_at BETWEEN :startDate AND :endDate GROUP BY date_label ORDER BY date_label")
+    Flux<DateLabelCount> countByDateRange(LocalDateTime startDate, LocalDateTime endDate, String format);
+
+    record DateLabelCount(String dateLabel, Long cnt) {}
 }

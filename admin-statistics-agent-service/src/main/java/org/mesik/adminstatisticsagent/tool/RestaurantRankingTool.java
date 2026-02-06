@@ -86,29 +86,32 @@ public class RestaurantRankingTool implements StatisticsTool {
         log.info("RestaurantRankingTool 실행: limit={}, criteria={}, category={}, province={}",
                 limit, criteria, category, province);
 
-        // 현재는 Mock 데이터 반환 (실제 구현 시 gRPC 호출로 대체)
-        return Mono.fromCallable(() -> {
-            List<RestaurantRankingResult.RankedRestaurant> restaurants = new ArrayList<>();
+        String grpcCriteria = switch (criteria) {
+            case "rating" -> "RATING";
+            case "recent" -> "RECENT";
+            default -> "REVIEW_COUNT";
+        };
 
-            // Mock 데이터 생성
-            for (int i = 1; i <= Math.min(limit, 10); i++) {
-                restaurants.add(RestaurantRankingResult.RankedRestaurant.builder()
-                        .rank(i)
-                        .restaurantId("rest-" + i)
-                        .name("맛집 " + i)
-                        .category(i % 2 == 0 ? "한식" : "중식")
-                        .averageRating(4.5 - (i * 0.1))
-                        .reviewCount(100 - (i * 5L))
-                        .province("서울")
-                        .build());
-            }
+        return restaurantGrpcClient.getTopRestaurants(limit, grpcCriteria, category, province)
+                .map(response -> {
+                    List<RestaurantRankingResult.RankedRestaurant> restaurants = response.getRestaurantsList().stream()
+                            .map(r -> RestaurantRankingResult.RankedRestaurant.builder()
+                                    .rank(r.getRank())
+                                    .restaurantId(r.getRestaurantId())
+                                    .name(r.getName())
+                                    .category(r.getMainCategory())
+                                    .averageRating(r.getAverageRating())
+                                    .reviewCount(r.getReviewCount())
+                                    .province(r.getProvince())
+                                    .build())
+                            .toList();
 
-            return RestaurantRankingResult.builder()
-                    .restaurants(restaurants)
-                    .rankingCriteria(criteria)
-                    .totalCount(restaurants.size())
-                    .build();
-        });
+                    return (Object) RestaurantRankingResult.builder()
+                            .restaurants(restaurants)
+                            .rankingCriteria(criteria)
+                            .totalCount(response.getTotalCount())
+                            .build();
+                });
     }
 
     private int getIntParam(Map<String, Object> params, String key, int defaultValue) {

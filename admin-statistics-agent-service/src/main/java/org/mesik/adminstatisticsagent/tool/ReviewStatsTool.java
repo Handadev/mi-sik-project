@@ -6,10 +6,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.mesik.adminstatisticsagent.dto.tool.ReviewStatsResult;
+import org.mesik.adminstatisticsagent.grpc.RestaurantGrpcClient;
 import org.mesik.adminstatisticsagent.grpc.ReviewGrpcClient;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +28,7 @@ public class ReviewStatsTool implements StatisticsTool {
     private static final ObjectMapper objectMapper = new ObjectMapper();
 
     private final ReviewGrpcClient reviewGrpcClient;
+    private final RestaurantGrpcClient restaurantGrpcClient;
 
     @Override
     public String getName() {
@@ -70,51 +73,48 @@ public class ReviewStatsTool implements StatisticsTool {
 
         log.info("ReviewStatsTool 실행: groupBy={}, period={}", groupBy, period);
 
-        return Mono.fromCallable(() -> {
-            // Mock 데이터 생성
-            List<ReviewStatsResult.CategoryStats> categoryStats = List.of(
-                    ReviewStatsResult.CategoryStats.builder()
-                            .category("한식")
-                            .reviewCount(1500)
-                            .averageRating(4.3)
-                            .build(),
-                    ReviewStatsResult.CategoryStats.builder()
-                            .category("중식")
-                            .reviewCount(1200)
-                            .averageRating(4.1)
-                            .build(),
-                    ReviewStatsResult.CategoryStats.builder()
-                            .category("일식")
-                            .reviewCount(800)
-                            .averageRating(4.5)
-                            .build(),
-                    ReviewStatsResult.CategoryStats.builder()
-                            .category("양식")
-                            .reviewCount(600)
-                            .averageRating(4.2)
-                            .build(),
-                    ReviewStatsResult.CategoryStats.builder()
-                            .category("카페/디저트")
-                            .reviewCount(900)
-                            .averageRating(4.4)
-                            .build()
-            );
+        if ("rating".equals(groupBy)) {
+            return reviewGrpcClient.getOverallReviewStats()
+                    .map(response -> {
+                        Map<Integer, Long> ratingDistribution = new LinkedHashMap<>();
+                        ratingDistribution.put(5, (long) response.getRating5Count());
+                        ratingDistribution.put(4, (long) response.getRating4Count());
+                        ratingDistribution.put(3, (long) response.getRating3Count());
+                        ratingDistribution.put(2, (long) response.getRating2Count());
+                        ratingDistribution.put(1, (long) response.getRating1Count());
 
-            Map<Integer, Long> ratingDistribution = Map.of(
-                    5, 2500L,
-                    4, 1800L,
-                    3, 600L,
-                    2, 80L,
-                    1, 20L
-            );
+                        return (Object) ReviewStatsResult.builder()
+                                .totalReviews(response.getTotalCount())
+                                .overallAverageRating(response.getAverageRating())
+                                .categoryStats(List.of())
+                                .ratingDistribution(ratingDistribution)
+                                .build();
+                    });
+        }
 
-            return ReviewStatsResult.builder()
-                    .totalReviews(5000)
-                    .overallAverageRating(4.28)
-                    .categoryStats(categoryStats)
-                    .ratingDistribution(ratingDistribution)
-                    .build();
-        });
+        // category 또는 province → restaurant-service의 그룹별 집계
+        String grpcGroupBy = "province".equals(groupBy) ? "PROVINCE" : "CATEGORY";
+        return restaurantGrpcClient.getRestaurantStatsByGroup(grpcGroupBy)
+                .map(response -> {
+                    List<ReviewStatsResult.CategoryStats> categoryStats = response.getGroupsList().stream()
+                            .map(g -> ReviewStatsResult.CategoryStats.builder()
+                                    .category(g.getGroupName())
+                                    .reviewCount(g.getTotalReviewCount())
+                                    .averageRating(g.getAverageRating())
+                                    .build())
+                            .toList();
+
+                    long totalReviews = categoryStats.stream().mapToLong(ReviewStatsResult.CategoryStats::getReviewCount).sum();
+                    double overallAvg = categoryStats.isEmpty() ? 0.0 :
+                            categoryStats.stream().mapToDouble(ReviewStatsResult.CategoryStats::getAverageRating).average().orElse(0.0);
+
+                    return (Object) ReviewStatsResult.builder()
+                            .totalReviews(totalReviews)
+                            .overallAverageRating(Math.round(overallAvg * 100) / 100.0)
+                            .categoryStats(categoryStats)
+                            .ratingDistribution(Map.of())
+                            .build();
+                });
     }
 
     private String getStringParam(Map<String, Object> params, String key, String defaultValue) {

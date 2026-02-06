@@ -27,7 +27,16 @@ service UserService {
 
   // [Admin] 사용자 상태 변경
   rpc UpdateUserStatus(UpdateUserStatusRequest) returns (UpdateUserStatusResponse);
+
+  // [Stats] 기간별 가입자 수
+  rpc GetUserCountByDateRange(common.DateRangeCountRequest) returns (common.DateRangeCountResponse);
+
+  // [Stats] 사용자 통계 (전체/활성 수)
+  rpc GetUserStats(EmptyRequest) returns (UserStatsResponse);
 }
+
+// 빈 요청
+message EmptyRequest {}
 
 // 사용자 ID 요청
 message UserIdRequest {
@@ -97,4 +106,10 @@ message UpdateUserStatusResponse {
   bool success = 1;
   string message = 2;
   UserResponse user = 3;
+}
+
+// [Stats] 사용자 통계 응답
+message UserStatsResponse {
+  int64 total_count = 1;
+  int64 active_count = 2;
 }

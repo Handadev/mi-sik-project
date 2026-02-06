@@ -4,7 +4,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.mesik.adminstatisticsagent.dto.AiStatsResponse.ChartSpec;
 import org.mesik.adminstatisticsagent.dto.AiStatsResponse.ChartData;
 import org.mesik.adminstatisticsagent.dto.AiStatsResponse.ChartDataset;
-import org.mesik.adminstatisticsagent.dto.tool.*;
+import org.mesik.adminstatisticsagent.dto.tool.CategoryDistResult;
+import org.mesik.adminstatisticsagent.dto.tool.RestaurantRankingResult;
+import org.mesik.adminstatisticsagent.dto.tool.ReviewStatsResult;
+import org.mesik.adminstatisticsagent.dto.tool.TimeSeriesResult;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -43,8 +46,6 @@ public class ChartSpecConverter {
             case "getReviewStats" -> convertReviewStats((ReviewStatsResult) result);
             case "getTimeSeriesData" -> convertTimeSeries((TimeSeriesResult) result);
             case "getCategoryDistribution" -> convertCategoryDistribution((CategoryDistResult) result);
-            case "getSearchKeywordTrends" -> convertSearchTrends((SearchTrendsResult) result);
-            case "getUserActivityStats" -> convertUserActivity((UserActivityResult) result);
             default -> {
                 log.warn("지원하지 않는 Tool: {}", toolName);
                 yield null;
@@ -170,87 +171,6 @@ public class ChartSpecConverter {
                 .build();
     }
 
-    private ChartSpec convertSearchTrends(SearchTrendsResult result) {
-        List<String> labels = result.getKeywords().stream()
-                .map(SearchTrendsResult.KeywordTrend::getKeyword)
-                .toList();
-
-        List<Number> data = result.getKeywords().stream()
-                .map(SearchTrendsResult.KeywordTrend::getSearchCount)
-                .collect(Collectors.toList());
-
-        return ChartSpec.builder()
-                .chartType("bar")
-                .title("인기 검색어 순위")
-                .data(ChartData.builder()
-                        .labels(labels)
-                        .datasets(List.of(ChartDataset.builder()
-                                .label("검색 수")
-                                .data(data)
-                                .backgroundColor(BAR_COLORS.subList(0, Math.min(labels.size(), BAR_COLORS.size())))
-                                .build()))
-                        .build())
-                .options(Map.of(
-                        "indexAxis", "y",
-                        "responsive", true
-                ))
-                .build();
-    }
-
-    private ChartSpec convertUserActivity(UserActivityResult result) {
-        if (result.getWeeklyPattern() != null && !result.getWeeklyPattern().isEmpty()) {
-            List<String> labels = result.getWeeklyPattern().stream()
-                    .map(UserActivityResult.DayOfWeekActivity::getDayOfWeek)
-                    .toList();
-
-            List<Number> data = result.getWeeklyPattern().stream()
-                    .map(UserActivityResult.DayOfWeekActivity::getActivityCount)
-                    .collect(Collectors.toList());
-
-            return ChartSpec.builder()
-                    .chartType("radar")
-                    .title("요일별 활동 패턴")
-                    .data(ChartData.builder()
-                            .labels(labels)
-                            .datasets(List.of(ChartDataset.builder()
-                                    .label("활동량")
-                                    .data(data)
-                                    .borderColor("#4F46E5")
-                                    .backgroundColor(List.of("rgba(79, 70, 229, 0.2)"))
-                                    .build()))
-                            .build())
-                    .options(Map.of("responsive", true))
-                    .build();
-        }
-
-        if (result.getHourlyPattern() != null && !result.getHourlyPattern().isEmpty()) {
-            List<String> labels = result.getHourlyPattern().stream()
-                    .map(h -> h.getHour() + "시")
-                    .toList();
-
-            List<Number> data = result.getHourlyPattern().stream()
-                    .map(UserActivityResult.HourlyActivity::getActivityCount)
-                    .collect(Collectors.toList());
-
-            return ChartSpec.builder()
-                    .chartType("line")
-                    .title("시간대별 활동 패턴")
-                    .data(ChartData.builder()
-                            .labels(labels)
-                            .datasets(List.of(ChartDataset.builder()
-                                    .label("활동량")
-                                    .data(data)
-                                    .borderColor("#4F46E5")
-                                    .backgroundColor(List.of("rgba(79, 70, 229, 0.1)"))
-                                    .build()))
-                            .build())
-                    .options(Map.of("responsive", true))
-                    .build();
-        }
-
-        return null;
-    }
-
     private String translateCriteria(String criteria) {
         return switch (criteria) {
             case "reviewCount" -> "리뷰 수";
@@ -273,7 +193,6 @@ public class ChartSpecConverter {
         return switch (type) {
             case "foodCategory" -> "음식 카테고리";
             case "province" -> "지역";
-            case "priceRange" -> "가격대";
             default -> type;
         };
     }

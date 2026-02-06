@@ -40,8 +40,6 @@
 | getReviewStats | 리뷰 통계 | "카테고리별 평균 평점" |
 | getTimeSeriesData | 시계열 추이 | "최근 6개월 신규 가입자" |
 | getCategoryDistribution | 분포 | "카테고리별 음식점 분포" |
-| getSearchKeywordTrends | 검색어 트렌드 | "인기 검색어 Top 10" |
-| getUserActivityStats | 활동 통계 | "요일별 리뷰 작성 패턴" |
 
 ---
 
@@ -49,7 +47,7 @@
 
 ```java
 {
-  chartType: "bar" | "line" | "pie" | "doughnut" | "radar",
+  chartType: "bar" | "line" | "doughnut",
   title: String,
   data: {
     labels: [String],

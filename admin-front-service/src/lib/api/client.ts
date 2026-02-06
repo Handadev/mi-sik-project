@@ -1,4 +1,5 @@
 import { ApiError as ApiErrorType, getErrorMessage } from '@/types/api'
+import { handleUnauthorized, getAuthErrorMessage } from '@/lib/api/handle401'
 
 const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://localhost:8080'
 
@@ -102,9 +103,16 @@ export async function apiClient<T>(
   const response = await fetch(`${ADMIN_API_URL}${endpoint}`, config)
 
   if (response.status === 401) {
+    let responseBody: unknown = null
+    try {
+      responseBody = await response.json()
+    } catch {
+      // body 파싱 실패 시 null로 진행
+    }
+    const errorCode = handleUnauthorized(responseBody)
     throw new ApiClientError({
-      code: 'UNAUTHORIZED',
-      message: 'Unauthorized',
+      code: errorCode,
+      message: getAuthErrorMessage(errorCode),
     })
   }
 

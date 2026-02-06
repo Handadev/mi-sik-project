@@ -33,6 +33,12 @@ service ReviewService {
 
   // [Admin] 리뷰 상태 변경
   rpc UpdateReviewStatus(UpdateReviewStatusRequest) returns (UpdateReviewStatusResponse);
+
+  // [Stats] 전체 리뷰 통계
+  rpc GetOverallReviewStats(EmptyRequest) returns (OverallReviewStatsResponse);
+
+  // [Stats] 기간별 리뷰 수
+  rpc GetReviewCountByDateRange(common.DateRangeCountRequest) returns (common.DateRangeCountResponse);
 }
 
 // 빈 요청
@@ -146,4 +152,15 @@ message UpdateReviewStatusResponse {
   bool success = 1;
   string message = 2;
   ReviewSummary review = 3;
+}
+
+// [Stats] 전체 리뷰 통계 응답
+message OverallReviewStatsResponse {
+  int64 total_count = 1;
+  double average_rating = 2;
+  int32 rating_1_count = 3;
+  int32 rating_2_count = 4;
+  int32 rating_3_count = 5;
+  int32 rating_4_count = 6;
+  int32 rating_5_count = 7;
 }

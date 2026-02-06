@@ -3,6 +3,8 @@ package org.mesik.adminstatisticsagent.grpc;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.mesik.common.grpc.DateRangeCountRequest;
+import org.mesik.common.grpc.DateRangeCountResponse;
 import org.mesik.restaurant.grpc.*;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -71,6 +73,56 @@ public class RestaurantGrpcClient {
                 .doOnSuccess(response ->
                         log.debug("gRPC 호출 완료: getRestaurantCountByProvince totalCount={}",
                                 response.getTotalCount()));
+    }
+
+    public Mono<TopRestaurantsResponse> getTopRestaurants(int limit, String criteria, String category, String province) {
+        TopRestaurantsRequest.Builder builder = TopRestaurantsRequest.newBuilder()
+                .setLimit(limit)
+                .setSortCriteria(criteria != null ? criteria : "REVIEW_COUNT");
+        if (category != null && !category.isEmpty()) {
+            builder.setCategoryFilter(category);
+        }
+        if (province != null && !province.isEmpty()) {
+            builder.setProvinceFilter(province);
+        }
+
+        log.debug("gRPC 호출: getTopRestaurants limit={}, criteria={}", limit, criteria);
+
+        return reactorStub.getTopRestaurants(Mono.just(builder.build()))
+                .doOnError(StatusRuntimeException.class, e ->
+                        log.error("gRPC 호출 실패: getTopRestaurants, status={}", e.getStatus()))
+                .doOnSuccess(response ->
+                        log.debug("gRPC 호출 완료: getTopRestaurants count={}", response.getRestaurantsCount()));
+    }
+
+    public Mono<StatsGroupResponse> getRestaurantStatsByGroup(String groupBy) {
+        StatsGroupRequest request = StatsGroupRequest.newBuilder()
+                .setGroupBy(groupBy)
+                .build();
+
+        log.debug("gRPC 호출: getRestaurantStatsByGroup groupBy={}", groupBy);
+
+        return reactorStub.getRestaurantStatsByGroup(Mono.just(request))
+                .doOnError(StatusRuntimeException.class, e ->
+                        log.error("gRPC 호출 실패: getRestaurantStatsByGroup, status={}", e.getStatus()))
+                .doOnSuccess(response ->
+                        log.debug("gRPC 호출 완료: getRestaurantStatsByGroup groupCount={}", response.getGroupsCount()));
+    }
+
+    public Mono<DateRangeCountResponse> getRestaurantCountByDateRange(String startDate, String endDate, String interval) {
+        DateRangeCountRequest request = DateRangeCountRequest.newBuilder()
+                .setStartDate(startDate)
+                .setEndDate(endDate)
+                .setInterval(interval)
+                .build();
+
+        log.debug("gRPC 호출: getRestaurantCountByDateRange start={}, end={}, interval={}", startDate, endDate, interval);
+
+        return reactorStub.getRestaurantCountByDateRange(Mono.just(request))
+                .doOnError(StatusRuntimeException.class, e ->
+                        log.error("gRPC 호출 실패: getRestaurantCountByDateRange, status={}", e.getStatus()))
+                .doOnSuccess(response ->
+                        log.debug("gRPC 호출 완료: getRestaurantCountByDateRange totalCount={}", response.getTotalCount()));
     }
 
     public Mono<Boolean> existsRestaurant(String restaurantId) {

@@ -3,13 +3,17 @@ package org.mesik.adminstatisticsagent.tool;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.mesik.adminstatisticsagent.dto.tool.TimeSeriesResult;
+import org.mesik.adminstatisticsagent.grpc.RestaurantGrpcClient;
+import org.mesik.adminstatisticsagent.grpc.ReviewGrpcClient;
+import org.mesik.adminstatisticsagent.grpc.UserGrpcClient;
+import org.mesik.common.grpc.DateRangeCountResponse;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +24,12 @@ import java.util.Map;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class TimeSeriesDataTool implements StatisticsTool {
+
+    private final UserGrpcClient userGrpcClient;
+    private final ReviewGrpcClient reviewGrpcClient;
+    private final RestaurantGrpcClient restaurantGrpcClient;
 
     private static final String TOOL_NAME = "getTimeSeriesData";
     private static final ObjectMapper objectMapper = new ObjectMapper();
@@ -76,60 +85,54 @@ public class TimeSeriesDataTool implements StatisticsTool {
 
         log.info("TimeSeriesDataTool 실행: metric={}, period={}, interval={}", metric, period, interval);
 
-        return Mono.fromCallable(() -> {
-            List<TimeSeriesResult.DataPoint> dataPoints = generateMockDataPoints(period, interval);
-            long total = dataPoints.stream().mapToLong(TimeSeriesResult.DataPoint::getValue).sum();
+        LocalDate endDate = LocalDate.now();
+        LocalDate startDate = calculateStartDate(endDate, period);
+        String grpcInterval = interval.toUpperCase();
+
+        Mono<DateRangeCountResponse> responseMono = switch (metric) {
+            case "newUsers" -> userGrpcClient.getUserCountByDateRange(startDate.toString(), endDate.toString(), grpcInterval);
+            case "reviews" -> reviewGrpcClient.getReviewCountByDateRange(startDate.toString(), endDate.toString(), grpcInterval);
+            case "restaurants" -> restaurantGrpcClient.getRestaurantCountByDateRange(startDate.toString(), endDate.toString(), grpcInterval);
+            default -> Mono.error(new IllegalArgumentException("Unknown metric: " + metric));
+        };
+
+        return responseMono.map(response -> {
+            List<TimeSeriesResult.DataPoint> dataPoints = new ArrayList<>();
+            long prevValue = 0;
+            for (var dateCount : response.getCountsList()) {
+                long value = dateCount.getCount();
+                double changeRate = prevValue > 0 ? ((value - prevValue) / (double) prevValue * 100) : 0;
+                dataPoints.add(TimeSeriesResult.DataPoint.builder()
+                        .label(dateCount.getDate())
+                        .value(value)
+                        .changeRate(Math.round(changeRate * 10) / 10.0)
+                        .build());
+                prevValue = value;
+            }
+
             double avgGrowthRate = calculateAverageGrowthRate(dataPoints);
 
-            return TimeSeriesResult.builder()
+            return (Object) TimeSeriesResult.builder()
                     .metric(metric)
                     .period(period)
                     .dataPoints(dataPoints)
                     .trend(TimeSeriesResult.TrendInfo.builder()
                             .direction(avgGrowthRate > 0 ? "up" : avgGrowthRate < 0 ? "down" : "stable")
                             .averageGrowthRate(avgGrowthRate)
-                            .total(total)
+                            .total(response.getTotalCount())
                             .build())
                     .build();
         });
     }
 
-    private List<TimeSeriesResult.DataPoint> generateMockDataPoints(String period, String interval) {
-        List<TimeSeriesResult.DataPoint> dataPoints = new ArrayList<>();
-        int count = switch (period) {
-            case "week" -> 7;
-            case "month" -> 30;
-            case "quarter" -> interval.equals("month") ? 3 : 12;
-            case "halfYear" -> interval.equals("month") ? 6 : 26;
-            case "year" -> interval.equals("month") ? 12 : 52;
-            default -> 30;
+    private LocalDate calculateStartDate(LocalDate endDate, String period) {
+        return switch (period) {
+            case "week" -> endDate.minusWeeks(1);
+            case "quarter" -> endDate.minusMonths(3);
+            case "halfYear" -> endDate.minusMonths(6);
+            case "year" -> endDate.minusYears(1);
+            default -> endDate.minusMonths(1); // month
         };
-
-        if (interval.equals("month")) {
-            count = Math.min(count, 12);
-        } else if (interval.equals("week")) {
-            count = Math.min(count, 52);
-        }
-
-        LocalDate endDate = LocalDate.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd");
-
-        long baseValue = 100;
-        for (int i = count - 1; i >= 0; i--) {
-            LocalDate date = endDate.minusDays(i);
-            long value = baseValue + (long) (Math.random() * 50 - 25);
-            double changeRate = i > 0 ? ((value - baseValue) / (double) baseValue * 100) : 0;
-
-            dataPoints.add(TimeSeriesResult.DataPoint.builder()
-                    .label(date.format(formatter))
-                    .value(Math.max(0, value))
-                    .changeRate(Math.round(changeRate * 10) / 10.0)
-                    .build());
-
-            baseValue = value;
-        }
-
-        return dataPoints;
     }
 
     private double calculateAverageGrowthRate(List<TimeSeriesResult.DataPoint> dataPoints) {

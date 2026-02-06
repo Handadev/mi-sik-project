@@ -34,7 +34,7 @@ public class CategoryDistributionTool implements StatisticsTool {
 
     @Override
     public String getDescription() {
-        return "카테고리별 분포를 조회합니다. 음식점 카테고리별 분포, 지역별 분포, 가격대별 분포 등을 확인할 수 있습니다.";
+        return "카테고리별 분포를 조회합니다. 음식점 카테고리별 분포, 지역별 분포를 확인할 수 있습니다.";
     }
 
     @Override
@@ -46,9 +46,9 @@ public class CategoryDistributionTool implements StatisticsTool {
 
         ObjectNode typeProp = objectMapper.createObjectNode();
         typeProp.put("type", "string");
-        typeProp.put("description", "분포 유형: foodCategory(음식 카테고리), province(지역), priceRange(가격대)");
+        typeProp.put("description", "분포 유형: foodCategory(음식 카테고리), province(지역)");
         typeProp.put("default", "foodCategory");
-        typeProp.putArray("enum").add("foodCategory").add("province").add("priceRange");
+        typeProp.putArray("enum").add("foodCategory").add("province");
         properties.set("type", typeProp);
 
         ObjectNode limitProp = objectMapper.createObjectNode();
@@ -70,78 +70,48 @@ public class CategoryDistributionTool implements StatisticsTool {
 
         log.info("CategoryDistributionTool 실행: type={}, limit={}", type, limit);
 
-        return Mono.fromCallable(() -> {
-            List<CategoryDistResult.CategoryItem> categories = switch (type) {
-                case "province" -> generateProvinceDistribution();
-                case "priceRange" -> generatePriceRangeDistribution();
-                default -> generateFoodCategoryDistribution();
-            };
+        if ("province".equals(type)) {
+            return restaurantGrpcClient.getRestaurantCountByProvince()
+                    .map(response -> {
+                        long totalCount = response.getTotalCount();
+                        List<CategoryDistResult.CategoryItem> categories = response.getProvinceCountsList().stream()
+                                .sorted((a, b) -> Long.compare(b.getCount(), a.getCount()))
+                                .limit(limit)
+                                .map(pc -> CategoryDistResult.CategoryItem.builder()
+                                        .name(pc.getProvince())
+                                        .count(pc.getCount())
+                                        .percentage(totalCount > 0 ? Math.round((pc.getCount() * 100.0 / totalCount) * 10) / 10.0 : 0)
+                                        .build())
+                                .toList();
 
-            long totalCount = categories.stream()
-                    .mapToLong(CategoryDistResult.CategoryItem::getCount)
-                    .sum();
+                        return (Object) CategoryDistResult.builder()
+                                .distributionType(type)
+                                .totalCount(totalCount)
+                                .categories(categories)
+                                .build();
+                    });
+        }
 
-            // limit 적용
-            List<CategoryDistResult.CategoryItem> limitedCategories = categories.stream()
-                    .limit(limit)
-                    .toList();
+        // foodCategory
+        return restaurantGrpcClient.getRestaurantStatsByGroup("CATEGORY")
+                .map(response -> {
+                    long totalCount = response.getTotalRestaurantCount();
+                    List<CategoryDistResult.CategoryItem> categories = response.getGroupsList().stream()
+                            .sorted((a, b) -> Long.compare(b.getRestaurantCount(), a.getRestaurantCount()))
+                            .limit(limit)
+                            .map(g -> CategoryDistResult.CategoryItem.builder()
+                                    .name(g.getGroupName())
+                                    .count(g.getRestaurantCount())
+                                    .percentage(totalCount > 0 ? Math.round((g.getRestaurantCount() * 100.0 / totalCount) * 10) / 10.0 : 0)
+                                    .build())
+                            .toList();
 
-            return CategoryDistResult.builder()
-                    .distributionType(type)
-                    .totalCount(totalCount)
-                    .categories(limitedCategories)
-                    .build();
-        });
-    }
-
-    private List<CategoryDistResult.CategoryItem> generateFoodCategoryDistribution() {
-        long total = 5000;
-        return List.of(
-                createItem("한식", 1500, total),
-                createItem("중식", 900, total),
-                createItem("일식", 800, total),
-                createItem("양식", 600, total),
-                createItem("카페/디저트", 500, total),
-                createItem("분식", 300, total),
-                createItem("치킨", 200, total),
-                createItem("피자", 100, total),
-                createItem("기타", 100, total)
-        );
-    }
-
-    private List<CategoryDistResult.CategoryItem> generateProvinceDistribution() {
-        long total = 5000;
-        return List.of(
-                createItem("서울", 1800, total),
-                createItem("경기", 1200, total),
-                createItem("부산", 500, total),
-                createItem("대구", 350, total),
-                createItem("인천", 300, total),
-                createItem("광주", 250, total),
-                createItem("대전", 200, total),
-                createItem("울산", 150, total),
-                createItem("세종", 50, total),
-                createItem("기타", 200, total)
-        );
-    }
-
-    private List<CategoryDistResult.CategoryItem> generatePriceRangeDistribution() {
-        long total = 5000;
-        return List.of(
-                createItem("1만원 미만", 1200, total),
-                createItem("1-2만원", 1800, total),
-                createItem("2-3만원", 1000, total),
-                createItem("3-5만원", 600, total),
-                createItem("5만원 이상", 400, total)
-        );
-    }
-
-    private CategoryDistResult.CategoryItem createItem(String name, long count, long total) {
-        return CategoryDistResult.CategoryItem.builder()
-                .name(name)
-                .count(count)
-                .percentage(Math.round((count * 100.0 / total) * 10) / 10.0)
-                .build();
+                    return (Object) CategoryDistResult.builder()
+                            .distributionType(type)
+                            .totalCount(totalCount)
+                            .categories(categories)
+                            .build();
+                });
     }
 
     private int getIntParam(Map<String, Object> params, String key, int defaultValue) {

@@ -8,26 +8,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.adminstatisticsagent.dto.tool.RestaurantRankingResult;
 import org.mesik.adminstatisticsagent.grpc.RestaurantGrpcClient;
 import org.mesik.adminstatisticsagent.grpc.ReviewGrpcClient;
-import org.mesik.restaurant.grpc.ProvinceCount;
-import org.mesik.restaurant.grpc.ProvinceCountResponse;
-import org.mesik.restaurant.grpc.RestaurantResponse;
-import org.mesik.restaurant.grpc.RestaurantStatsResponse;
+import org.mesik.restaurant.grpc.RankedRestaurant;
+import org.mesik.restaurant.grpc.TopRestaurantsResponse;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class RestaurantRankingToolTest {
 
     @Mock
@@ -35,18 +29,6 @@ class RestaurantRankingToolTest {
 
     @Mock
     private ReviewGrpcClient reviewGrpcClient;
-
-    @Mock
-    private RestaurantStatsResponse mockStatsResponse1;
-
-    @Mock
-    private RestaurantStatsResponse mockStatsResponse2;
-
-    @Mock
-    private RestaurantResponse mockRestaurantResponse1;
-
-    @Mock
-    private RestaurantResponse mockRestaurantResponse2;
 
     private RestaurantRankingTool tool;
 
@@ -89,24 +71,21 @@ class RestaurantRankingToolTest {
                 "criteria", "reviewCount"
         );
 
-        when(mockStatsResponse1.getRestaurantId()).thenReturn("rest-1");
-        when(mockStatsResponse1.getReviewCount()).thenReturn(100L);
-        when(mockStatsResponse1.getAverageRating()).thenReturn(4.5);
-
-        when(mockStatsResponse2.getRestaurantId()).thenReturn("rest-2");
-        when(mockStatsResponse2.getReviewCount()).thenReturn(80L);
-        when(mockStatsResponse2.getAverageRating()).thenReturn(4.2);
-
-        when(mockRestaurantResponse1.getId()).thenReturn("rest-1");
-        when(mockRestaurantResponse1.getName()).thenReturn("맛집1");
-
-        when(mockRestaurantResponse2.getId()).thenReturn("rest-2");
-        when(mockRestaurantResponse2.getName()).thenReturn("맛집2");
-
-        when(restaurantGrpcClient.getRestaurantById("rest-1"))
-                .thenReturn(Mono.just(mockRestaurantResponse1));
-        when(restaurantGrpcClient.getRestaurantById("rest-2"))
-                .thenReturn(Mono.just(mockRestaurantResponse2));
+        when(restaurantGrpcClient.getTopRestaurants(anyInt(), anyString(), any(), any()))
+                .thenReturn(Mono.just(TopRestaurantsResponse.newBuilder()
+                        .addRestaurants(RankedRestaurant.newBuilder()
+                                .setRank(1).setRestaurantId("r1").setName("맛집1")
+                                .setMainCategory("한식").setProvince("서울")
+                                .setAverageRating(4.5).setReviewCount(100)
+                                .build())
+                        .addRestaurants(RankedRestaurant.newBuilder()
+                                .setRank(2).setRestaurantId("r2").setName("맛집2")
+                                .setMainCategory("중식").setProvince("경기")
+                                .setAverageRating(4.2).setReviewCount(80)
+                                .build())
+                        .setSortCriteria("REVIEW_COUNT")
+                        .setTotalCount(2)
+                        .build()));
 
         // when & then
         StepVerifier.create(tool.execute(params))
@@ -114,6 +93,39 @@ class RestaurantRankingToolTest {
                     assertThat(result).isInstanceOf(RestaurantRankingResult.class);
                     RestaurantRankingResult rankingResult = (RestaurantRankingResult) result;
                     assertThat(rankingResult.getRankingCriteria()).isEqualTo("reviewCount");
+                    assertThat(rankingResult.getRestaurants()).hasSize(2);
+                    assertThat(rankingResult.getRestaurants().get(0).getName()).isEqualTo("맛집1");
+                    assertThat(rankingResult.getTotalCount()).isEqualTo(2);
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    @DisplayName("평점 기준 음식점 순위를 조회할 수 있다")
+    void shouldGetRestaurantRankingByRating() {
+        // given
+        Map<String, Object> params = Map.of(
+                "limit", 5,
+                "criteria", "rating"
+        );
+
+        when(restaurantGrpcClient.getTopRestaurants(anyInt(), anyString(), any(), any()))
+                .thenReturn(Mono.just(TopRestaurantsResponse.newBuilder()
+                        .addRestaurants(RankedRestaurant.newBuilder()
+                                .setRank(1).setRestaurantId("r1").setName("맛집1")
+                                .setMainCategory("일식").setProvince("서울")
+                                .setAverageRating(4.9).setReviewCount(50)
+                                .build())
+                        .setSortCriteria("RATING")
+                        .setTotalCount(1)
+                        .build()));
+
+        // when & then
+        StepVerifier.create(tool.execute(params))
+                .assertNext(result -> {
+                    RestaurantRankingResult rankingResult = (RestaurantRankingResult) result;
+                    assertThat(rankingResult.getRankingCriteria()).isEqualTo("rating");
+                    assertThat(rankingResult.getRestaurants()).hasSize(1);
                 })
                 .verifyComplete();
     }

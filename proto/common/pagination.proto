@@ -35,3 +35,20 @@ message Status {
   int32 code = 1;           // 상태 코드
   string message = 2;       // 상태 메시지
 }
+
+// 날짜 범위 카운트 요청 (시계열 통계용)
+message DateRangeCountRequest {
+  string start_date = 1;   // "2026-01-01"
+  string end_date = 2;     // "2026-02-06"
+  string interval = 3;     // DAY, WEEK, MONTH
+}
+
+message DateCount {
+  string date = 1;
+  int64 count = 2;
+}
+
+message DateRangeCountResponse {
+  repeated DateCount counts = 1;
+  int64 total_count = 2;
+}

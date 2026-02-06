@@ -2,16 +2,17 @@ package org.mesik.user.grpc;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.mesik.common.grpc.PageInfo;
-import org.mesik.common.grpc.Timestamp;
+import org.mesik.common.grpc.*;
 import org.mesik.user.domain.entity.User;
 import org.mesik.user.domain.enums.UserStatus;
 import org.mesik.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -87,6 +88,64 @@ public class UserServiceGrpcServer extends ReactorUserServiceGrpc.UserServiceImp
                                     .build());
                         })
         );
+    }
+
+    @Override
+    public Mono<DateRangeCountResponse> getUserCountByDateRange(Mono<DateRangeCountRequest> request) {
+        return request.flatMap(req -> {
+            LocalDate startDate = LocalDate.parse(req.getStartDate());
+            LocalDate endDate = LocalDate.parse(req.getEndDate());
+            String interval = req.getInterval();
+
+            String format = switch (interval) {
+                case "WEEK" -> "%Y-W%v";
+                case "MONTH" -> "%Y-%m";
+                default -> "%Y-%m-%d";
+            };
+
+            return userRepository.countByDateRange(
+                            startDate.atStartOfDay(),
+                            endDate.plusDays(1).atStartOfDay(),
+                            format)
+                    .collectList()
+                    .map(results -> {
+                        long totalCount = 0;
+                        List<DateCount> counts = new ArrayList<>();
+                        for (UserRepository.DateLabelCount r : results) {
+                            totalCount += r.cnt();
+                            counts.add(DateCount.newBuilder()
+                                    .setDate(r.dateLabel())
+                                    .setCount(r.cnt())
+                                    .build());
+                        }
+                        return DateRangeCountResponse.newBuilder()
+                                .addAllCounts(counts)
+                                .setTotalCount(totalCount)
+                                .build();
+                    })
+                    .onErrorResume(e -> {
+                        log.error("기간별 가입자 수 조회 실패", e);
+                        return Mono.just(DateRangeCountResponse.newBuilder().build());
+                    });
+        });
+    }
+
+    @Override
+    public Mono<UserStatsResponse> getUserStats(Mono<EmptyRequest> request) {
+        return request.flatMap(req -> {
+            Mono<Long> totalMono = userRepository.count();
+            Mono<Long> activeMono = userRepository.countByStatus(UserStatus.ACTIVE);
+
+            return Mono.zip(totalMono, activeMono)
+                    .map(tuple -> UserStatsResponse.newBuilder()
+                            .setTotalCount(tuple.getT1())
+                            .setActiveCount(tuple.getT2())
+                            .build())
+                    .onErrorResume(e -> {
+                        log.error("사용자 통계 조회 실패", e);
+                        return Mono.just(UserStatsResponse.newBuilder().build());
+                    });
+        });
     }
 
     @Override

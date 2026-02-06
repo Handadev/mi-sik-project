@@ -30,6 +30,15 @@ service RestaurantService {
 
   // [Admin] 레스토랑 상태 변경
   rpc UpdateRestaurantStatus(UpdateRestaurantStatusRequest) returns (UpdateRestaurantStatusResponse);
+
+  // [Stats] 인기 레스토랑 조회
+  rpc GetTopRestaurants(TopRestaurantsRequest) returns (TopRestaurantsResponse);
+
+  // [Stats] 그룹별 레스토랑 통계 (카테고리별/지역별 리뷰수·평점)
+  rpc GetRestaurantStatsByGroup(StatsGroupRequest) returns (StatsGroupResponse);
+
+  // [Stats] 기간별 레스토랑 등록 수
+  rpc GetRestaurantCountByDateRange(common.DateRangeCountRequest) returns (common.DateRangeCountResponse);
 }
 
 // 빈 요청
@@ -143,4 +152,45 @@ message UpdateRestaurantStatusResponse {
   bool success = 1;
   string message = 2;
   RestaurantResponse restaurant = 3;
+}
+
+// [Stats] 인기 레스토랑 요청
+message TopRestaurantsRequest {
+  int32 limit = 1;              // 1-100, default 10
+  string sort_criteria = 2;     // REVIEW_COUNT, RATING, RECENT
+  string category_filter = 3;   // MainCategory enum name (optional)
+  string province_filter = 4;   // Province enum name (optional)
+}
+
+message RankedRestaurant {
+  int32 rank = 1;
+  string restaurant_id = 2;
+  string name = 3;
+  string main_category = 4;
+  string province = 5;
+  double average_rating = 6;
+  int64 review_count = 7;
+}
+
+message TopRestaurantsResponse {
+  repeated RankedRestaurant restaurants = 1;
+  string sort_criteria = 2;
+  int32 total_count = 3;
+}
+
+// [Stats] 그룹별 통계 요청
+message StatsGroupRequest {
+  string group_by = 1;          // CATEGORY, PROVINCE
+}
+
+message GroupStats {
+  string group_name = 1;
+  int64 restaurant_count = 2;
+  int64 total_review_count = 3;
+  double average_rating = 4;
+}
+
+message StatsGroupResponse {
+  repeated GroupStats groups = 1;
+  int64 total_restaurant_count = 2;
 }
