@@ -12,7 +12,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
-  const { admin, status, logout } = useAuthStore()
+  const { admin, status } = useAuthStore()
 
   useEffect(() => {
     // hydration 완료 후 unauthenticated 상태면 로그인 페이지로 리디렉션
@@ -20,11 +20,6 @@ export default function DashboardLayout({
       router.push('/login')
     }
   }, [status, router])
-
-  const handleLogout = () => {
-    logout()
-    router.push('/login')
-  }
 
   // authenticated가 아닌 모든 상태에서는 로딩 또는 리디렉션 처리
   // 상태: idle(hydration 중), loading, otp_required, email_verification_required, otp_setup_required, unauthenticated
@@ -45,7 +40,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <AdminLayout admin={admin} onLogout={handleLogout}>
+    <AdminLayout admin={admin}>
       {children}
     </AdminLayout>
   )

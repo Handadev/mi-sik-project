@@ -1,30 +1,50 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut, Shield } from 'lucide-react'
+import { LogOut, Shield, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/lib/stores/authStore'
+import { logout as logoutApi } from '@/lib/api/auth'
 import type { Admin } from '@/types/auth'
 
 export interface AdminHeaderProps {
   className?: string
   // For testing - allows overriding store values
   admin?: Admin | null
+  accessToken?: string | null
   onLogout?: () => void
+  // For testing - allows mocking API call
+  logoutApiCall?: (accessToken: string) => Promise<void>
 }
 
-export function AdminHeader({ className, admin: propAdmin, onLogout }: AdminHeaderProps) {
+export function AdminHeader({ className, admin: propAdmin, accessToken: propAccessToken, onLogout, logoutApiCall }: AdminHeaderProps) {
   const router = useRouter()
   const store = useAuthStore()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   const admin = propAdmin ?? store.admin
+  const accessToken = propAccessToken ?? store.accessToken
   const logout = onLogout ?? store.logout
+  const callLogoutApi = logoutApiCall ?? logoutApi
 
-  const handleLogout = () => {
-    logout()
-    router.push('/login')
+  const handleLogout = async () => {
+    if (isLoggingOut) return
+
+    setIsLoggingOut(true)
+
+    try {
+      if (accessToken) {
+        await callLogoutApi(accessToken)
+      }
+    } catch (error) {
+      console.error('Logout API failed:', error)
+    } finally {
+      logout()
+      router.push('/login')
+    }
   }
 
   const getInitials = (name: string) => {
@@ -67,10 +87,16 @@ export function AdminHeader({ className, admin: propAdmin, onLogout }: AdminHead
             variant="ghost"
             size="sm"
             onClick={handleLogout}
+            disabled={isLoggingOut}
             aria-label="로그아웃"
+            aria-busy={isLoggingOut}
           >
-            <LogOut className="h-4 w-4 mr-2" aria-hidden="true" />
-            로그아웃
+            {isLoggingOut ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+            ) : (
+              <LogOut className="h-4 w-4 mr-2" aria-hidden="true" />
+            )}
+            {isLoggingOut ? '로그아웃 중...' : '로그아웃'}
           </Button>
         </div>
       )}
