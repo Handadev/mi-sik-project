@@ -8,14 +8,21 @@
 ## 작업 내역
 
 ### [x] Phase 1: crawling-service — H3 인덱스 + Detail Hash 적재
-- [x] crawling-service H3/Detail 캐시 적재 구현
+- [x] crawling-service H3/Detail 캐시 적재 구현 | 1a9c6ee
 
 ### [x] Phase 2: restaurant-service — viewport API 전환
-- [x] restaurant-service viewport 캐시 전환
+- [x] restaurant-service viewport 캐시 전환 | 1a9c6ee
 
-### [ ] Phase 3: 통합 검증
-- [ ] E2E 테스트 (sync → viewport API 조회)
-- [ ] Valkey CLI 키 구조 확인
+### [x] Phase 3: 통합 검증
+- [x] E2E 테스트 (sync → viewport API 조회)
+- [x] Valkey CLI 키 구조 확인
+
+#### 검증 결과 (2026-02-09)
+- Sync: 6,347건 (BR=2,638 / SS=3,450 / MI=259), 실패 0
+- Detail Hash: 6,347개, `:new` 키 0개 (finalize 정상)
+- H3 SET: res5=395 / res6=874 / res7=1,517 / res8=2,355
+- Viewport API (서울 중심): 2,197건, 모든 필드 정상
+- 빈 Viewport: content=[], totalElements=0
 
 ## 멀티 세션 병렬 구현 가이드
 
