@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
 import org.mesik.crawling.config.DuplicateDetectionProperties.MichelinProperties;
-import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
+import org.mesik.crawling.domain.dto.RestaurantDetailInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.CpIdIndexRepository;
+import org.mesik.crawling.repository.RestaurantDetailRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.util.StringSimilarityUtil;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,7 +37,7 @@ class DuplicateDetectorMichelinTest {
     private RestaurantGeoRepository geoRepository;
 
     @Mock
-    private RestaurantMarkerRepository markerRepository;
+    private RestaurantDetailRepository detailRepository;
 
     @Mock
     private CpIdIndexRepository cpIdIndexRepository;
@@ -65,20 +65,20 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
                     "michelin-id", "버드나무 집", ""
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "버드나무 집", "서울 강남구 테헤란로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -97,21 +97,21 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 블루리본 데이터 (michelinId 없음, 주소도 없음)
             Restaurant blueRibbonRestaurant = createBlueRibbonRestaurant(
                     "blue-id", "맛있는 식당", ""
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "맛있는 식당", "서울 강남구 테헤란로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -134,20 +134,20 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
                     "michelin-id", "정식당", ""  // 미슐랭: 주소 없음
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "정식당", "서울 강남구 선릉로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -166,20 +166,20 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, false)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
                     "michelin-id", "정식당", ""  // 주소 없음
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "정식당", "서울 강남구 선릉로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -202,21 +202,21 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 이름 유사도: "정식당" vs "정식당 본점 강남" = ~0.77 (0.75 이상, 0.85 미만)
             Restaurant michelinRestaurant = createMichelinRestaurant(
                     "michelin-id", "정식당", ""
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "정식당 본점 강남", "서울 강남구 테헤란로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -234,21 +234,21 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 이름 정확 일치
             Restaurant michelinRestaurant = createMichelinRestaurant(
                     "michelin-id", "버드나무 집", ""
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "버드나무 집", "서울 강남구 테헤란로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -272,20 +272,20 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant blueRibbonRestaurant = createBlueRibbonRestaurant(
                     "blue-id", "맛있는 식당", "서울 강남구 테헤란로 123"
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "맛있는 식당", "서울 마포구 와우산로 456"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -303,21 +303,21 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             // 이름 유사도 ~0.80
             Restaurant blueRibbonRestaurant = createBlueRibbonRestaurant(
                     "blue-id", "버드나무 집", "서울 강남구 테헤란로 123"
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "버드나무집 본점", "서울 강남구 테헤란로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -335,20 +335,20 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, new MichelinProperties(0.85, true)
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant sikSinRestaurant = createSikSinRestaurant(
                     "siksin-id", "맛있는 식당", "서울 강남구 테헤란로 123"
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "맛있는 식당", "서울 강남구 테헤란로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -372,20 +372,20 @@ class DuplicateDetectorMichelinTest {
                     100, 0.75, 0.90, null
             );
             duplicateDetector = new DuplicateDetector(
-                    geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                    geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
             );
 
             Restaurant michelinRestaurant = createMichelinRestaurant(
                     "michelin-id", "정식당", ""
             );
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
+            RestaurantDetailInfo existingDetail = createDetailInfo(
                     "existing-id", "정식당", "서울 강남구 선릉로 123"
             );
 
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result =
@@ -428,14 +428,21 @@ class DuplicateDetectorMichelinTest {
                 .build();
     }
 
-    private RestaurantMarkerInfo createMarkerInfo(String id, String name, String normalizedAddress) {
-        return new RestaurantMarkerInfo(
+    private RestaurantDetailInfo createDetailInfo(String id, String name, String normalizedAddress) {
+        return new RestaurantDetailInfo(
                 id,
                 name,
                 normalizedAddress,
                 LATITUDE,
                 LONGITUDE,
                 List.of(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,

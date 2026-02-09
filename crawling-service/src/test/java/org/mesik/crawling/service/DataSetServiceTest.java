@@ -13,9 +13,11 @@ import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.dto.cp.BlueRibbonRawData;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
+import org.mesik.crawling.repository.H3IndexRepository;
+import org.mesik.crawling.repository.RestaurantDetailRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
+import org.mesik.crawling.util.H3IndexGenerator;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
@@ -44,7 +46,13 @@ class DataSetServiceTest {
     private RestaurantGeoRepository geoRepository;
 
     @Mock
-    private RestaurantMarkerRepository markerRepository;
+    private RestaurantDetailRepository detailRepository;
+
+    @Mock
+    private H3IndexRepository h3IndexRepository;
+
+    @Mock
+    private H3IndexGenerator h3IndexGenerator;
 
     @Mock
     private DuplicateDetector duplicateDetector;
@@ -74,7 +82,9 @@ class DataSetServiceTest {
                 dynamicRepository,
                 restaurantRepository,
                 geoRepository,
-                markerRepository,
+                detailRepository,
+                h3IndexRepository,
+                h3IndexGenerator,
                 duplicateDetector,
                 mergeDataService,
                 converters
@@ -242,55 +252,17 @@ class DataSetServiceTest {
         // then
         assertThat(summaries).hasSize(3);
         assertThat(summaries).containsKeys(CpType.BLUE_RIBBON, CpType.SIK_SIN, CpType.MICHELIN);
-    }
 
-    private Document createBlueRibbonDocument(Long id, String name) {
-        Document doc = new Document();
-        doc.put("_id", id);
-        doc.put("headerInfo", Map.of("nameKR", name, "ribbonType", "3"));
-        doc.put("defaultInfo", Map.of("phone", "02-1234-5678"));
-        doc.put("juso", Map.of("roadAddrPart1", "서울시 강남구 테헤란로 123", "siNm", "서울"));
-        doc.put("gps", Map.of("latitude", 37.5, "longitude", 127.0));
-        doc.put("syncStatus", "PENDING");
-        return doc;
-    }
-
-    private BlueRibbonRawData createBlueRibbonRawData(Long id, String name) {
-        return new BlueRibbonRawData(
-                id,
-                new BlueRibbonRawData.HeaderInfo(name, "3"),
-                new BlueRibbonRawData.DefaultInfo("02-1234-5678", null, null),
-                new BlueRibbonRawData.Juso("서울시 강남구 테헤란로 123", null, "서울"),
-                new BlueRibbonRawData.Gps(37.5, 127.0),
-                null,
-                null
-        );
-    }
-
-    private Restaurant createRestaurant(String name, Long blueRibbonId) {
-        return Restaurant.builder()
-                .id(UUID.randomUUID().toString())
-                .name(name)
-                .cpId(Restaurant.CpId.builder().blueRibbonId(blueRibbonId).build())
-                .address("서울시 강남구 테헤란로 123")
-                .build();
-    }
-
-    private Restaurant createRestaurantWithCoordinates(String name, Long blueRibbonId, double lng, double lat) {
-        return Restaurant.builder()
-                .id(UUID.randomUUID().toString())
-                .name(name)
-                .cpId(Restaurant.CpId.builder().blueRibbonId(blueRibbonId).build())
-                .address("서울시 강남구 테헤란로 123")
-                .coordinates(new GeoJsonPoint(lng, lat))
-                .build();
+        // syncAll 완료 후 finalize 호출 확인
+        verify(h3IndexRepository).finalizeSync();
+        verify(detailRepository).finalizeSync();
     }
 
     // ========== 중복 감지 및 병합 관련 테스트 ==========
 
     @Test
-    @DisplayName("신규 데이터 저장 시 Redis Geo에 위치를 등록해야 한다")
-    void shouldRegisterLocationToRedisGeoOnNewInsert() {
+    @DisplayName("신규 데이터 저장 시 Redis 캐시 데이터를 등록해야 한다")
+    void shouldRegisterCacheDataOnNewInsert() {
         // given
         Document doc = createBlueRibbonDocument(1L, "신규 레스토랑");
         when(dynamicRepository.findBySyncStatus(CpType.BLUE_RIBBON, "PENDING")).thenReturn(List.of(doc));
@@ -313,6 +285,7 @@ class DataSetServiceTest {
         when(blueRibbonConverter.convert(rawData)).thenReturn(restaurant);
         when(duplicateDetector.findDuplicate(any(Restaurant.class))).thenReturn(Optional.empty());
         when(restaurantRepository.save(any(Restaurant.class))).thenReturn(restaurant);
+        when(h3IndexGenerator.generateAtResolution(eq(37.5), eq(127.0), anyInt())).thenReturn("fake_h3_index");
 
         // when
         DataSetService.SyncSummary summary = dataSetService.syncByCpType(CpType.BLUE_RIBBON);
@@ -320,7 +293,13 @@ class DataSetServiceTest {
         // then
         assertThat(summary.insertCount()).isEqualTo(1);
         assertThat(summary.mergeCount()).isEqualTo(0);
+
+        // Redis Geo 등록
         verify(geoRepository).addLocation(eq(restaurantId), eq(127.0), eq(37.5));
+        // Detail Hash 저장 (:new 접미사)
+        verify(detailRepository).save(any(), eq(":new"));
+        // H3 SET 등록 (4개 해상도)
+        verify(h3IndexRepository, times(4)).addToSet(anyInt(), eq("fake_h3_index"), eq(restaurantId), eq(":new"));
     }
 
     @Test
@@ -362,6 +341,7 @@ class DataSetServiceTest {
                 .build();
         when(mergeDataService.merge(existingRestaurant, incomingRestaurant)).thenReturn(mergedRestaurant);
         when(restaurantRepository.save(mergedRestaurant)).thenReturn(mergedRestaurant);
+        when(h3IndexGenerator.generateAtResolution(eq(37.5), eq(127.0), anyInt())).thenReturn("fake_h3");
 
         // when
         DataSetService.SyncSummary summary = dataSetService.syncByCpType(CpType.BLUE_RIBBON);
@@ -373,7 +353,6 @@ class DataSetServiceTest {
 
         verify(mergeDataService).merge(existingRestaurant, incomingRestaurant);
         verify(restaurantRepository).save(mergedRestaurant);
-        // 병합 시에는 기존 ID의 위치 갱신
         verify(geoRepository).addLocation(eq("existing-id"), eq(127.0), eq(37.5));
     }
 
@@ -460,6 +439,7 @@ class DataSetServiceTest {
         when(mergeDataService.merge(existingForDoc2, restaurant2)).thenReturn(merged2);
 
         when(restaurantRepository.save(any(Restaurant.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(h3IndexGenerator.generateAtResolution(anyDouble(), anyDouble(), anyInt())).thenReturn("fake_h3");
 
         // when
         DataSetService.SyncSummary summary = dataSetService.syncByCpType(CpType.BLUE_RIBBON);
@@ -470,5 +450,47 @@ class DataSetServiceTest {
         assertThat(summary.insertCount()).isEqualTo(2); // 신규 + 좌표없음
         assertThat(summary.mergeCount()).isEqualTo(1);  // 중복
         assertThat(summary.failureCount()).isEqualTo(0);
+    }
+
+    private Document createBlueRibbonDocument(Long id, String name) {
+        Document doc = new Document();
+        doc.put("_id", id);
+        doc.put("headerInfo", Map.of("nameKR", name, "ribbonType", "3"));
+        doc.put("defaultInfo", Map.of("phone", "02-1234-5678"));
+        doc.put("juso", Map.of("roadAddrPart1", "서울시 강남구 테헤란로 123", "siNm", "서울"));
+        doc.put("gps", Map.of("latitude", 37.5, "longitude", 127.0));
+        doc.put("syncStatus", "PENDING");
+        return doc;
+    }
+
+    private BlueRibbonRawData createBlueRibbonRawData(Long id, String name) {
+        return new BlueRibbonRawData(
+                id,
+                new BlueRibbonRawData.HeaderInfo(name, "3"),
+                new BlueRibbonRawData.DefaultInfo("02-1234-5678", null, null),
+                new BlueRibbonRawData.Juso("서울시 강남구 테헤란로 123", null, "서울"),
+                new BlueRibbonRawData.Gps(37.5, 127.0),
+                null,
+                null
+        );
+    }
+
+    private Restaurant createRestaurant(String name, Long blueRibbonId) {
+        return Restaurant.builder()
+                .id(UUID.randomUUID().toString())
+                .name(name)
+                .cpId(Restaurant.CpId.builder().blueRibbonId(blueRibbonId).build())
+                .address("서울시 강남구 테헤란로 123")
+                .build();
+    }
+
+    private Restaurant createRestaurantWithCoordinates(String name, Long blueRibbonId, double lng, double lat) {
+        return Restaurant.builder()
+                .id(UUID.randomUUID().toString())
+                .name(name)
+                .cpId(Restaurant.CpId.builder().blueRibbonId(blueRibbonId).build())
+                .address("서울시 강남구 테헤란로 123")
+                .coordinates(new GeoJsonPoint(lng, lat))
+                .build();
     }
 }

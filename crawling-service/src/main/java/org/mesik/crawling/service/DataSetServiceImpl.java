@@ -5,12 +5,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.bson.Document;
 import org.mesik.crawling.converter.RestaurantConverter;
 import org.mesik.crawling.domain.CpType;
-import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
+import org.mesik.crawling.domain.dto.RestaurantDetailInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
+import org.mesik.crawling.repository.H3IndexRepository;
+import org.mesik.crawling.repository.RestaurantDetailRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
+import org.mesik.crawling.util.H3IndexGenerator;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,10 +30,15 @@ public class DataSetServiceImpl implements DataSetService {
     private static final String STATUS_PROCESSED = "PROCESSED";
     private static final String STATUS_FAILED = "FAILED";
 
+    private static final int[] H3_RESOLUTIONS = {5, 6, 7, 8};
+    private static final String DETAIL_KEY_PREFIX = "restaurant:detail:";
+
     private final DynamicCollectionRepository dynamicRepository;
     private final RestaurantRepository restaurantRepository;
     private final RestaurantGeoRepository geoRepository;
-    private final RestaurantMarkerRepository markerRepository;
+    private final RestaurantDetailRepository detailRepository;
+    private final H3IndexRepository h3IndexRepository;
+    private final H3IndexGenerator h3IndexGenerator;
     private final DuplicateDetector duplicateDetector;
     private final MergeDataService mergeDataService;
     private final List<RestaurantConverter<?>> converters;
@@ -52,6 +59,9 @@ public class DataSetServiceImpl implements DataSetService {
             SyncSummary summary = syncByCpType(cpType);
             summaries.put(cpType, summary);
         }
+
+        // 모든 CP 타입 sync 완료 후 캐시 finalize
+        finalizeSyncCache();
 
         log.info("Sync completed for all CP types");
         return summaries;
@@ -112,8 +122,8 @@ public class DataSetServiceImpl implements DataSetService {
                             Restaurant merged = mergeDataService.merge(existing, restaurant);
                             Restaurant saved = restaurantRepository.save(merged);
 
-                            // Redis Geo 및 마커 정보 갱신
-                            registerGeoLocation(saved);
+                            // Redis Geo + Detail Hash + H3 SET 갱신
+                            registerCacheData(saved);
 
                             mergeCount++;
                             log.debug("Merged duplicate: id={}, existing={}, similarity(name={}, addr={})",
@@ -123,14 +133,14 @@ public class DataSetServiceImpl implements DataSetService {
                         } else {
                             // 기존 데이터를 찾을 수 없으면 신규로 처리
                             Restaurant saved = restaurantRepository.save(restaurant);
-                            registerGeoLocation(saved);
+                            registerCacheData(saved);
                             insertCount++;
                             log.warn("Existing restaurant not found for merge, inserted as new: existingId={}", existingId);
                         }
                     } else {
-                        // 신규: 저장 후 Redis Geo 등록
+                        // 신규: 저장 후 캐시 등록
                         Restaurant saved = restaurantRepository.save(restaurant);
-                        registerGeoLocation(saved);
+                        registerCacheData(saved);
                         insertCount++;
                         log.debug("Inserted new restaurant: id={}, name={}", id, restaurant.getName());
                     }
@@ -172,23 +182,47 @@ public class DataSetServiceImpl implements DataSetService {
     }
 
     /**
-     * Redis Geo 및 마커 정보 등록
+     * Redis Geo + Detail Hash + H3 SET 등록
      */
-    private void registerGeoLocation(Restaurant restaurant) {
-        if (restaurant.getId() != null && restaurant.getCoordinates() != null) {
-            double longitude = restaurant.getCoordinates().getX();
-            double latitude = restaurant.getCoordinates().getY();
-
-            // Redis Geo 등록
-            geoRepository.addLocation(restaurant.getId(), longitude, latitude);
-
-            // Redis Hash 마커 정보 등록
-            RestaurantMarkerInfo markerInfo = RestaurantMarkerInfo.fromRestaurant(restaurant);
-            markerRepository.save(markerInfo);
-
-            log.trace("Registered geo and marker: id={}, lng={}, lat={}",
-                    restaurant.getId(), longitude, latitude);
+    void registerCacheData(Restaurant restaurant) {
+        if (restaurant.getId() == null || restaurant.getCoordinates() == null) {
+            return;
         }
+
+        double longitude = restaurant.getCoordinates().getX();
+        double latitude = restaurant.getCoordinates().getY();
+
+        // 1. Redis Geo 등록
+        geoRepository.addLocation(restaurant.getId(), longitude, latitude);
+
+        // 2. Detail Hash 등록 (:new 접미사)
+        RestaurantDetailInfo detailInfo = RestaurantDetailInfo.fromRestaurant(restaurant);
+        detailRepository.save(detailInfo, ":new");
+
+        // 3. H3 SET 등록 (4개 해상도, :new 접미사)
+        for (int resolution : H3_RESOLUTIONS) {
+            String h3Index = h3IndexGenerator.generateAtResolution(latitude, longitude, resolution);
+            if (h3Index != null) {
+                h3IndexRepository.addToSet(resolution, h3Index, restaurant.getId(), ":new");
+            }
+        }
+
+        log.trace("Registered cache data: id={}, lng={}, lat={}", restaurant.getId(), longitude, latitude);
+    }
+
+    /**
+     * sync 완료 후 :new 키들을 본키로 교체하고 고아 키를 정리
+     */
+    void finalizeSyncCache() {
+        log.info("Finalizing sync cache - renaming :new keys to live keys");
+
+        // 1. H3 SET 키 finalize
+        h3IndexRepository.finalizeSync();
+
+        // 2. Detail Hash 키 finalize + CP ID 인덱스 재구축
+        detailRepository.finalizeSync();
+
+        log.info("Sync cache finalization completed");
     }
 
     private Optional<RestaurantConverter<?>> findConverter(CpType cpType) {

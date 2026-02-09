@@ -6,11 +6,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
-import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
+import org.mesik.crawling.domain.dto.RestaurantDetailInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.CpIdIndexRepository;
+import org.mesik.crawling.repository.RestaurantDetailRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.util.StringSimilarityUtil;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,7 +31,7 @@ class DuplicateDetectorCpIdTest {
     private RestaurantGeoRepository geoRepository;
 
     @Mock
-    private RestaurantMarkerRepository markerRepository;
+    private RestaurantDetailRepository detailRepository;
 
     @Mock
     private CpIdIndexRepository cpIdIndexRepository;
@@ -50,7 +50,7 @@ class DuplicateDetectorCpIdTest {
 
         duplicateDetector = new DuplicateDetector(
                 geoRepository,
-                markerRepository,
+                detailRepository,
                 cpIdIndexRepository,
                 similarityUtil,
                 properties
@@ -183,7 +183,7 @@ class DuplicateDetectorCpIdTest {
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
 
-            RestaurantMarkerInfo existingMarker = new RestaurantMarkerInfo(
+            RestaurantDetailInfo existingDetail = new RestaurantDetailInfo(
                     "existing-id",
                     "맛있는 식당 본점",
                     "서울 강남구 테헤란로 123",
@@ -193,10 +193,17 @@ class DuplicateDetectorCpIdTest {
                     null,
                     null,
                     null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
                     null
             );
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);
@@ -225,7 +232,7 @@ class DuplicateDetectorCpIdTest {
             when(geoRepository.findNearby(eq(LONGITUDE), eq(LATITUDE), eq(100.0)))
                     .thenReturn(List.of("existing-id"));
 
-            RestaurantMarkerInfo existingMarker = new RestaurantMarkerInfo(
+            RestaurantDetailInfo existingDetail = new RestaurantDetailInfo(
                     "existing-id",
                     "맛있는 식당",
                     "서울 강남구 테헤란로 123",
@@ -235,10 +242,17 @@ class DuplicateDetectorCpIdTest {
                     null,
                     null,
                     null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
                     null
             );
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);

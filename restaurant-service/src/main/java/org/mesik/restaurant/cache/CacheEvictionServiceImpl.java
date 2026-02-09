@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * 캐시 무효화 서비스 구현체.
- * 레스토랑 변경 시 Regional 캐시와 Marker 캐시를 모두 무효화합니다.
+ * 레스토랑 변경 시 Regional 캐시와 Marker 캐시를 무효화합니다.
  */
 @Slf4j
 @Service
@@ -22,7 +22,6 @@ public class CacheEvictionServiceImpl implements CacheEvictionService {
 
     private final RegionalCacheService regionalCacheService;
     private final MarkerCacheService markerCacheService;
-    private final ViewportCacheService viewportCacheService;
     private final RestaurantRepository restaurantRepository;
 
     @Override
@@ -46,9 +45,8 @@ public class CacheEvictionServiceImpl implements CacheEvictionService {
     public Mono<Long> evictCachesForH3Index(String h3Index) {
         return Mono.zip(
                 regionalCacheService.evictByH3Index(h3Index),
-                markerCacheService.evictByH3Index(h3Index),
-                viewportCacheService.evictByH3Index(h3Index)
-        ).map(tuple -> tuple.getT1() + tuple.getT2() + tuple.getT3());
+                markerCacheService.evictByH3Index(h3Index)
+        ).map(tuple -> tuple.getT1() + tuple.getT2());
     }
 
     private List<String> extractAllH3Indexes(H3Index h3Index) {
@@ -64,9 +62,8 @@ public class CacheEvictionServiceImpl implements CacheEvictionService {
         return Flux.fromIterable(h3Indexes)
                 .flatMap(h3Index -> Mono.zip(
                         regionalCacheService.evictByH3Index(h3Index),
-                        markerCacheService.evictByH3Index(h3Index),
-                        viewportCacheService.evictByH3Index(h3Index)
-                ).map(tuple -> tuple.getT1() + tuple.getT2() + tuple.getT3()))
+                        markerCacheService.evictByH3Index(h3Index)
+                ).map(tuple -> tuple.getT1() + tuple.getT2()))
                 .reduce(0L, Long::sum);
     }
 }

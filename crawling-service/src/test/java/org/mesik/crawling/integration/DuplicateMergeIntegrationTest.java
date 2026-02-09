@@ -6,11 +6,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
-import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
+import org.mesik.crawling.domain.dto.RestaurantDetailInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.CpIdIndexRepository;
+import org.mesik.crawling.repository.RestaurantDetailRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.service.DuplicateDetector;
 import org.mesik.crawling.service.MergeDataService;
 import org.mesik.crawling.service.MergeDataServiceImpl;
@@ -40,7 +40,7 @@ class DuplicateMergeIntegrationTest {
     private RestaurantGeoRepository geoRepository;
 
     @Mock
-    private RestaurantMarkerRepository markerRepository;
+    private RestaurantDetailRepository detailRepository;
 
     @Mock
     private CpIdIndexRepository cpIdIndexRepository;
@@ -58,7 +58,7 @@ class DuplicateMergeIntegrationTest {
         addressNormalizer = new AddressNormalizer();
 
         duplicateDetector = new DuplicateDetector(
-                geoRepository, markerRepository, cpIdIndexRepository, similarityUtil, properties
+                geoRepository, detailRepository, cpIdIndexRepository, similarityUtil, properties
         );
         mergeDataService = new MergeDataServiceImpl();
     }
@@ -89,8 +89,8 @@ class DuplicateMergeIntegrationTest {
         @DisplayName("이름이 다르면 신규로 처리해야 한다")
         void shouldTreatAsNewWhenNamesDiffer() {
             // given
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
-                    "existing-id", "완전히다른맛집", "서울 강남구 도산대로 123", 127.05, 37.52
+            RestaurantDetailInfo existingDetail = createDetailInfo(
+                    "existing-id", "완전히다른맛집", "서울 강남구 도산대로 123"
             );
 
             Restaurant newRestaurant = createRestaurant(
@@ -99,8 +99,8 @@ class DuplicateMergeIntegrationTest {
 
             when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);
@@ -113,8 +113,8 @@ class DuplicateMergeIntegrationTest {
         @DisplayName("주소가 다르면 신규로 처리해야 한다")
         void shouldTreatAsNewWhenAddressesDiffer() {
             // given
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
-                    "existing-id", "좋은맛집", "서울 서초구 반포대로 999", 127.05, 37.52
+            RestaurantDetailInfo existingDetail = createDetailInfo(
+                    "existing-id", "좋은맛집", "서울 서초구 반포대로 999"
             );
 
             Restaurant newRestaurant = createRestaurant(
@@ -123,8 +123,8 @@ class DuplicateMergeIntegrationTest {
 
             when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);
@@ -142,8 +142,8 @@ class DuplicateMergeIntegrationTest {
         @DisplayName("동일 레스토랑이 감지되면 중복 결과를 반환해야 한다")
         void shouldDetectDuplicateRestaurant() {
             // given
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
-                    "existing-id", "맛있는식당", "서울 강남구 도산대로 123", 127.05, 37.52
+            RestaurantDetailInfo existingDetail = createDetailInfo(
+                    "existing-id", "맛있는식당", "서울 강남구 도산대로 123"
             );
 
             Restaurant newRestaurant = createRestaurant(
@@ -152,8 +152,8 @@ class DuplicateMergeIntegrationTest {
 
             when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);
@@ -177,8 +177,8 @@ class DuplicateMergeIntegrationTest {
             existingRestaurant.setParkingYn(null);  // null
             existingRestaurant.setFoodTypes(List.of("한식"));
 
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
-                    "existing-id", "맛있는식당", "서울 강남구 도산대로 123", 127.05, 37.52
+            RestaurantDetailInfo existingDetail = createDetailInfo(
+                    "existing-id", "맛있는식당", "서울 강남구 도산대로 123"
             );
 
             // given - 새로운 레스토랑 (다른 정보 있음)
@@ -196,8 +196,8 @@ class DuplicateMergeIntegrationTest {
 
             when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when - 중복 감지
             Optional<DuplicateDetector.DuplicateResult> duplicateResult = duplicateDetector.findDuplicate(newRestaurant);
@@ -293,8 +293,8 @@ class DuplicateMergeIntegrationTest {
             String existingNormalizedAddr = addressNormalizer.normalize(existingOriginalAddr);
             String newNormalizedAddr = addressNormalizer.normalize(newOriginalAddr);
 
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
-                    "existing-id", "좋은맛집", existingNormalizedAddr, 127.05, 37.52
+            RestaurantDetailInfo existingDetail = createDetailInfo(
+                    "existing-id", "좋은맛집", existingNormalizedAddr
             );
 
             Restaurant newRestaurant = createRestaurantWithNormalizedAddress(
@@ -303,8 +303,8 @@ class DuplicateMergeIntegrationTest {
 
             when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);
@@ -325,8 +325,8 @@ class DuplicateMergeIntegrationTest {
             String existingNormalizedAddr = addressNormalizer.normalize(existingOriginalAddr);
             String newNormalizedAddr = addressNormalizer.normalize(newOriginalAddr);
 
-            RestaurantMarkerInfo existingMarker = createMarkerInfo(
-                    "existing-id", "맛있는식당", existingNormalizedAddr, 127.05, 37.52
+            RestaurantDetailInfo existingDetail = createDetailInfo(
+                    "existing-id", "맛있는식당", existingNormalizedAddr
             );
 
             Restaurant newRestaurant = createRestaurantWithNormalizedAddress(
@@ -335,8 +335,8 @@ class DuplicateMergeIntegrationTest {
 
             when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of("existing-id"));
-            when(markerRepository.findByIds(List.of("existing-id")))
-                    .thenReturn(List.of(existingMarker));
+            when(detailRepository.findByIds(List.of("existing-id")))
+                    .thenReturn(List.of(existingDetail));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);
@@ -410,11 +410,11 @@ class DuplicateMergeIntegrationTest {
         @DisplayName("여러 후보 중 가장 유사한 레스토랑을 선택해야 한다")
         void shouldSelectMostSimilarRestaurant() {
             // given
-            RestaurantMarkerInfo existingMarker1 = createMarkerInfo(
-                    "existing-1", "좋은맛집", "서울 강남구 도산대로 100", 127.05, 37.52
+            RestaurantDetailInfo existingDetail1 = createDetailInfo(
+                    "existing-1", "좋은맛집", "서울 강남구 도산대로 100"
             );
-            RestaurantMarkerInfo existingMarker2 = createMarkerInfo(
-                    "existing-2", "좋은맛집", "서울 강남구 도산대로 123", 127.051, 37.521
+            RestaurantDetailInfo existingDetail2 = createDetailInfo(
+                    "existing-2", "좋은맛집", "서울 강남구 도산대로 123"
             );
 
             Restaurant newRestaurant = createRestaurant(
@@ -423,8 +423,8 @@ class DuplicateMergeIntegrationTest {
 
             when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of("existing-1", "existing-2"));
-            when(markerRepository.findByIds(List.of("existing-1", "existing-2")))
-                    .thenReturn(List.of(existingMarker1, existingMarker2));
+            when(detailRepository.findByIds(List.of("existing-1", "existing-2")))
+                    .thenReturn(List.of(existingDetail1, existingDetail2));
 
             // when
             Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(newRestaurant);
@@ -456,14 +456,21 @@ class DuplicateMergeIntegrationTest {
                 .build();
     }
 
-    private RestaurantMarkerInfo createMarkerInfo(String id, String name, String address, double longitude, double latitude) {
-        return new RestaurantMarkerInfo(
+    private RestaurantDetailInfo createDetailInfo(String id, String name, String address) {
+        return new RestaurantDetailInfo(
                 id,
                 name,
-                address,  // normalizedAddress로 저장
-                latitude,
-                longitude,
+                address,
+                37.52,
+                127.05,
                 List.of(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,

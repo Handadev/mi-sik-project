@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.mesik.restaurant.cache.H3MarkerCache;
-import org.mesik.restaurant.cache.H3ViewportCache;
 import org.mesik.restaurant.cache.PopularRestaurantCache;
 import org.mesik.restaurant.cache.RegionalRestaurantCache;
 import org.springframework.context.annotation.Bean;
@@ -53,12 +52,6 @@ public class RedisConfig {
     public ReactiveRedisTemplate<String, H3MarkerCache> markerCacheRedisTemplate(
             ReactiveRedisConnectionFactory connectionFactory) {
         return createJsonRedisTemplate(connectionFactory, H3MarkerCache.class);
-    }
-
-    @Bean
-    public ReactiveRedisTemplate<String, H3ViewportCache> viewportCacheRedisTemplate(
-            ReactiveRedisConnectionFactory connectionFactory) {
-        return createJsonRedisTemplate(connectionFactory, H3ViewportCache.class);
     }
 
     private <T> ReactiveRedisTemplate<String, T> createJsonRedisTemplate(

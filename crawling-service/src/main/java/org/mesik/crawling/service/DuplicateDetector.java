@@ -3,11 +3,12 @@ package org.mesik.crawling.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.mesik.crawling.config.DuplicateDetectionProperties;
+import org.mesik.crawling.domain.dto.RestaurantDetailInfo;
 import org.mesik.crawling.domain.dto.RestaurantMarkerInfo;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.CpIdIndexRepository;
+import org.mesik.crawling.repository.RestaurantDetailRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.util.StringSimilarityUtil;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +26,7 @@ import java.util.Optional;
 public class DuplicateDetector {
 
     private final RestaurantGeoRepository geoRepository;
-    private final RestaurantMarkerRepository markerRepository;
+    private final RestaurantDetailRepository detailRepository;
     private final CpIdIndexRepository cpIdIndexRepository;
     private final StringSimilarityUtil similarityUtil;
     private final DuplicateDetectionProperties properties;
@@ -72,11 +73,14 @@ public class DuplicateDetector {
         // 정규화된 주소 준비 (Converter에서 이미 정규화됨)
         String normalizedNewAddress = newRestaurant.getNormalizedAddress();
 
-        // Redis Hash에서 마커 정보 일괄 조회 (N+1 문제 해결)
-        List<RestaurantMarkerInfo> nearbyMarkers = markerRepository.findByIds(nearbyIds);
+        // Redis Hash에서 상세 정보 일괄 조회 → 마커 정보로 변환 (N+1 문제 해결)
+        List<RestaurantMarkerInfo> nearbyMarkers = detailRepository.findByIds(nearbyIds)
+                .stream()
+                .map(RestaurantDetailInfo::toMarkerInfo)
+                .toList();
 
         if (nearbyMarkers.isEmpty()) {
-            log.debug("No marker info found for nearby IDs");
+            log.debug("No detail info found for nearby IDs");
             return Optional.empty();
         }
 

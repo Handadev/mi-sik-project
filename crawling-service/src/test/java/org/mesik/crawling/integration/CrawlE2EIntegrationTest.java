@@ -13,8 +13,9 @@ import org.mesik.crawling.crawler.Crawler;
 import org.mesik.crawling.domain.CpType;
 import org.mesik.crawling.domain.entity.Restaurant;
 import org.mesik.crawling.repository.DynamicCollectionRepository;
+import org.mesik.crawling.repository.H3IndexRepository;
+import org.mesik.crawling.repository.RestaurantDetailRepository;
 import org.mesik.crawling.repository.RestaurantGeoRepository;
-import org.mesik.crawling.repository.RestaurantMarkerRepository;
 import org.mesik.crawling.repository.RestaurantRepository;
 import org.mesik.crawling.service.CategoryMappingService;
 import org.mesik.crawling.service.CrawlService;
@@ -60,7 +61,10 @@ class CrawlE2EIntegrationTest {
     private RestaurantGeoRepository geoRepository;
 
     @Mock
-    private RestaurantMarkerRepository markerRepository;
+    private RestaurantDetailRepository detailRepository;
+
+    @Mock
+    private H3IndexRepository h3IndexRepository;
 
     @Mock
     private DuplicateDetector duplicateDetector;
@@ -87,7 +91,9 @@ class CrawlE2EIntegrationTest {
                 dynamicRepository,
                 restaurantRepository,
                 geoRepository,
-                markerRepository,
+                detailRepository,
+                h3IndexRepository,
+                h3Generator,
                 duplicateDetector,
                 mergeDataService,
                 converters

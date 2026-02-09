@@ -33,9 +33,6 @@ class CacheEvictionServiceTest {
     private MarkerCacheService markerCacheService;
 
     @Mock
-    private ViewportCacheService viewportCacheService;
-
-    @Mock
     private RestaurantRepository restaurantRepository;
 
     private CacheEvictionService cacheEvictionService;
@@ -47,7 +44,6 @@ class CacheEvictionServiceTest {
         cacheEvictionService = new CacheEvictionServiceImpl(
                 regionalCacheService,
                 markerCacheService,
-                viewportCacheService,
                 restaurantRepository
         );
     }
@@ -80,19 +76,17 @@ class CacheEvictionServiceTest {
             given(restaurantRepository.findById(RESTAURANT_ID)).willReturn(Mono.just(restaurant));
             given(regionalCacheService.evictByH3Index(anyString())).willReturn(Mono.just(1L));
             given(markerCacheService.evictByH3Index(anyString())).willReturn(Mono.just(1L));
-            given(viewportCacheService.evictByH3Index(anyString())).willReturn(Mono.just(1L));
 
             // when
             Mono<Long> result = cacheEvictionService.evictCachesForRestaurant(RESTAURANT_ID);
 
             // then
             StepVerifier.create(result)
-                    .expectNext(12L)  // 4개 해상도 × 3개 서비스
+                    .expectNext(8L)  // 4개 해상도 × 2개 서비스
                     .verifyComplete();
 
             verify(regionalCacheService, times(4)).evictByH3Index(anyString());
             verify(markerCacheService, times(4)).evictByH3Index(anyString());
-            verify(viewportCacheService, times(4)).evictByH3Index(anyString());
         }
 
         @Test
@@ -111,7 +105,6 @@ class CacheEvictionServiceTest {
 
             verify(regionalCacheService, never()).evictByH3Index(anyString());
             verify(markerCacheService, never()).evictByH3Index(anyString());
-            verify(viewportCacheService, never()).evictByH3Index(anyString());
         }
 
         @Test
@@ -137,7 +130,6 @@ class CacheEvictionServiceTest {
 
             verify(regionalCacheService, never()).evictByH3Index(anyString());
             verify(markerCacheService, never()).evictByH3Index(anyString());
-            verify(viewportCacheService, never()).evictByH3Index(anyString());
         }
     }
 
@@ -153,19 +145,17 @@ class CacheEvictionServiceTest {
 
             given(regionalCacheService.evictByH3Index(h3Index)).willReturn(Mono.just(2L));
             given(markerCacheService.evictByH3Index(h3Index)).willReturn(Mono.just(3L));
-            given(viewportCacheService.evictByH3Index(h3Index)).willReturn(Mono.just(1L));
 
             // when
             Mono<Long> result = cacheEvictionService.evictCachesForH3Index(h3Index);
 
             // then
             StepVerifier.create(result)
-                    .expectNext(6L)
+                    .expectNext(5L)
                     .verifyComplete();
 
             verify(regionalCacheService).evictByH3Index(h3Index);
             verify(markerCacheService).evictByH3Index(h3Index);
-            verify(viewportCacheService).evictByH3Index(h3Index);
         }
     }
 }
