@@ -128,7 +128,9 @@ export function useMapMarkers({
 
   // viewport API 조회 (줌 >= 13)
   const viewportQuery = useQuery<RestaurantListResponse>({
-    queryKey: mapMarkerKeys.viewport(debouncedBounds!, debouncedZoom),
+    queryKey: debouncedBounds
+      ? mapMarkerKeys.viewport(debouncedBounds, debouncedZoom)
+      : [...mapMarkerKeys.all, 'viewport'],
     queryFn: () =>
       getViewportRestaurants({
         swLat: debouncedBounds!.swLat,
