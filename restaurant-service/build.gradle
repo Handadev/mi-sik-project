@@ -57,7 +57,7 @@ dependencies {
     implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
 
     // H3 Uber (지리공간 인덱싱)
-    implementation 'com.uber:h3:4.1.1'
+    implementation 'com.uber:h3:4.4.0'
 
     // Validation
     implementation 'org.springframework.boot:spring-boot-starter-validation'

@@ -1,6 +1,7 @@
 package org.mesik.restaurant.util;
 
 import com.uber.h3core.H3Core;
+import com.uber.h3core.PolygonToCellsFlags;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -95,7 +96,7 @@ public class H3Util {
                     new com.uber.h3core.util.LatLng(neLat, neLng),
                     new com.uber.h3core.util.LatLng(swLat, neLng)
             );
-            return h3.polygonToCellAddresses(polygon, List.of(), resolution);
+            return h3.polygonToCellAddressesExperimental(polygon, List.of(), resolution, PolygonToCellsFlags.containment_overlapping);
         } catch (Exception e) {
             log.warn("Failed to convert viewport to H3 cells: sw({},{}), ne({},{}), res={}: {}",
                     swLat, swLng, neLat, neLng, resolution, e.getMessage());
