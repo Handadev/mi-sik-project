@@ -296,8 +296,9 @@ class DataSetServiceTest {
 
         // Redis Geo 등록
         verify(geoRepository).addLocation(eq(restaurantId), eq(127.0), eq(37.5));
-        // Detail Hash 저장 (:new 접미사)
+        // Detail Hash 저장 (:new finalize용 + live DuplicateDetector 조회용)
         verify(detailRepository).save(any(), eq(":new"));
+        verify(detailRepository).save(any(), eq(""));
         // H3 SET 등록 (4개 해상도)
         verify(h3IndexRepository, times(4)).addToSet(anyInt(), eq("fake_h3_index"), eq(restaurantId), eq(":new"));
     }

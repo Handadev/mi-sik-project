@@ -195,9 +195,10 @@ public class DataSetServiceImpl implements DataSetService {
         // 1. Redis Geo 등록
         geoRepository.addLocation(restaurant.getId(), longitude, latitude);
 
-        // 2. Detail Hash 등록 (:new 접미사)
+        // 2. Detail Hash 등록
         RestaurantDetailInfo detailInfo = RestaurantDetailInfo.fromRestaurant(restaurant);
-        detailRepository.save(detailInfo, ":new");
+        detailRepository.save(detailInfo, ":new");   // finalize용
+        detailRepository.save(detailInfo, "");        // DuplicateDetector 즉시 조회용 + CP ID 인덱스
 
         // 3. H3 SET 등록 (4개 해상도, :new 접미사)
         for (int resolution : H3_RESOLUTIONS) {

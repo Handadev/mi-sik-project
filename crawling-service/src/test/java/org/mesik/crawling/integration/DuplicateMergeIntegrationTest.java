@@ -403,6 +403,81 @@ class DuplicateMergeIntegrationTest {
     }
 
     @Nested
+    @DisplayName("Cross-CP-Type 중복 감지")
+    class CrossCpTypeDuplicateDetection {
+
+        @Test
+        @DisplayName("블루리본에서 저장된 레스토랑이 식신 sync 시 CP ID로 중복 감지되어야 한다")
+        void shouldDetectDuplicateByCpIdAcrossCpTypes() {
+            // given - 블루리본에서 먼저 저장된 "로마옥" (CP ID 인덱스에 등록됨)
+            when(cpIdIndexRepository.findByCpIds(null, 200L, null))
+                    .thenReturn(Optional.of("existing-romaok-id"));
+
+            // 식신에서 들어온 "로마옥"
+            Restaurant sikSinRomaok = Restaurant.builder()
+                    .name("로마옥")
+                    .address("서울 중구 을지로3길 24")
+                    .normalizedAddress("서울 중구 을지로3길 24")
+                    .coordinates(new GeoJsonPoint(126.991, 37.566))
+                    .cpId(Restaurant.CpId.builder().sikSinId(200L).build())
+                    .build();
+
+            // when
+            Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(sikSinRomaok);
+
+            // then - CP ID 매칭으로 중복 감지
+            assertThat(result).isPresent();
+            assertThat(result.get().existingRestaurantId()).isEqualTo("existing-romaok-id");
+            assertThat(result.get().nameSimilarity()).isEqualTo(1.0);
+            assertThat(result.get().addressSimilarity()).isEqualTo(1.0);
+        }
+
+        @Test
+        @DisplayName("블루리본에서 저장된 레스토랑이 식신 sync 시 Geo+이름+주소로 중복 감지되어야 한다")
+        void shouldDetectDuplicateByGeoNameAddressAcrossCpTypes() {
+            // given - 블루리본에서 먼저 저장된 "로마옥" (live 키에 Detail Hash 저장됨)
+            RestaurantDetailInfo existingDetail = new RestaurantDetailInfo(
+                    "existing-romaok-id",
+                    "로마옥",
+                    "서울 중구 을지로3길 24",
+                    37.566, 126.991,
+                    List.of("중식"),
+                    null,
+                    100L, null, null,
+                    null, null, null, null, null, null, null
+            );
+
+            // CP ID 인덱스에는 없음 (cross-CP이므로 sikSinId로 조회 불가)
+            when(cpIdIndexRepository.findByCpIds(null, 200L, null))
+                    .thenReturn(Optional.empty());
+
+            // Geo 반경 검색에서 발견
+            when(geoRepository.findNearby(anyDouble(), anyDouble(), anyDouble()))
+                    .thenReturn(List.of("existing-romaok-id"));
+            when(detailRepository.findByIds(List.of("existing-romaok-id")))
+                    .thenReturn(List.of(existingDetail));
+
+            // 식신에서 들어온 "로마옥"
+            Restaurant sikSinRomaok = Restaurant.builder()
+                    .name("로마옥")
+                    .address("서울 중구 을지로3길 24")
+                    .normalizedAddress("서울 중구 을지로3길 24")
+                    .coordinates(new GeoJsonPoint(126.991, 37.566))
+                    .cpId(Restaurant.CpId.builder().sikSinId(200L).build())
+                    .build();
+
+            // when
+            Optional<DuplicateDetector.DuplicateResult> result = duplicateDetector.findDuplicate(sikSinRomaok);
+
+            // then - Geo + 이름 + 주소 매칭으로 중복 감지
+            assertThat(result).isPresent();
+            assertThat(result.get().existingRestaurantId()).isEqualTo("existing-romaok-id");
+            assertThat(result.get().nameSimilarity()).isGreaterThanOrEqualTo(0.75);
+            assertThat(result.get().addressSimilarity()).isGreaterThanOrEqualTo(0.90);
+        }
+    }
+
+    @Nested
     @DisplayName("복수 후보 중 최적 선택")
     class BestCandidateSelection {
 
