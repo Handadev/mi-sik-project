@@ -131,22 +131,6 @@ class SampleDataStructureTest {
     }
 
     @Test
-    @DisplayName("H3 인덱스 필드로 검색할 수 있다")
-    void shouldFindByH3Index() {
-        // given
-        Restaurant restaurant1 = createRestaurantWithH3Index("id-1", "강남역 맛집", "86305b2a7ffffff");
-        Restaurant restaurant2 = createRestaurantWithH3Index("id-2", "선릉역 맛집", "86305b2afffffff");
-
-        // when & then
-        StepVerifier.create(
-                restaurantRepository.saveAll(List.of(restaurant1, restaurant2))
-                        .thenMany(restaurantRepository.findByH3IndexResSix("86305b2a7ffffff"))
-        )
-                .expectNextMatches(r -> r.getName().equals("강남역 맛집"))
-                .verifyComplete();
-    }
-
-    @Test
     @DisplayName("여러 개의 완전한 샘플 데이터를 저장하고 조회할 수 있다")
     void shouldSaveMultipleSampleRestaurants() {
         // given - 다양한 속성을 가진 샘플 데이터
@@ -222,16 +206,6 @@ class SampleDataStructureTest {
                         .build())
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
-                .build();
-    }
-
-    private Restaurant createRestaurantWithH3Index(String id, String name, String h3ResSix) {
-        return Restaurant.builder()
-                .id(id)
-                .name(name)
-                .province(Province.SEOUL)
-                .h3Index(H3Index.builder().resSix(h3ResSix).build())
-                .createdAt(LocalDateTime.now())
                 .build();
     }
 

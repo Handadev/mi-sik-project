@@ -209,16 +209,17 @@ export default function MapContainer({
       />
 
       <div
-        ref={mapContainerRef}
         data-testid="map-container"
         className={`relative w-full h-full ${className}`}
         style={{ minHeight: '400px' }}
         aria-label="네이버 지도"
         role="application"
       >
+        {/* Naver Maps 전용 div: React가 자식을 관리하지 않아 destroy() 시 DOM 충돌 방지 */}
+        <div ref={mapContainerRef} className="w-full h-full" />
         {!isMapReady && (
           <MapSkeleton
-            className="absolute inset-0"
+            className="absolute inset-0 z-10"
             error={error}
             onRetry={handleRetry}
           />

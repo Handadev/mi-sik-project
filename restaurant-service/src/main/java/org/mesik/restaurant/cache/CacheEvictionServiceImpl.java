@@ -21,7 +21,6 @@ import java.util.List;
 public class CacheEvictionServiceImpl implements CacheEvictionService {
 
     private final RegionalCacheService regionalCacheService;
-    private final MarkerCacheService markerCacheService;
     private final RestaurantRepository restaurantRepository;
 
     @Override
@@ -43,10 +42,7 @@ public class CacheEvictionServiceImpl implements CacheEvictionService {
 
     @Override
     public Mono<Long> evictCachesForH3Index(String h3Index) {
-        return Mono.zip(
-                regionalCacheService.evictByH3Index(h3Index),
-                markerCacheService.evictByH3Index(h3Index)
-        ).map(tuple -> tuple.getT1() + tuple.getT2());
+        return regionalCacheService.evictByH3Index(h3Index);
     }
 
     private List<String> extractAllH3Indexes(H3Index h3Index) {
@@ -60,10 +56,7 @@ public class CacheEvictionServiceImpl implements CacheEvictionService {
 
     private Mono<Long> evictAllCaches(List<String> h3Indexes) {
         return Flux.fromIterable(h3Indexes)
-                .flatMap(h3Index -> Mono.zip(
-                        regionalCacheService.evictByH3Index(h3Index),
-                        markerCacheService.evictByH3Index(h3Index)
-                ).map(tuple -> tuple.getT1() + tuple.getT2()))
+                .flatMap(regionalCacheService::evictByH3Index)
                 .reduce(0L, Long::sum);
     }
 }

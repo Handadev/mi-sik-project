@@ -3,7 +3,6 @@ package org.mesik.restaurant.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.mesik.restaurant.cache.H3SetCacheService;
-import org.mesik.restaurant.cache.MarkerCacheServiceImpl;
 import org.mesik.restaurant.domain.enums.MainCategory;
 import org.mesik.restaurant.dto.request.ViewportSearchRequest;
 import org.mesik.restaurant.dto.response.PageInfo;
@@ -37,7 +36,7 @@ public class ViewportService {
      */
     public Mono<RestaurantListResponse> getViewportRestaurants(ViewportSearchRequest request) {
         int zoom = request.zoom();
-        int resolution = MarkerCacheServiceImpl.zoomToResolution(zoom);
+        int resolution = H3Util.zoomToResolution(zoom);
 
         List<String> h3Cells = h3Util.viewportToCells(
                 request.swLat(), request.swLng(),

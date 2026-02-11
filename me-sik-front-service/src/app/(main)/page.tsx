@@ -15,7 +15,6 @@ import SearchHereButton from '@/components/map/SearchHereButton'
 import MapSkeleton from '@/components/map/MapSkeleton'
 import { useGeolocation, DEFAULT_POSITION } from '@/lib/hooks/useGeolocation'
 import { useDebounce } from '@/lib/hooks/useDebounce'
-import { useMapMarkers } from '@/lib/hooks/map/useMapMarkers'
 import { useViewportRestaurants, useSearchRestaurants } from '@/lib/hooks/useRestaurants'
 import { useMapStore } from '@/lib/stores/mapStore'
 import { panToWithOffset, DETAIL_PANEL_OFFSET } from '@/lib/utils/map'
@@ -106,29 +105,10 @@ export default function HomePage() {
     return position ?? DEFAULT_POSITION
   }, [position])
 
-  // 실제 지도 뷰 상태 (팬/줌 시 갱신 → useMapMarkers 트리거)
-  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>(DEFAULT_POSITION)
-
-  // geolocation 결과로 초기 mapCenter 동기화
-  useEffect(() => {
-    if (position) {
-      setMapCenter(position)
-    }
-  }, [position])
-
   // 뷰포트 기반 음식점 목록/마커 조회 (초기 로드 + 버튼 클릭 시 트리거)
   const mainCategory = CATEGORY_TO_MAIN[selectedCategory]
   const [activeViewportParams, setActiveViewportParams] = useState<ViewportSearchParams | null>(null)
 
-  // 위경도 기반 음식점 마커 조회 (항상 markers API만 사용)
-  const {
-    clusterMarkers,
-    isLoading: isMarkersLoading,
-  } = useMapMarkers({
-    center: mapCenter,
-    zoom: mapZoom,
-    enabled: !!position,
-  })
   const initialListLoadDone = useRef(false)
 
   // viewport 쿼리 파라미터 (size, page 포함)
@@ -180,6 +160,16 @@ export default function HomePage() {
     ? (searchData?.restaurants ?? [])
     : (restaurantData?.restaurants ?? [])
 
+  // displayRestaurants에서 마커 데이터 파생
+  const clusterMarkers = useMemo((): ClusterMarkerData[] =>
+    displayRestaurants.map((r) => ({
+      id: r.id,
+      lat: r.coordinates.latitude,
+      lng: r.coordinates.longitude,
+      title: r.name,
+      data: { foodTypes: r.foodTypes },
+    })), [displayRestaurants])
+
   const isLoading = shouldSearch ? isSearching : isRestaurantsLoading
   const error = shouldSearch ? searchError : restaurantsError
   const refetch = shouldSearch ? refetchSearch : refetchRestaurants
@@ -208,7 +198,6 @@ export default function HomePage() {
     // 초기 지도 뷰 상태 동기화
     const center = map.getCenter()
     const initialCenter = { lat: center.y, lng: center.x }
-    setMapCenter(initialCenter)
     setMapZoom(map.getZoom())
 
     // 초기 검색 중심 설정
@@ -258,34 +247,12 @@ export default function HomePage() {
 
   // 마커 클릭 핸들러 → 목록 스크롤 + 상세 패널 열기
   const handleMarkerClick = useCallback((markerData: ClusterMarkerData) => {
-    // 마커 ID로 레스토랑 찾기
+    // 마커 ID로 레스토랑 찾기 (마커와 목록이 1:1 대응)
     const restaurant = displayRestaurants.find((r) => r.id === markerData.id)
     if (restaurant) {
       openDetailPanel(restaurant)
       // 목록에서 해당 항목으로 스크롤
       listRef.current?.scrollToItem(restaurant.id)
-    } else {
-      // 마커만 있고 목록에 없는 경우
-      openDetailPanel({
-        id: markerData.id,
-        name: markerData.title ?? '',
-        coordinates: { latitude: markerData.lat, longitude: markerData.lng },
-        address: '',
-        phone: null,
-        foodTypes: (markerData.data as { foodTypes?: string[] })?.foodTypes ?? [],
-        mainCategory: null,
-        mainCategoryLabel: null,
-        parkingYn: null,
-        valetYn: null,
-        province: 'SEOUL',
-        score: null,
-        operatingHour: null,
-        menu: null,
-        distance: null,
-        avgRating: null,
-        reviewCount: null,
-        createdAt: '',
-      } as Restaurant)
     }
   }, [displayRestaurants, openDetailPanel])
 
@@ -321,8 +288,7 @@ export default function HomePage() {
     const newCenter = { lat: center.y, lng: center.x }
     const newZoom = mapRef.current.getZoom()
 
-    // 지도 뷰 상태 동기화 (→ useMapMarkers 트리거)
-    setMapCenter(newCenter)
+    // 지도 뷰 상태 동기화
     setMapZoom(newZoom)
 
     // bounds 업데이트
@@ -494,7 +460,7 @@ export default function HomePage() {
         {/* 여기 음식점 보기 버튼 */}
         <SearchHereButton
           onSearch={handleSearchHere}
-          isLoading={isMarkersLoading}
+          isLoading={isRestaurantsLoading}
         />
       </div>
 

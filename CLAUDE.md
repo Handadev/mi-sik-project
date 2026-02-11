@@ -89,6 +89,20 @@ Task 완료 전 반드시 qa-validator 에이전트 실행 필요 (Hooks로 강�
 2. Breaking changes, 마이그레이션 가이드 조사
 3. 최신 버전 변경사항 확인
 
+### 5. Playwright 화면 검증 (프론트엔드)
+
+프론트엔드 작업 완료 후, 화면에 영향을 주는 변경(UI 생성/수정/삭제)이라면 **Playwright MCP**로 실제 화면을 검증한다.
+
+```
+코드 수정 → 단위 테스트 통과 → Playwright로 화면 검증 → 완료
+```
+
+- `browser_navigate`로 해당 페이지 접근
+- `browser_take_screenshot`으로 시각적 확인
+- `browser_console_messages`(level: error)로 런타임 에러 확인
+- 네비게이션 흐름이 있으면 전체 플로우(이동 → 뒤로가기 등) 테스트
+- 스냅샷/스크린샷에서 기대하는 UI 요소가 표시되는지 확인
+
 ---
 
 ## 상세 문서 참조

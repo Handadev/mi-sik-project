@@ -1,9 +1,9 @@
 package org.mesik.restaurant.config;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.mesik.restaurant.cache.H3MarkerCache;
 import org.mesik.restaurant.cache.PopularRestaurantCache;
 import org.mesik.restaurant.cache.RegionalRestaurantCache;
 import org.springframework.context.annotation.Bean;
@@ -48,12 +48,6 @@ public class RedisConfig {
         return createJsonRedisTemplate(connectionFactory, PopularRestaurantCache.class);
     }
 
-    @Bean
-    public ReactiveRedisTemplate<String, H3MarkerCache> markerCacheRedisTemplate(
-            ReactiveRedisConnectionFactory connectionFactory) {
-        return createJsonRedisTemplate(connectionFactory, H3MarkerCache.class);
-    }
-
     private <T> ReactiveRedisTemplate<String, T> createJsonRedisTemplate(
             ReactiveRedisConnectionFactory connectionFactory,
             Class<T> valueType) {
@@ -61,6 +55,7 @@ public class RedisConfig {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        objectMapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
 
         Jackson2JsonRedisSerializer<T> jsonSerializer =
                 new Jackson2JsonRedisSerializer<>(objectMapper, valueType);

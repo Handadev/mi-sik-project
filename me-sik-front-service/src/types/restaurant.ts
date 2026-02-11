@@ -215,28 +215,6 @@ export interface FavoriteRestaurant extends Restaurant {
   favoritedAt: string
 }
 
-// Marker Types (지도 마커용 경량 데이터)
-export interface MarkerDto {
-  id: string
-  name: string
-  lat: number
-  lng: number
-  foodTypes: string[]
-  mainCategory: MainCategory | null
-}
-
-export interface MarkerListResponse {
-  markers: MarkerDto[]
-  resolution: number
-  totalCount: number
-}
-
-export interface MarkerSearchParams {
-  lat: number
-  lng: number
-  zoom?: number
-}
-
 export interface ViewportSearchParams {
   swLat: number
   swLng: number

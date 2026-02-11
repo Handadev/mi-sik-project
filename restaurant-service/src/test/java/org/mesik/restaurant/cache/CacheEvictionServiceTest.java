@@ -30,9 +30,6 @@ class CacheEvictionServiceTest {
     private RegionalCacheService regionalCacheService;
 
     @Mock
-    private MarkerCacheService markerCacheService;
-
-    @Mock
     private RestaurantRepository restaurantRepository;
 
     private CacheEvictionService cacheEvictionService;
@@ -43,7 +40,6 @@ class CacheEvictionServiceTest {
     void setUp() {
         cacheEvictionService = new CacheEvictionServiceImpl(
                 regionalCacheService,
-                markerCacheService,
                 restaurantRepository
         );
     }
@@ -75,18 +71,16 @@ class CacheEvictionServiceTest {
 
             given(restaurantRepository.findById(RESTAURANT_ID)).willReturn(Mono.just(restaurant));
             given(regionalCacheService.evictByH3Index(anyString())).willReturn(Mono.just(1L));
-            given(markerCacheService.evictByH3Index(anyString())).willReturn(Mono.just(1L));
 
             // when
             Mono<Long> result = cacheEvictionService.evictCachesForRestaurant(RESTAURANT_ID);
 
             // then
             StepVerifier.create(result)
-                    .expectNext(8L)  // 4개 해상도 × 2개 서비스
+                    .expectNext(4L)  // 4개 해상도 × 1개 서비스
                     .verifyComplete();
 
             verify(regionalCacheService, times(4)).evictByH3Index(anyString());
-            verify(markerCacheService, times(4)).evictByH3Index(anyString());
         }
 
         @Test
@@ -104,7 +98,6 @@ class CacheEvictionServiceTest {
                     .verifyComplete();
 
             verify(regionalCacheService, never()).evictByH3Index(anyString());
-            verify(markerCacheService, never()).evictByH3Index(anyString());
         }
 
         @Test
@@ -129,7 +122,6 @@ class CacheEvictionServiceTest {
                     .verifyComplete();
 
             verify(regionalCacheService, never()).evictByH3Index(anyString());
-            verify(markerCacheService, never()).evictByH3Index(anyString());
         }
     }
 
@@ -139,23 +131,21 @@ class CacheEvictionServiceTest {
 
         @Test
         @DisplayName("특정 H3 인덱스의 캐시를 무효화한다")
-        void evictCachesForH3Index_evictsBothServices() {
+        void evictCachesForH3Index_evictsRegionalCache() {
             // given
             String h3Index = "8530e1d9fffffff";
 
             given(regionalCacheService.evictByH3Index(h3Index)).willReturn(Mono.just(2L));
-            given(markerCacheService.evictByH3Index(h3Index)).willReturn(Mono.just(3L));
 
             // when
             Mono<Long> result = cacheEvictionService.evictCachesForH3Index(h3Index);
 
             // then
             StepVerifier.create(result)
-                    .expectNext(5L)
+                    .expectNext(2L)
                     .verifyComplete();
 
             verify(regionalCacheService).evictByH3Index(h3Index);
-            verify(markerCacheService).evictByH3Index(h3Index);
         }
     }
 }

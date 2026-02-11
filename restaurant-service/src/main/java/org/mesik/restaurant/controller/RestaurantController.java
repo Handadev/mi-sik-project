@@ -2,17 +2,14 @@ package org.mesik.restaurant.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.mesik.restaurant.dto.request.MarkerSearchRequest;
 import org.mesik.restaurant.dto.request.PopularRequest;
 import org.mesik.restaurant.dto.request.SearchRequest;
 import org.mesik.restaurant.dto.request.ViewportSearchRequest;
 import org.mesik.restaurant.dto.response.ApiResponse;
 import org.mesik.restaurant.dto.response.CategoryResponse;
 import org.mesik.restaurant.dto.response.MainCategoryResponse;
-import org.mesik.restaurant.dto.response.MarkerListResponse;
 import org.mesik.restaurant.dto.response.RestaurantListResponse;
 import org.mesik.restaurant.dto.response.RestaurantResponse;
-import org.mesik.restaurant.service.MarkerService;
 import org.mesik.restaurant.service.RestaurantService;
 import org.mesik.restaurant.service.ViewportService;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +27,6 @@ import java.util.List;
 public class RestaurantController {
 
     private final RestaurantService restaurantService;
-    private final MarkerService markerService;
     private final ViewportService viewportService;
 
     @GetMapping("/{id}")
@@ -62,13 +58,6 @@ public class RestaurantController {
     public Mono<ResponseEntity<ApiResponse<RestaurantListResponse>>> getPopularRestaurants(
             @Valid PopularRequest request) {
         return restaurantService.getPopular(request)
-                .map(result -> ResponseEntity.ok(ApiResponse.success(result)));
-    }
-
-    @GetMapping("/markers")
-    public Mono<ResponseEntity<ApiResponse<MarkerListResponse>>> getMarkers(
-            @Valid MarkerSearchRequest request) {
-        return markerService.getMarkers(request)
                 .map(result -> ResponseEntity.ok(ApiResponse.success(result)));
     }
 

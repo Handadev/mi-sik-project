@@ -105,6 +105,19 @@ public class H3Util {
     }
 
     /**
+     * 지도 줌 레벨을 H3 해상도로 변환합니다.
+     *
+     * @param zoom 지도 줌 레벨
+     * @return H3 해상도 (5-8)
+     */
+    public static int zoomToResolution(int zoom) {
+        if (zoom <= 9) return 5;
+        if (zoom <= 12) return 6;
+        if (zoom <= 14) return 7;
+        return 8;
+    }
+
+    /**
      * H3 인덱스의 해상도를 반환합니다.
      *
      * @param h3Index H3 인덱스

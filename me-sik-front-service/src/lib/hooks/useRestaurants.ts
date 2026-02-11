@@ -9,7 +9,6 @@ import {
   getPopularRestaurants,
   getViewportRestaurants,
   getRestaurantById,
-  getMapMarkers,
 } from '@/lib/api/restaurant'
 import type {
   SearchParams,
@@ -18,8 +17,6 @@ import type {
   CategoryResponse,
   MainCategoryResponse,
   Restaurant,
-  MarkerListResponse,
-  MarkerSearchParams,
   ViewportSearchParams,
 } from '@/types/restaurant'
 
@@ -32,8 +29,6 @@ export const restaurantKeys = {
   detail: (id: string) => [...restaurantKeys.details(), id] as const,
   popular: (params?: PopularParams) =>
     [...restaurantKeys.all, 'popular', params] as const,
-  markers: (params: MarkerSearchParams) =>
-    [...restaurantKeys.all, 'markers', params] as const,
   viewport: (params: ViewportSearchParams) =>
     [...restaurantKeys.all, 'viewport', params] as const,
   categories: () => [...restaurantKeys.all, 'categories'] as const,
@@ -84,26 +79,6 @@ export function useViewportRestaurants(params: ViewportSearchParams | null) {
     queryFn: () => getViewportRestaurants(params!),
     enabled: !!params && !!params.swLat && !!params.neLat,
     staleTime: 30 * 1000,
-  })
-}
-
-/**
- * 지도 마커 데이터를 조회하는 훅.
- * 줌 레벨에 따라 H3 캐시를 활용하여 효율적으로 마커를 조회합니다.
- *
- * @param params 위치 및 줌 레벨 파라미터
- * @param options 추가 옵션
- * @returns 마커 목록 쿼리 결과
- */
-export function useMapMarkers(
-  params: MarkerSearchParams,
-  options?: { enabled?: boolean }
-) {
-  return useQuery<MarkerListResponse>({
-    queryKey: restaurantKeys.markers(params),
-    queryFn: () => getMapMarkers(params),
-    enabled: options?.enabled !== false && !!params.lat && !!params.lng,
-    staleTime: 30 * 1000, // 30초간 캐시 (지도 이동이 빈번하므로 짧게)
   })
 }
 

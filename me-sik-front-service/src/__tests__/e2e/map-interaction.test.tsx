@@ -58,19 +58,13 @@ const mockRestaurants: Restaurant[] = [
 
 // Mock hooks
 const mockUseGeolocation = jest.fn()
-const mockUseMapMarkers = jest.fn()
 const mockUseViewportRestaurants = jest.fn()
 const mockUseSearchRestaurants = jest.fn()
-const mockRefetchMarkers = jest.fn()
 const mockRefetchRestaurants = jest.fn()
 
 jest.mock('@/lib/hooks/useGeolocation', () => ({
   useGeolocation: () => mockUseGeolocation(),
   DEFAULT_POSITION: { lat: 37.5665, lng: 126.978 },
-}))
-
-jest.mock('@/lib/hooks/map/useMapMarkers', () => ({
-  useMapMarkers: (params: unknown) => mockUseMapMarkers(params),
 }))
 
 jest.mock('@/lib/hooks/useRestaurants', () => ({
@@ -162,6 +156,7 @@ jest.mock('next/dynamic', () => {
         React.useEffect(() => {
           const mockMap = {
             getCenter: () => ({ y: 37.5665, x: 126.978 }),
+            getZoom: () => 14,
             panTo: jest.fn(),
             setCenter: jest.fn(),
             getBounds: () => ({
@@ -267,20 +262,6 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
       isLoading: false,
       error: null,
       retry: jest.fn(),
-    })
-
-    mockUseMapMarkers.mockReturnValue({
-      markers: [],
-      clusterMarkers: mockRestaurants.map((r) => ({
-        id: r.id,
-        lat: r.coordinates.latitude,
-        lng: r.coordinates.longitude,
-        title: r.name,
-      })),
-      isLoading: false,
-      isError: false,
-      error: null,
-      refetch: mockRefetchMarkers,
     })
 
     mockUseViewportRestaurants.mockReturnValue({

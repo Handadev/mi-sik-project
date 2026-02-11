@@ -8,12 +8,6 @@ jest.mock('@/lib/hooks/useGeolocation', () => ({
   DEFAULT_POSITION: { lat: 37.5665, lng: 126.978 },
 }))
 
-// Mock useMapMarkers hook
-const mockUseMapMarkers = jest.fn()
-jest.mock('@/lib/hooks/map/useMapMarkers', () => ({
-  useMapMarkers: (params: unknown) => mockUseMapMarkers(params),
-}))
-
 // Mock useRestaurants hooks
 const mockUseViewportRestaurants = jest.fn()
 const mockUseSearchRestaurants = jest.fn()
@@ -164,13 +158,6 @@ describe('HomePage', () => {
       error: null,
       retry: jest.fn(),
     })
-    mockUseMapMarkers.mockReturnValue({
-      clusterMarkers: [],
-      isLoading: false,
-      isError: false,
-      error: null,
-      refetch: jest.fn(),
-    })
     mockUseViewportRestaurants.mockReturnValue({
       data: { restaurants: mockRestaurants, pageInfo: { page: 0, size: 20, totalElements: 2, totalPages: 1, hasNext: false, hasPrevious: false } },
       isLoading: false,
@@ -212,37 +199,6 @@ describe('HomePage', () => {
       expect(mockUseGeolocation).toHaveBeenCalled()
     })
 
-    it('현재 위치로 useMapMarkers에 center를 전달한다', () => {
-      const currentPosition = { lat: 37.1234, lng: 127.5678 }
-      mockUseGeolocation.mockReturnValue({
-        position: currentPosition,
-        isLoading: false,
-        error: null,
-        retry: jest.fn(),
-      })
-
-      render(<HomePage />)
-
-      expect(mockUseMapMarkers).toHaveBeenCalledWith(
-        expect.objectContaining({ center: currentPosition })
-      )
-    })
-
-    it('위치 조회 실패 시 기본 위치(서울 시청)를 사용한다', () => {
-      mockUseGeolocation.mockReturnValue({
-        position: { lat: 37.5665, lng: 126.978 },
-        isLoading: false,
-        error: { code: 1, message: 'Permission denied' },
-        retry: jest.fn(),
-      })
-
-      render(<HomePage />)
-
-      expect(mockUseMapMarkers).toHaveBeenCalledWith(
-        expect.objectContaining({ center: { lat: 37.5665, lng: 126.978 } })
-      )
-    })
-
     it('위치 조회 중에도 지도를 표시한다 (기본 위치)', () => {
       mockUseGeolocation.mockReturnValue({
         position: null,
@@ -254,31 +210,6 @@ describe('HomePage', () => {
       render(<HomePage />)
 
       expect(screen.getByTestId('map-container')).toBeInTheDocument()
-    })
-
-    it('useMapMarkers에 bounds를 전달하지 않는다', () => {
-      render(<HomePage />)
-
-      expect(mockUseMapMarkers).toHaveBeenCalledWith(
-        expect.not.objectContaining({ bounds: expect.anything() })
-      )
-    })
-
-    it('위치가 아직 없으면 useMapMarkers는 비활성화된다', () => {
-      mockUseGeolocation.mockReturnValue({
-        position: null,
-        isLoading: true,
-        error: null,
-        retry: jest.fn(),
-      })
-
-      render(<HomePage />)
-
-      expect(mockUseMapMarkers).toHaveBeenCalledWith(
-        expect.objectContaining({
-          enabled: false,
-        })
-      )
     })
   })
 
