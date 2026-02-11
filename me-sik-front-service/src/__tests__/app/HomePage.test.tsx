@@ -21,6 +21,7 @@ jest.mock('@/lib/hooks/useRestaurants', () => ({
   useViewportRestaurants: (params: unknown) => mockUseViewportRestaurants(params),
   useSearchRestaurants: (params: unknown) => mockUseSearchRestaurants(params),
   usePrefetchRestaurantDetail: () => jest.fn(),
+  useRestaurantDetail: () => ({ data: undefined, isLoading: false }),
 }))
 
 // Mock useDebounce hook
@@ -355,29 +356,22 @@ describe('HomePage', () => {
   })
 
   describe('카테고리 필터', () => {
-    it('카테고리 클릭 시 해당 카테고리로 API 호출한다', () => {
+    it('초기 로드 시 mapBounds 기반으로 viewport API가 호출된다', () => {
       render(<HomePage />)
-      // FloatingCategoryFilter에서 한식 탭 클릭
-      const koreanTab = screen.getByRole('tab', { name: '한식' })
 
-      fireEvent.click(koreanTab)
-
-      // 한식 카테고리('KOREAN')로 API 호출되는지 확인
-      expect(mockUseViewportRestaurants).toHaveBeenCalledWith(
-        expect.objectContaining({ mainCategory: 'KOREAN' })
+      // 초기 로드: mapBounds가 있으므로 activeViewportParams가 자동 설정됨
+      expect(mockUseViewportRestaurants).toHaveBeenLastCalledWith(
+        expect.objectContaining({ swLat: 37.5, neLat: 37.6, mainCategory: undefined })
       )
     })
 
-    it('전체 카테고리 선택 시 category를 undefined로 API 호출한다', () => {
+    it('카테고리 변경만으로는 viewport params가 갱신되지 않는다 (버튼 클릭 필요)', () => {
       render(<HomePage />)
 
-      // 먼저 한식 선택
+      // 한식 선택
       fireEvent.click(screen.getByRole('tab', { name: '한식' }))
 
-      // 전체 선택
-      fireEvent.click(screen.getByRole('tab', { name: '전체' }))
-
-      // mainCategory가 undefined로 API 호출되는지 확인
+      // 초기 로드 params가 유지됨 (mainCategory가 KOREAN으로 변경되지 않음)
       expect(mockUseViewportRestaurants).toHaveBeenLastCalledWith(
         expect.objectContaining({ mainCategory: undefined })
       )

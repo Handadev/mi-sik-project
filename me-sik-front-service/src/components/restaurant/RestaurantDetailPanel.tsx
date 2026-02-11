@@ -6,6 +6,8 @@ import Image from 'next/image'
 import { X, Star, MapPin, Phone, Clock, Leaf, Share2, Heart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useRestaurantDetail } from '@/lib/hooks/useRestaurants'
 import { cn } from '@/lib/utils'
 import { formatPrice, formatRating, formatDistance, formatBusinessHours } from '@/lib/utils/format'
 import type { Restaurant } from '@/types/restaurant'
@@ -39,6 +41,14 @@ export function RestaurantDetailPanel({
   onClose,
   className,
 }: RestaurantDetailPanelProps) {
+  // MongoDB에서 상세 정보 조회
+  const { data: detailedRestaurant, isLoading: isDetailLoading } = useRestaurantDetail(
+    isOpen && restaurant ? restaurant.id : ''
+  )
+
+  // 상세 조회 데이터 우선, 없으면 전달받은 데이터 사용
+  const displayData = detailedRestaurant ?? restaurant
+
   // ESC 키로 닫기
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -57,7 +67,7 @@ export function RestaurantDetailPanel({
   }, [isOpen, handleKeyDown])
 
   // 렌더링 조건 확인
-  if (!isOpen || !restaurant) {
+  if (!isOpen || !displayData) {
     return null
   }
 
@@ -73,7 +83,7 @@ export function RestaurantDetailPanel({
     menu,
     distance,
     imageUrl,
-  } = restaurant
+  } = displayData
 
   const userScore = score?.sikSin?.userScore
   const blueRibbon = score?.blueRibbon
@@ -187,24 +197,43 @@ export function RestaurantDetailPanel({
             <MapPin className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" />
             <span>{address}</span>
           </div>
-          {phone && (
+          {isDetailLoading && !phone ? (
+            <div className="flex items-center gap-3 text-sm">
+              <Phone className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+          ) : phone ? (
             <div className="flex items-center gap-3 text-sm">
               <Phone className="h-4 w-4 text-muted-foreground flex-shrink-0" />
               <a href={`tel:${phone}`} className="hover:underline">
                 {phone}
               </a>
             </div>
-          )}
-          {operatingHour && (
+          ) : null}
+          {isDetailLoading && !operatingHour ? (
+            <div className="flex items-center gap-3 text-sm">
+              <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          ) : operatingHour ? (
             <div className="flex items-center gap-3 text-sm">
               <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
               <span>{formatBusinessHours(operatingHour.open, operatingHour.close)}</span>
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* 메뉴 */}
-        {menus.length > 0 && (
+        {isDetailLoading && menus.length === 0 ? (
+          <div className="p-4 border-b">
+            <h3 className="font-semibold mb-3">메뉴</h3>
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          </div>
+        ) : menus.length > 0 ? (
           <div className="p-4 border-b">
             <h3 className="font-semibold mb-3">메뉴</h3>
             <ul className="space-y-2">
@@ -216,7 +245,7 @@ export function RestaurantDetailPanel({
               ))}
             </ul>
           </div>
-        )}
+        ) : null}
 
         {/* 음식 태그 */}
         {foodTypes.length > 0 && (
