@@ -101,9 +101,19 @@ export default function HomePage() {
   // 현재 위치 조회
   const { position, isLoading: isLocationLoading } = useGeolocation()
 
-  // 지도 중심 좌표 (위치 조회 완료 전까지 기본 위치 사용)
-  const mapCenter = useMemo(() => {
+  // MapContainer 초기화용 중심 좌표 (geolocation 기반, 지도 팬 시 변경 안 됨)
+  const initialMapCenter = useMemo(() => {
     return position ?? DEFAULT_POSITION
+  }, [position])
+
+  // 실제 지도 뷰 상태 (팬/줌 시 갱신 → useMapMarkers 트리거)
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>(DEFAULT_POSITION)
+
+  // geolocation 결과로 초기 mapCenter 동기화
+  useEffect(() => {
+    if (position) {
+      setMapCenter(position)
+    }
   }, [position])
 
   // 뷰포트 기반 음식점 목록/마커 조회 (초기 로드 + 버튼 클릭 시 트리거)
@@ -195,10 +205,15 @@ export default function HomePage() {
   const handleMapReady = useCallback((map: naver.maps.Map) => {
     mapRef.current = map
 
+    // 초기 지도 뷰 상태 동기화
+    const center = map.getCenter()
+    const initialCenter = { lat: center.y, lng: center.x }
+    setMapCenter(initialCenter)
+    setMapZoom(map.getZoom())
+
     // 초기 검색 중심 설정
     if (!lastSearchCenterRef.current) {
-      const center = map.getCenter()
-      setLastSearchCenter({ lat: center.y, lng: center.x })
+      setLastSearchCenter(initialCenter)
     }
 
     // 초기 bounds + 목록 즉시 로드 (idle 이벤트 대기 없이)
@@ -274,7 +289,7 @@ export default function HomePage() {
     }
   }, [displayRestaurants, openDetailPanel])
 
-  // 지도 이동 완료 핸들러 → bounds 업데이트 + 500m 초과 시 "여기 음식점 보기" 버튼 표시
+  // 지도 이동 완료 핸들러 → bounds/center/zoom 업데이트 + 500m 초과 시 "여기 음식점 보기" 버튼 표시
   // (ref 사용으로 콜백 참조 안정화 → MapContainer 재생성 방지)
   const handleBoundsChanged = useCallback((bounds: naver.maps.Bounds) => {
     if (!mapRef.current) return
@@ -290,9 +305,13 @@ export default function HomePage() {
     }
     setMapBounds(newBounds)
 
-    // "여기 음식점 보기" 버튼 로직
+    // 지도 뷰 상태 동기화 (→ useMapMarkers 트리거)
     const newCenter = mapRef.current.getCenter()
     const currentCenter = { lat: newCenter.y, lng: newCenter.x }
+    setMapCenter(currentCenter)
+    setMapZoom(mapRef.current.getZoom())
+
+    // "여기 음식점 보기" 버튼 로직
     if (lastSearchCenterRef.current && isDistanceExceeded(lastSearchCenterRef.current, currentCenter, SEARCH_DISTANCE_THRESHOLD)) {
       setShouldRefreshMarkers(true)
     }
@@ -362,36 +381,44 @@ export default function HomePage() {
           <HomeRecommendations />
         </div>
 
-        {/* 레스토랑 목록 */}
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="mb-4 flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
-                {isLoading
-                  ? '맛집 검색 중...'
-                  : shouldSearch
-                    ? `"${debouncedQuery}" 검색 결과 ${displayRestaurants.length}개`
-                    : `${displayRestaurants.length}개의 맛집`}
-              </span>
-              <SortDropdown value={sortBy} onChange={setSortBy} />
-            </div>
-            <FilterChips activeFilters={activeFilters} onToggle={handleFilterToggle} />
+        {/* 필터 (스크롤 영역 밖) */}
+        <div className="flex flex-col gap-2 px-4 pt-4 pb-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">
+              {isLoading
+                ? '맛집 검색 중...'
+                : shouldSearch
+                  ? `"${debouncedQuery}" 검색 결과 ${displayRestaurants.length}개`
+                  : `${displayRestaurants.length}개의 맛집`}
+            </span>
+            <SortDropdown value={sortBy} onChange={setSortBy} />
           </div>
+          <FilterChips activeFilters={activeFilters} onToggle={handleFilterToggle} />
+        </div>
+
+        {/* 레스토랑 목록 (스크롤 영역) */}
+        <div className="relative min-h-0 flex-1">
           {error ? (
-            <ErrorState onRetry={() => refetch()} />
+            <div className="p-4">
+              <ErrorState onRetry={() => refetch()} />
+            </div>
           ) : isLoading ? (
-            <RestaurantListSkeleton count={5} />
+            <div className="p-4">
+              <RestaurantListSkeleton count={5} />
+            </div>
           ) : displayRestaurants.length === 0 ? (
-            shouldSearch ? (
-              <FilterEmptyState
-                message={`"${debouncedQuery}"에 대한 검색 결과가 없어요`}
-                onReset={handleResetSearch}
-              />
-            ) : (
-              <EmptyState />
-            )
+            <div className="p-4">
+              {shouldSearch ? (
+                <FilterEmptyState
+                  message={`"${debouncedQuery}"에 대한 검색 결과가 없어요`}
+                  onReset={handleResetSearch}
+                />
+              ) : (
+                <EmptyState />
+              )}
+            </div>
           ) : (
-            <Suspense fallback={<RestaurantListSkeleton count={5} />}>
+            <Suspense fallback={<div className="p-4"><RestaurantListSkeleton count={5} /></div>}>
               <RestaurantList
                 ref={listRef}
                 restaurants={displayRestaurants}
@@ -400,13 +427,14 @@ export default function HomePage() {
                 hoveredId={hoveredRestaurantId}
                 onCardClick={handleCardClick}
                 onCardHover={handleCardHover}
+                className="h-full"
               />
             </Suspense>
           )}
 
-          {/* 페이지네이션 */}
+          {/* 페이지네이션 - 리스트 위에 오버레이 */}
           {showPagination && (
-            <nav aria-label="페이지네이션" className="flex items-center justify-center gap-2 border-t pt-3">
+            <nav aria-label="페이지네이션" className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-2 border-t bg-background px-4 py-3 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.08)]">
               <button
                 onClick={() => setViewportPage((p) => p - 1)}
                 disabled={!pageInfo.hasPrevious}
@@ -446,8 +474,8 @@ export default function HomePage() {
         />
         <MapContainer
           className="h-full w-full"
-          center={mapCenter}
-          zoom={mapZoom}
+          center={initialMapCenter}
+          zoom={DEFAULT_ZOOM}
           onMapReady={handleMapReady}
           onBoundsChanged={handleBoundsChanged}
         >
