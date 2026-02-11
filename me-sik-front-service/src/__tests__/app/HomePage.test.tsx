@@ -165,7 +165,6 @@ describe('HomePage', () => {
       retry: jest.fn(),
     })
     mockUseMapMarkers.mockReturnValue({
-      markers: [],
       clusterMarkers: [],
       isLoading: false,
       isError: false,
@@ -173,14 +172,14 @@ describe('HomePage', () => {
       refetch: jest.fn(),
     })
     mockUseViewportRestaurants.mockReturnValue({
-      data: { restaurants: mockRestaurants, pageInfo: { hasNext: false, totalElements: 2 } },
+      data: { restaurants: mockRestaurants, pageInfo: { page: 0, size: 20, totalElements: 2, totalPages: 1, hasNext: false, hasPrevious: false } },
       isLoading: false,
       isError: false,
       error: null,
       refetch: jest.fn(),
     })
     mockUseSearchRestaurants.mockReturnValue({
-      data: { restaurants: [], pageInfo: { hasNext: false, totalElements: 0 } },
+      data: { restaurants: [], pageInfo: { page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false } },
       isLoading: false,
       isError: false,
       error: null,
@@ -231,7 +230,7 @@ describe('HomePage', () => {
 
     it('위치 조회 실패 시 기본 위치(서울 시청)를 사용한다', () => {
       mockUseGeolocation.mockReturnValue({
-        position: { lat: 37.5665, lng: 126.978 }, // 에러 시 기본 위치 반환
+        position: { lat: 37.5665, lng: 126.978 },
         isLoading: false,
         error: { code: 1, message: 'Permission denied' },
         retry: jest.fn(),
@@ -257,21 +256,11 @@ describe('HomePage', () => {
       expect(screen.getByTestId('map-container')).toBeInTheDocument()
     })
 
-    it('현재 위치 기반으로 useMapMarkers를 호출한다', () => {
-      const currentPosition = { lat: 37.1234, lng: 127.5678 }
-      mockUseGeolocation.mockReturnValue({
-        position: currentPosition,
-        isLoading: false,
-        error: null,
-        retry: jest.fn(),
-      })
-
+    it('useMapMarkers에 bounds를 전달하지 않는다', () => {
       render(<HomePage />)
 
       expect(mockUseMapMarkers).toHaveBeenCalledWith(
-        expect.objectContaining({
-          center: currentPosition,
-        })
+        expect.not.objectContaining({ bounds: expect.anything() })
       )
     })
 
@@ -306,7 +295,6 @@ describe('HomePage', () => {
 
     it('카테고리 필터를 렌더링한다', () => {
       render(<HomePage />)
-      // FloatingCategoryFilter가 탭리스트로 렌더링됨
       expect(screen.getByRole('tablist', { name: '카테고리 필터' })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: '전체' })).toBeInTheDocument()
       expect(screen.getByRole('tab', { name: '한식' })).toBeInTheDocument()
@@ -348,7 +336,6 @@ describe('HomePage', () => {
       render(<HomePage />)
       const searchButton = screen.getByRole('button', { name: '검색' })
 
-      // 폼 제출 시 에러 없이 동작해야 함
       expect(() => {
         fireEvent.click(searchButton)
       }).not.toThrow()
@@ -359,7 +346,6 @@ describe('HomePage', () => {
     it('초기 로드 시 mapBounds 기반으로 viewport API가 호출된다', () => {
       render(<HomePage />)
 
-      // 초기 로드: mapBounds가 있으므로 activeViewportParams가 자동 설정됨
       expect(mockUseViewportRestaurants).toHaveBeenLastCalledWith(
         expect.objectContaining({ swLat: 37.5, neLat: 37.6, mainCategory: undefined })
       )
@@ -368,10 +354,8 @@ describe('HomePage', () => {
     it('카테고리 변경만으로는 viewport params가 갱신되지 않는다 (버튼 클릭 필요)', () => {
       render(<HomePage />)
 
-      // 한식 선택
       fireEvent.click(screen.getByRole('tab', { name: '한식' }))
 
-      // 초기 로드 params가 유지됨 (mainCategory가 KOREAN으로 변경되지 않음)
       expect(mockUseViewportRestaurants).toHaveBeenLastCalledWith(
         expect.objectContaining({ mainCategory: undefined })
       )
@@ -380,10 +364,85 @@ describe('HomePage', () => {
     it('API에서 반환된 레스토랑 목록을 표시한다', () => {
       render(<HomePage />)
 
-      // mock 데이터의 레스토랑이 표시되는지 확인
       expect(screen.getByText('2개의 맛집')).toBeInTheDocument()
       expect(screen.getByText('테스트 한식당')).toBeInTheDocument()
       expect(screen.getByText('테스트 일식당')).toBeInTheDocument()
+    })
+  })
+
+  describe('페이지네이션', () => {
+    it('totalPages > 1이면 페이지네이션을 표시한다', () => {
+      mockUseViewportRestaurants.mockReturnValue({
+        data: {
+          restaurants: mockRestaurants,
+          pageInfo: { page: 0, size: 50, totalElements: 120, totalPages: 3, hasNext: true, hasPrevious: false },
+        },
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      })
+
+      render(<HomePage />)
+
+      expect(screen.getByRole('navigation', { name: '페이지네이션' })).toBeInTheDocument()
+      expect(screen.getByText('1 / 3')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '이전' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: '다음' })).toBeEnabled()
+    })
+
+    it('totalPages가 1이면 페이지네이션을 표시하지 않는다', () => {
+      render(<HomePage />)
+
+      expect(screen.queryByRole('navigation', { name: '페이지네이션' })).not.toBeInTheDocument()
+    })
+
+    it('다음 버튼 클릭 시 page가 증가한다', () => {
+      mockUseViewportRestaurants.mockReturnValue({
+        data: {
+          restaurants: mockRestaurants,
+          pageInfo: { page: 0, size: 50, totalElements: 120, totalPages: 3, hasNext: true, hasPrevious: false },
+        },
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      })
+
+      render(<HomePage />)
+
+      fireEvent.click(screen.getByRole('button', { name: '다음' }))
+
+      // useViewportRestaurants가 page=1로 호출됨
+      expect(mockUseViewportRestaurants).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1 })
+      )
+    })
+
+    it('검색 중에는 페이지네이션을 표시하지 않는다', () => {
+      mockUseViewportRestaurants.mockReturnValue({
+        data: {
+          restaurants: mockRestaurants,
+          pageInfo: { page: 0, size: 50, totalElements: 120, totalPages: 3, hasNext: true, hasPrevious: false },
+        },
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      })
+      mockUseSearchRestaurants.mockReturnValue({
+        data: { restaurants: [mockRestaurants[0]], pageInfo: { page: 0, size: 20, totalElements: 1, totalPages: 1, hasNext: false, hasPrevious: false } },
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: jest.fn(),
+      })
+
+      render(<HomePage />)
+      const searchInput = screen.getByPlaceholderText('맛집 검색...')
+      fireEvent.change(searchInput, { target: { value: '맛집' } })
+
+      expect(screen.queryByRole('navigation', { name: '페이지네이션' })).not.toBeInTheDocument()
     })
   })
 
@@ -406,7 +465,6 @@ describe('HomePage', () => {
       mockMapStoreState.isDetailPanelOpen = false
       mockMapStoreState.selectedRestaurant = null
       render(<HomePage />)
-      // RestaurantDetailPanel은 isOpen=false일 때 null 반환
       expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     })
 
@@ -421,7 +479,7 @@ describe('HomePage', () => {
   describe('빈 상태 처리', () => {
     it('레스토랑이 없으면 EmptyState를 표시한다', () => {
       mockUseViewportRestaurants.mockReturnValue({
-        data: { restaurants: [], pageInfo: { hasNext: false, totalElements: 0 } },
+        data: { restaurants: [], pageInfo: { page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false } },
         isLoading: false,
         isError: false,
         error: null,
@@ -454,7 +512,7 @@ describe('HomePage', () => {
         },
       ]
       mockUseSearchRestaurants.mockReturnValue({
-        data: { restaurants: searchResults, pageInfo: { hasNext: false, totalElements: 1 } },
+        data: { restaurants: searchResults, pageInfo: { page: 0, size: 20, totalElements: 1, totalPages: 1, hasNext: false, hasPrevious: false } },
         isLoading: false,
         isError: false,
         error: null,
@@ -465,14 +523,13 @@ describe('HomePage', () => {
       const searchInput = screen.getByPlaceholderText('맛집 검색...')
       fireEvent.change(searchInput, { target: { value: '맛집' } })
 
-      // 검색 결과 표시 (디바운스가 모킹되어 즉시 반영됨)
       expect(screen.getByText('"맛집" 검색 결과 1개')).toBeInTheDocument()
       expect(screen.getByText('검색된 맛집')).toBeInTheDocument()
     })
 
     it('검색 결과가 없으면 FilterEmptyState를 표시한다', () => {
       mockUseSearchRestaurants.mockReturnValue({
-        data: { restaurants: [], pageInfo: { hasNext: false, totalElements: 0 } },
+        data: { restaurants: [], pageInfo: { page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false } },
         isLoading: false,
         isError: false,
         error: null,
@@ -489,7 +546,7 @@ describe('HomePage', () => {
 
     it('필터 초기화 버튼 클릭 시 검색어가 초기화된다', () => {
       mockUseSearchRestaurants.mockReturnValue({
-        data: { restaurants: [], pageInfo: { hasNext: false, totalElements: 0 } },
+        data: { restaurants: [], pageInfo: { page: 0, size: 20, totalElements: 0, totalPages: 0, hasNext: false, hasPrevious: false } },
         isLoading: false,
         isError: false,
         error: null,

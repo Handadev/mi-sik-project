@@ -28,6 +28,12 @@ import { DEFAULT_ZOOM } from '@/lib/map'
 /** 새 검색 트리거 거리 임계값 (미터) */
 const SEARCH_DISTANCE_THRESHOLD = 500
 
+/** 줌 레벨에 따른 viewport API size 결정 */
+function getViewportSize(zoom: number): number {
+  if (zoom <= 12) return 20
+  return 50
+}
+
 // 지도 컴포넌트 동적 임포트 (SSR 비활성화)
 const MapContainer = dynamic(
   () => import('@/components/map/MapContainer'),
@@ -65,6 +71,7 @@ export default function HomePage() {
   const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM)
   const [sortBy, setSortBy] = useState<SortValue>('distance')
   const [activeFilters, setActiveFilters] = useState<FilterValue[]>([])
+  const [viewportPage, setViewportPage] = useState(0)
 
   // Refs
   const mapRef = useRef<naver.maps.Map | null>(null)
@@ -101,21 +108,28 @@ export default function HomePage() {
 
   // 뷰포트 기반 음식점 목록/마커 조회 (초기 로드 + 버튼 클릭 시 트리거)
   const mainCategory = CATEGORY_TO_MAIN[selectedCategory]
-  const [activeMarkerBounds, setActiveMarkerBounds] = useState<MapBounds | null>(null)
   const [activeViewportParams, setActiveViewportParams] = useState<ViewportSearchParams | null>(null)
 
-  // 위경도 기반 음식점 마커 조회
+  // 위경도 기반 음식점 마커 조회 (항상 markers API만 사용)
   const {
-    markers,
     clusterMarkers,
     isLoading: isMarkersLoading,
   } = useMapMarkers({
     center: mapCenter,
     zoom: mapZoom,
-    bounds: activeMarkerBounds,
-    enabled: !!position, // 위치가 있을 때만 API 호출
+    enabled: !!position,
   })
   const initialListLoadDone = useRef(false)
+
+  // viewport 쿼리 파라미터 (size, page 포함)
+  const viewportQueryParams = useMemo(() => {
+    if (!activeViewportParams) return null
+    return {
+      ...activeViewportParams,
+      size: getViewportSize(mapZoom),
+      page: viewportPage,
+    }
+  }, [activeViewportParams, viewportPage, mapZoom])
 
   // 콜백 안정화용 refs 동기화
   lastSearchCenterRef.current = lastSearchCenter
@@ -126,12 +140,10 @@ export default function HomePage() {
   useEffect(() => {
     if (mapBounds && !initialListLoadDone.current) {
       initialListLoadDone.current = true
-      setActiveMarkerBounds(mapBounds)
       setActiveViewportParams({
         ...mapBounds,
         zoom: mapZoom,
         mainCategory,
-        size: 20,
       })
     }
   }, [mapBounds, mapZoom, mainCategory])
@@ -141,7 +153,7 @@ export default function HomePage() {
     isLoading: isRestaurantsLoading,
     error: restaurantsError,
     refetch: refetchRestaurants,
-  } = useViewportRestaurants(activeViewportParams)
+  } = useViewportRestaurants(viewportQueryParams)
 
   // 검색 API (디바운스된 쿼리로 호출)
   const {
@@ -201,13 +213,11 @@ export default function HomePage() {
         neLng: ne.lng(),
       }
       setMapBounds(initialBounds)
-      setActiveMarkerBounds(initialBounds)
       initialListLoadDone.current = true
       setActiveViewportParams({
         ...initialBounds,
         zoom: mapZoomRef.current,
         mainCategory: mainCategoryRef.current,
-        size: 20,
       })
     }
   }, [setLastSearchCenter, setMapBounds])
@@ -240,7 +250,7 @@ export default function HomePage() {
       // 목록에서 해당 항목으로 스크롤
       listRef.current?.scrollToItem(restaurant.id)
     } else {
-      // 줌 < 13 등에서 마커만 있고 목록에 없는 경우
+      // 마커만 있고 목록에 없는 경우
       openDetailPanel({
         id: markerData.id,
         name: markerData.title ?? '',
@@ -306,20 +316,25 @@ export default function HomePage() {
       neLng: ne.lng(),
     }
     setMapBounds(newBounds)
-    setActiveMarkerBounds(newBounds)
 
     // 목록 조회용 파라미터 설정 (이것이 useViewportRestaurants 트리거)
     setActiveViewportParams({
       ...newBounds,
       zoom: mapZoom,
       mainCategory,
-      size: 20,
     })
+
+    // 페이지 리셋
+    setViewportPage(0)
 
     // 검색 중심 업데이트
     setLastSearchCenter(newCenter)
     setShouldRefreshMarkers(false)
   }, [setLastSearchCenter, setShouldRefreshMarkers, setMapBounds, mapZoom, mainCategory])
+
+  // 페이지네이션 정보
+  const pageInfo = restaurantData?.pageInfo
+  const showPagination = !shouldSearch && pageInfo && pageInfo.totalPages > 1
 
   return (
     <div className="flex h-full flex-col lg:flex-row">
@@ -387,6 +402,29 @@ export default function HomePage() {
                 onCardHover={handleCardHover}
               />
             </Suspense>
+          )}
+
+          {/* 페이지네이션 */}
+          {showPagination && (
+            <nav aria-label="페이지네이션" className="flex items-center justify-center gap-2 border-t pt-3">
+              <button
+                onClick={() => setViewportPage((p) => p - 1)}
+                disabled={!pageInfo.hasPrevious}
+                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+              >
+                이전
+              </button>
+              <span className="px-4 text-sm text-muted-foreground">
+                {viewportPage + 1} / {pageInfo.totalPages}
+              </span>
+              <button
+                onClick={() => setViewportPage((p) => p + 1)}
+                disabled={!pageInfo.hasNext}
+                className="rounded-md border px-4 py-2 text-sm disabled:opacity-50"
+              >
+                다음
+              </button>
+            </nav>
           )}
         </div>
       </div>
