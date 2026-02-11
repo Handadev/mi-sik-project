@@ -77,6 +77,7 @@ jest.mock('@/lib/hooks/useRestaurants', () => ({
   useViewportRestaurants: (params: unknown) => mockUseViewportRestaurants(params),
   useSearchRestaurants: (params: unknown) => mockUseSearchRestaurants(params),
   usePrefetchRestaurantDetail: () => jest.fn(),
+  useRestaurantDetail: () => ({ data: undefined, isLoading: false }),
 }))
 
 jest.mock('@/lib/hooks/useDebounce', () => ({
@@ -307,11 +308,12 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
       const user = userEvent.setup()
       render(<HomePage />)
 
-      // 목록에서 첫 번째 레스토랑 찾기
-      const restaurantCard = screen.getByText('맛있는 한식당')
+      // 목록에서 첫 번째 레스토랑 찾기 (article role의 카드 내 항목)
+      const restaurantCards = screen.getAllByRole('article')
+      const firstCard = restaurantCards[0]
 
       // 카드 클릭
-      await user.click(restaurantCard)
+      await user.click(firstCard)
 
       // openDetailPanel이 호출되었는지 확인
       expect(mockOpenDetailPanel).toHaveBeenCalledWith(
@@ -375,8 +377,7 @@ describe('지도-목록-상세 패널 양방향 인터랙션 E2E 테스트', () 
       const searchHereButton = await screen.findByText('여기 음식점 보기')
       await user.click(searchHereButton)
 
-      // refetch 함수들이 호출되었는지 확인
-      expect(mockRefetchMarkers).toHaveBeenCalled()
+      // activeMarkerBounds 변경으로 자동 refetch → 명시적 refetchMarkers 호출 불필요
 
       // shouldRefreshMarkers가 false로 설정되었는지 확인
       expect(mockSetShouldRefreshMarkers).toHaveBeenCalledWith(false)

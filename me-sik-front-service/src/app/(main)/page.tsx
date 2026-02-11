@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useMemo, useRef, useCallback } from 'react'
+import { Suspense, useState, useMemo, useRef, useCallback, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -20,7 +20,7 @@ import { useViewportRestaurants, useSearchRestaurants } from '@/lib/hooks/useRes
 import { useMapStore } from '@/lib/stores/mapStore'
 import { panToWithOffset, DETAIL_PANEL_OFFSET } from '@/lib/utils/map'
 import { isDistanceExceeded } from '@/lib/utils/geo'
-import type { MainCategory, Restaurant, MapBounds } from '@/types/restaurant'
+import type { MainCategory, Restaurant, MapBounds, ViewportSearchParams } from '@/types/restaurant'
 import type { RestaurantListRef } from '@/components/restaurant/RestaurantList'
 import type { ClusterMarkerData } from '@/components/map/MapCluster'
 import { DEFAULT_ZOOM } from '@/lib/map'
@@ -69,6 +69,10 @@ export default function HomePage() {
   // Refs
   const mapRef = useRef<naver.maps.Map | null>(null)
   const listRef = useRef<RestaurantListRef>(null)
+  // 콜백 안정화용 refs (MapContainer 불필요 재생성 방지)
+  const lastSearchCenterRef = useRef<{ lat: number; lng: number } | null>(null)
+  const mapZoomRef = useRef(mapZoom)
+  const mainCategoryRef = useRef<MainCategory | undefined>(undefined)
 
   // 검색어 디바운스 (300ms)
   const debouncedQuery = useDebounce(searchQuery, 300)
@@ -95,28 +99,40 @@ export default function HomePage() {
     return position ?? DEFAULT_POSITION
   }, [position])
 
+  // 뷰포트 기반 음식점 목록/마커 조회 (초기 로드 + 버튼 클릭 시 트리거)
+  const mainCategory = CATEGORY_TO_MAIN[selectedCategory]
+  const [activeMarkerBounds, setActiveMarkerBounds] = useState<MapBounds | null>(null)
+  const [activeViewportParams, setActiveViewportParams] = useState<ViewportSearchParams | null>(null)
+
   // 위경도 기반 음식점 마커 조회
   const {
     markers,
     clusterMarkers,
     isLoading: isMarkersLoading,
-    refetch: refetchMarkers,
   } = useMapMarkers({
     center: mapCenter,
     zoom: mapZoom,
-    bounds: mapBounds,
+    bounds: activeMarkerBounds,
     enabled: !!position, // 위치가 있을 때만 API 호출
   })
+  const initialListLoadDone = useRef(false)
 
-  // 뷰포트 기반 음식점 목록 조회
-  const mainCategory = CATEGORY_TO_MAIN[selectedCategory]
-  const viewportParams = useMemo(() => {
-    if (!mapBounds) return null
-    return {
-      ...mapBounds,
-      zoom: mapZoom,
-      mainCategory: mainCategory,
-      size: 20,
+  // 콜백 안정화용 refs 동기화
+  lastSearchCenterRef.current = lastSearchCenter
+  mapZoomRef.current = mapZoom
+  mainCategoryRef.current = mainCategory
+
+  // 폴백: handleMapReady에서 초기 로드 실패 시 mapBounds 변경으로 재시도
+  useEffect(() => {
+    if (mapBounds && !initialListLoadDone.current) {
+      initialListLoadDone.current = true
+      setActiveMarkerBounds(mapBounds)
+      setActiveViewportParams({
+        ...mapBounds,
+        zoom: mapZoom,
+        mainCategory,
+        size: 20,
+      })
     }
   }, [mapBounds, mapZoom, mainCategory])
 
@@ -125,7 +141,7 @@ export default function HomePage() {
     isLoading: isRestaurantsLoading,
     error: restaurantsError,
     refetch: refetchRestaurants,
-  } = useViewportRestaurants(viewportParams)
+  } = useViewportRestaurants(activeViewportParams)
 
   // 검색 API (디바운스된 쿼리로 호출)
   const {
@@ -163,14 +179,38 @@ export default function HomePage() {
     )
   }, [])
 
-  // 지도 준비 완료 핸들러
+  // 지도 준비 완료 핸들러 (ref 사용으로 콜백 참조 안정화 → MapContainer 재생성 방지)
   const handleMapReady = useCallback((map: naver.maps.Map) => {
     mapRef.current = map
+
     // 초기 검색 중심 설정
-    if (!lastSearchCenter) {
-      setLastSearchCenter(mapCenter)
+    if (!lastSearchCenterRef.current) {
+      const center = map.getCenter()
+      setLastSearchCenter({ lat: center.y, lng: center.x })
     }
-  }, [lastSearchCenter, mapCenter, setLastSearchCenter])
+
+    // 초기 bounds + 목록 즉시 로드 (idle 이벤트 대기 없이)
+    if (!initialListLoadDone.current) {
+      const bounds = map.getBounds() as naver.maps.LatLngBounds
+      const sw = bounds.getSW()
+      const ne = bounds.getNE()
+      const initialBounds: MapBounds = {
+        swLat: sw.lat(),
+        swLng: sw.lng(),
+        neLat: ne.lat(),
+        neLng: ne.lng(),
+      }
+      setMapBounds(initialBounds)
+      setActiveMarkerBounds(initialBounds)
+      initialListLoadDone.current = true
+      setActiveViewportParams({
+        ...initialBounds,
+        zoom: mapZoomRef.current,
+        mainCategory: mainCategoryRef.current,
+        size: 20,
+      })
+    }
+  }, [setLastSearchCenter, setMapBounds])
 
   // 목록 카드 클릭 핸들러 → 상세 패널 열기 + 지도 이동
   const handleCardClick = useCallback((restaurant: Restaurant) => {
@@ -199,10 +239,33 @@ export default function HomePage() {
       openDetailPanel(restaurant)
       // 목록에서 해당 항목으로 스크롤
       listRef.current?.scrollToItem(restaurant.id)
+    } else {
+      // 줌 < 13 등에서 마커만 있고 목록에 없는 경우
+      openDetailPanel({
+        id: markerData.id,
+        name: markerData.title ?? '',
+        coordinates: { latitude: markerData.lat, longitude: markerData.lng },
+        address: '',
+        phone: null,
+        foodTypes: (markerData.data as { foodTypes?: string[] })?.foodTypes ?? [],
+        mainCategory: null,
+        mainCategoryLabel: null,
+        parkingYn: null,
+        valetYn: null,
+        province: 'SEOUL',
+        score: null,
+        operatingHour: null,
+        menu: null,
+        distance: null,
+        avgRating: null,
+        reviewCount: null,
+        createdAt: '',
+      } as Restaurant)
     }
   }, [displayRestaurants, openDetailPanel])
 
   // 지도 이동 완료 핸들러 → bounds 업데이트 + 500m 초과 시 "여기 음식점 보기" 버튼 표시
+  // (ref 사용으로 콜백 참조 안정화 → MapContainer 재생성 방지)
   const handleBoundsChanged = useCallback((bounds: naver.maps.Bounds) => {
     if (!mapRef.current) return
 
@@ -220,10 +283,10 @@ export default function HomePage() {
     // "여기 음식점 보기" 버튼 로직
     const newCenter = mapRef.current.getCenter()
     const currentCenter = { lat: newCenter.y, lng: newCenter.x }
-    if (lastSearchCenter && isDistanceExceeded(lastSearchCenter, currentCenter, SEARCH_DISTANCE_THRESHOLD)) {
+    if (lastSearchCenterRef.current && isDistanceExceeded(lastSearchCenterRef.current, currentCenter, SEARCH_DISTANCE_THRESHOLD)) {
       setShouldRefreshMarkers(true)
     }
-  }, [lastSearchCenter, setShouldRefreshMarkers, setMapBounds])
+  }, [setShouldRefreshMarkers, setMapBounds])
 
   // "여기 음식점 보기" 클릭 핸들러
   const handleSearchHere = useCallback(async () => {
@@ -236,20 +299,27 @@ export default function HomePage() {
     const bounds = mapRef.current.getBounds() as naver.maps.LatLngBounds
     const sw = bounds.getSW()
     const ne = bounds.getNE()
-    setMapBounds({
+    const newBounds = {
       swLat: sw.lat(),
       swLng: sw.lng(),
       neLat: ne.lat(),
       neLng: ne.lng(),
+    }
+    setMapBounds(newBounds)
+    setActiveMarkerBounds(newBounds)
+
+    // 목록 조회용 파라미터 설정 (이것이 useViewportRestaurants 트리거)
+    setActiveViewportParams({
+      ...newBounds,
+      zoom: mapZoom,
+      mainCategory,
+      size: 20,
     })
 
-    // 검색 중심 업데이트 후 마커 재조회
+    // 검색 중심 업데이트
     setLastSearchCenter(newCenter)
     setShouldRefreshMarkers(false)
-
-    // 마커 데이터 새로고침
-    refetchMarkers()
-  }, [setLastSearchCenter, setShouldRefreshMarkers, refetchMarkers, setMapBounds])
+  }, [setLastSearchCenter, setShouldRefreshMarkers, setMapBounds, mapZoom, mainCategory])
 
   return (
     <div className="flex h-full flex-col lg:flex-row">
