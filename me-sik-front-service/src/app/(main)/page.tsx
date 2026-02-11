@@ -289,7 +289,7 @@ export default function HomePage() {
     }
   }, [displayRestaurants, openDetailPanel])
 
-  // 지도 이동 완료 핸들러 → bounds/center/zoom 업데이트 + 500m 초과 시 "여기 음식점 보기" 버튼 표시
+  // 지도 이동 완료 핸들러 → bounds 업데이트 + 500m 초과 시 "여기 음식점 보기" 버튼 표시
   // (ref 사용으로 콜백 참조 안정화 → MapContainer 재생성 방지)
   const handleBoundsChanged = useCallback((bounds: naver.maps.Bounds) => {
     if (!mapRef.current) return
@@ -305,13 +305,9 @@ export default function HomePage() {
     }
     setMapBounds(newBounds)
 
-    // 지도 뷰 상태 동기화 (→ useMapMarkers 트리거)
+    // "여기 음식점 보기" 버튼 로직
     const newCenter = mapRef.current.getCenter()
     const currentCenter = { lat: newCenter.y, lng: newCenter.x }
-    setMapCenter(currentCenter)
-    setMapZoom(mapRef.current.getZoom())
-
-    // "여기 음식점 보기" 버튼 로직
     if (lastSearchCenterRef.current && isDistanceExceeded(lastSearchCenterRef.current, currentCenter, SEARCH_DISTANCE_THRESHOLD)) {
       setShouldRefreshMarkers(true)
     }
@@ -323,6 +319,11 @@ export default function HomePage() {
 
     const center = mapRef.current.getCenter()
     const newCenter = { lat: center.y, lng: center.x }
+    const newZoom = mapRef.current.getZoom()
+
+    // 지도 뷰 상태 동기화 (→ useMapMarkers 트리거)
+    setMapCenter(newCenter)
+    setMapZoom(newZoom)
 
     // bounds 업데이트
     const bounds = mapRef.current.getBounds() as naver.maps.LatLngBounds
@@ -339,7 +340,7 @@ export default function HomePage() {
     // 목록 조회용 파라미터 설정 (이것이 useViewportRestaurants 트리거)
     setActiveViewportParams({
       ...newBounds,
-      zoom: mapZoom,
+      zoom: newZoom,
       mainCategory,
     })
 
@@ -349,7 +350,7 @@ export default function HomePage() {
     // 검색 중심 업데이트
     setLastSearchCenter(newCenter)
     setShouldRefreshMarkers(false)
-  }, [setLastSearchCenter, setShouldRefreshMarkers, setMapBounds, mapZoom, mainCategory])
+  }, [setLastSearchCenter, setShouldRefreshMarkers, setMapBounds, mainCategory])
 
   // 페이지네이션 정보
   const pageInfo = restaurantData?.pageInfo
