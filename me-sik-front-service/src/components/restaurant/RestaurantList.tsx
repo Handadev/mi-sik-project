@@ -175,7 +175,7 @@ export const RestaurantList = forwardRef<RestaurantListRef, RestaurantListProps>
       return (
         <div
           ref={parentRef}
-          className={cn('h-[600px] overflow-auto', className)}
+          className={cn('h-full overflow-auto p-4', className)}
           role="listbox"
           tabIndex={0}
           onKeyDown={handleKeyDown}
@@ -227,7 +227,7 @@ export const RestaurantList = forwardRef<RestaurantListRef, RestaurantListProps>
     // 일반 모드 (50개 미만)
     return (
       <div
-        className={cn('space-y-4', className)}
+        className={cn('space-y-4 overflow-auto p-4', className)}
         role="listbox"
         tabIndex={0}
         onKeyDown={handleKeyDown}
