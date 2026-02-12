@@ -167,6 +167,7 @@ export default function HomePage() {
       lat: r.coordinates.latitude,
       lng: r.coordinates.longitude,
       title: r.name,
+      mainCategory: r.mainCategory,
       data: { foodTypes: r.foodTypes },
     })), [displayRestaurants])
 

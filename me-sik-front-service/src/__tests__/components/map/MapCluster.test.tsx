@@ -43,6 +43,9 @@ const mockNaverMaps = {
   Point: jest.fn((x, y) => ({ x, y })),
 };
 
+// 마커 스타일 import
+import { CATEGORY_MARKER_STYLES } from '@/lib/constants/markerStyles';
+
 // 컴포넌트 import
 import MapCluster from '@/components/map/MapCluster';
 
@@ -232,8 +235,8 @@ describe('MapCluster', () => {
     });
   });
 
-  describe('마커 상태별 스타일', () => {
-    it('기본 상태 마커는 24x24 크기로 렌더링되어야 함', async () => {
+  describe('마커 상태별 스타일 (Stitch 디자인)', () => {
+    it('기본 상태 마커는 36x36 원형으로 렌더링되어야 함', async () => {
       const markers = [
         { id: '1', lat: 37.5665, lng: 126.978 },
       ];
@@ -244,16 +247,15 @@ describe('MapCluster', () => {
         expect(MockMarkerClustering).toHaveBeenCalled();
       });
 
-      // 마커 생성 시 기본 아이콘이 24px 크기로 설정되었는지 확인
       expect(mockNaverMaps.Marker).toHaveBeenCalled();
       const markerCall = mockNaverMaps.Marker.mock.calls[0][0];
-      // icon이 설정되어 있다면 확인
       if (markerCall.icon) {
-        expect(markerCall.icon.size).toEqual({ width: 24, height: 24 });
+        expect(markerCall.icon.size).toEqual({ width: 36, height: 36 });
+        expect(markerCall.icon.content).toContain('border-radius: 50%');
       }
     });
 
-    it('선택 상태 마커는 32x32 + 강조 테두리로 렌더링되어야 함', async () => {
+    it('선택 상태 마커는 40x53 크기로 렌더링되어야 함', async () => {
       const markers = [
         { id: 'selected-1', lat: 37.5665, lng: 126.978 },
       ];
@@ -270,8 +272,13 @@ describe('MapCluster', () => {
         expect(MockMarkerClustering).toHaveBeenCalled();
       });
 
-      // 선택된 마커가 32px 크기와 강조 테두리로 생성되었는지 확인
       expect(mockNaverMaps.Marker).toHaveBeenCalled();
+      const markerCall = mockNaverMaps.Marker.mock.calls[0][0];
+      if (markerCall.icon) {
+        expect(markerCall.icon.size).toEqual({ width: 40, height: 53 });
+        expect(markerCall.icon.content).toContain('<svg');
+        expect(markerCall.icon.content).toContain('<path');
+      }
     });
 
     it('hoveredRestaurantId 변경 시 해당 마커 스타일이 업데이트되어야 함', async () => {
@@ -288,7 +295,6 @@ describe('MapCluster', () => {
         expect(MockMarkerClustering).toHaveBeenCalled();
       });
 
-      // hoveredMarkerId prop 변경
       rerender(
         <MapCluster
           map={mockMap}
@@ -297,10 +303,79 @@ describe('MapCluster', () => {
         />
       );
 
-      // 마커가 재생성되거나 업데이트되어야 함
       await waitFor(() => {
         expect(mockNaverMaps.Marker).toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('카테고리별 마커 스타일', () => {
+    it('mainCategory가 KOREAN인 마커는 한식 색상과 Material Icons을 포함해야 함', async () => {
+      const markers = [
+        { id: '1', lat: 37.5665, lng: 126.978, mainCategory: 'KOREAN' as const },
+      ];
+
+      render(<MapCluster map={mockMap} markers={markers} />);
+
+      await waitFor(() => {
+        expect(mockNaverMaps.Marker).toHaveBeenCalled();
+      });
+
+      const markerCall = mockNaverMaps.Marker.mock.calls[0][0];
+      expect(markerCall.icon.content).toContain(CATEGORY_MARKER_STYLES.KOREAN.color);
+      expect(markerCall.icon.content).toContain('material-icons');
+      expect(markerCall.icon.content).toContain('rice_bowl');
+    });
+
+    it('mainCategory가 null이면 기본(OTHER) 스타일이 적용되어야 함', async () => {
+      const markers = [
+        { id: '1', lat: 37.5665, lng: 126.978, mainCategory: null },
+      ];
+
+      render(<MapCluster map={mockMap} markers={markers} />);
+
+      await waitFor(() => {
+        expect(mockNaverMaps.Marker).toHaveBeenCalled();
+      });
+
+      const markerCall = mockNaverMaps.Marker.mock.calls[0][0];
+      expect(markerCall.icon.content).toContain(CATEGORY_MARKER_STYLES.OTHER.color);
+    });
+
+    it('mainCategory가 없으면 기본(OTHER) 스타일이 적용되어야 함', async () => {
+      const markers = [
+        { id: '1', lat: 37.5665, lng: 126.978 },
+      ];
+
+      render(<MapCluster map={mockMap} markers={markers} />);
+
+      await waitFor(() => {
+        expect(mockNaverMaps.Marker).toHaveBeenCalled();
+      });
+
+      const markerCall = mockNaverMaps.Marker.mock.calls[0][0];
+      expect(markerCall.icon.content).toContain(CATEGORY_MARKER_STYLES.OTHER.color);
+    });
+
+    it('선택/호버 상태에서도 카테고리 색상이 유지되어야 함', async () => {
+      const markers = [
+        { id: 'sel-1', lat: 37.5665, lng: 126.978, mainCategory: 'CAFE' as const },
+      ];
+
+      render(
+        <MapCluster
+          map={mockMap}
+          markers={markers}
+          selectedMarkerId="sel-1"
+        />
+      );
+
+      await waitFor(() => {
+        expect(mockNaverMaps.Marker).toHaveBeenCalled();
+      });
+
+      const markerCall = mockNaverMaps.Marker.mock.calls[0][0];
+      expect(markerCall.icon.content).toContain(CATEGORY_MARKER_STYLES.CAFE.color);
     });
   });
 });

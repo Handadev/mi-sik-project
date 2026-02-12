@@ -8,6 +8,8 @@
  */
 
 import { useEffect, useRef, useCallback } from 'react';
+import { getCategoryMarkerStyle } from '@/lib/constants/markerStyles';
+import type { MainCategory } from '@/types/restaurant';
 
 // MarkerClustering 인스턴스 타입
 interface MarkerClusteringInstance {
@@ -23,6 +25,7 @@ export interface ClusterMarkerData {
   lat: number;
   lng: number;
   title?: string;
+  mainCategory?: MainCategory | null;
   data?: unknown;
 }
 
@@ -64,61 +67,130 @@ type MarkerState = 'default' | 'hover' | 'selected';
 /** 마커 등장 애니메이션 stagger 딜레이 (ms) */
 const MARKER_STAGGER_DELAY = 50;
 
-/** 상태별 마커 아이콘 생성 함수 */
-function createMarkerIcon(state: MarkerState, animationDelay: number = 0): naver.maps.HtmlIcon {
-  const size = state === 'selected' ? 32 : 24;
-  const borderWidth = state === 'selected' ? 3 : state === 'hover' ? 2 : 1;
-  const borderColor =
-    state === 'selected' ? '#3b82f6' : state === 'hover' ? '#60a5fa' : '#e5e7eb';
-  const bgColor = '#ffffff';
-  const dotColor = '#ef4444';
+/**
+ * 카테고리별 마커 아이콘 생성 함수
+ *
+ * 기본/호버: 원형 (카테고리 색 배경 + 흰 아이콘)
+ * 선택:      물방울(teardrop) 핀 (카테고리 색 + 흰 원 + 아이콘)
+ */
+function createMarkerIcon(
+  state: MarkerState,
+  mainCategory?: MainCategory | null,
+  animationDelay: number = 0,
+): naver.maps.HtmlIcon {
+  const isSelected = state === 'selected';
+  const isHover = state === 'hover';
 
-  // 애니메이션 적용 (최초 생성 시에만)
+  const style = getCategoryMarkerStyle(mainCategory);
+  const bgColor = style.color;
+  const iconName = style.iconName;
+
   const animationStyle = animationDelay >= 0
     ? `animation: markerDrop 0.3s ease-out ${animationDelay}ms both;`
     : '';
 
+  const animationKeyframes = `
+    <style>
+      @keyframes markerDrop {
+        0% { opacity: 0; transform: translateY(-20px) scale(0.8); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .marker-shape { animation: none !important; }
+      }
+    </style>`;
+
+  // 선택 상태: 물방울(teardrop) 핀
+  if (isSelected) {
+    const shapeW = 40;
+    const shapeH = 53;
+    const innerSize = 27;
+    const iconSize = 18;
+
+    const cx = shapeW / 2;
+    const r = cx - 4;
+    const cy = 2 + r;
+    const tipY = shapeH - 2;
+    const k = 0.5523;
+
+    const path = [
+      `M${cx} ${cy - r}`,
+      `C${(cx - r * k).toFixed(1)} ${cy - r} ${cx - r} ${(cy - r * k).toFixed(1)} ${cx - r} ${cy}`,
+      `C${cx - r} ${(cy + r * k).toFixed(1)} ${cx} ${tipY} ${cx} ${tipY}`,
+      `C${cx} ${tipY} ${cx + r} ${(cy + r * k).toFixed(1)} ${cx + r} ${cy}`,
+      `C${cx + r} ${(cy - r * k).toFixed(1)} ${(cx + r * k).toFixed(1)} ${cy - r} ${cx} ${cy - r}`,
+      'Z',
+    ].join(' ');
+
+    const innerTop = cy - innerSize / 2;
+    const innerLeft = cx - innerSize / 2;
+
+    return {
+      content: `
+        ${animationKeyframes}
+        <div class="marker-shape" style="
+          width: ${shapeW}px;
+          height: ${shapeH}px;
+          position: relative;
+          filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
+          transition: transform 0.2s ease;
+          ${animationStyle}
+        ">
+          <svg viewBox="0 0 ${shapeW} ${shapeH}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;">
+            <path d="${path}" fill="${bgColor}" />
+          </svg>
+          <div class="marker-inner" style="
+            position: absolute;
+            top: ${innerTop}px;
+            left: ${innerLeft}px;
+            width: ${innerSize}px;
+            height: ${innerSize}px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+          ">
+            <span class="material-icons" style="
+              color: ${bgColor};
+              font-size: ${iconSize}px;
+            ">${iconName}</span>
+          </div>
+        </div>`,
+      size: new naver.maps.Size(shapeW, shapeH),
+      anchor: new naver.maps.Point(shapeW / 2, shapeH),
+    };
+  }
+
+  // 기본/호버 상태: 원형
+  const circleSize = 30;
+  const iconSize = 16;
+  const hoverBorder = isHover ? 'box-shadow: 0 0 0 2px white;' : '';
+
   return {
     content: `
-      <style>
-        @keyframes markerDrop {
-          0% {
-            opacity: 0;
-            transform: translateY(-20px) scale(0.8);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .marker-icon {
-            animation: none !important;
-          }
-        }
-      </style>
-      <div class="marker-icon" style="
-        width: ${size}px;
-        height: ${size}px;
-        border: ${borderWidth}px solid ${borderColor};
+      ${animationKeyframes}
+      <div class="marker-shape" style="
+        width: ${circleSize}px;
+        height: ${circleSize}px;
         border-radius: 50%;
         background: ${bgColor};
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        transition: all 0.15s ease-out;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        transition: transform 0.2s ease;
+        ${hoverBorder}
         ${animationStyle}
       ">
-        <div style="
-          width: ${size * 0.4}px;
-          height: ${size * 0.4}px;
-          background: ${dotColor};
-          border-radius: 50%;
-        "></div>
+        <span class="material-icons" style="
+          color: white;
+          font-size: ${iconSize}px;
+        ">${iconName}</span>
       </div>`,
-    size: new naver.maps.Size(size, size),
-    anchor: new naver.maps.Point(size / 2, size / 2),
+    size: new naver.maps.Size(circleSize, circleSize),
+    anchor: new naver.maps.Point(circleSize / 2, circleSize / 2),
   };
 }
 
@@ -232,7 +304,7 @@ export default function MapCluster({
       const state = getMarkerState(markerData.id);
       // 최대 20개까지만 stagger 애니메이션 적용 (성능 고려)
       const animationDelay = index < 20 ? index * MARKER_STAGGER_DELAY : 0;
-      const icon = createMarkerIcon(state, animationDelay);
+      const icon = createMarkerIcon(state, markerData.mainCategory, animationDelay);
 
       const marker = new naver.maps.Marker({
         position: new naver.maps.LatLng(markerData.lat, markerData.lng),
@@ -376,7 +448,7 @@ export default function MapCluster({
       const marker = markerMapRef.current.get(markerData.id);
       if (marker) {
         const state = getMarkerState(markerData.id);
-        const icon = createMarkerIcon(state, -1);
+        const icon = createMarkerIcon(state, markerData.mainCategory, -1);
         marker.setIcon(icon);
       }
     });
