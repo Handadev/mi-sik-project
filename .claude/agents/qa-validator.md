@@ -1,6 +1,6 @@
 ---
 name: qa-validator
-description: "Use this agent when the main agent reports completion of a task from the ./tasks/task_yyyyMMdd.md file and needs critical verification of the work. This includes: verifying code implementations match task requirements, checking if tests were created and pass, validating multi-component system integrations and communication, and providing detailed feedback on any failures.
+description: "Use this agent when the main agent reports completion of a task from the ./tasks/task_yyyyMMdd.md file and needs critical verification of the work. This includes: verifying code implementations match task requirements, checking if tests were created and pass, validating multi-component system integrations and communication, and providing detailed feedback on any failures."
 tools: Glob, Grep, Read, Skill, Bash
 model: opus
 color: cyan
