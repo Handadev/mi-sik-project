@@ -1,113 +1,96 @@
-# crawling-service CLAUDE.md
+# crawling-service
 
-## Quick Reference
+## 빌드 및 실행
+
+```bash
+./gradlew bootRun                    # 개발 실행
+./gradlew test                       # 테스트
+./gradlew build                      # 빌드
+```
 
 | 항목 | 값 |
 |------|-----|
 | 포트 | 8086 |
-| 아키텍처 | Spring MVC (동기식) |
-| DB | MongoDB, Redis |
-| 역할 | 크롤링, 중복 감지, 데이터 병합 |
+| 아키텍처 | Spring MVC (동기식 - Playwright 호환) |
+| DB | MongoDB |
+| 캐시 | Redis (Geo 인덱스) |
 
-> **Note**: Playwright의 동기적 API와 배치 작업 특성상 Spring MVC 사용
+> Spring MVC 사용 이유: Playwright Java API가 동기식이고, 배치 작업 특성상 동기 처리가 적합
 
----
+## 주요 의존성
 
-## 기술 스택
-
-| 기술 | 용도 |
-|------|------|
+| 의존성 | 용도 |
+|--------|------|
 | Spring Boot 4.0.2 | 프레임워크 |
+| Spring MVC | 동기 HTTP |
 | Playwright (Java) | 웹 크롤링 |
-| java-string-similarity | 유사도 계산 |
-| Uber H3 | 지리공간 인덱싱 |
 | Spring Batch | 배치 스케줄링 |
+| java-string-similarity | JaroWinkler, Levenshtein 유사도 |
+| Uber H3 | 지리공간 인덱싱 |
 
----
+## 패키지 구조
+
+```
+org.mesik.crawling/
+├── controller/     CrawlController, DataSetController, MergeDataController
+├── crawler/        Crawler(인터페이스), BlueRibbonCrawler, SikSinCrawler,
+│                   MichelinCrawler, CrawlResult
+│                   (세부 사항: crawler/CLAUDE.md 참조)
+├── batch/          config/, tasklet/, listener/, scheduler/
+│                   (세부 사항: batch/CLAUDE.md 참조)
+├── converter/      BlueRibbonConverter, SikSinConverter, MichelinConverter,
+│                   RestaurantConverter (CP 원본 → 표준 형식)
+├── service/        CrawlService, DuplicateDetector, MergeDataService(Impl),
+│                   BulkWriteService(Impl), DataSetService(Impl),
+│                   CategoryMappingService
+├── repository/     RestaurantRepository, CrawlRawDataRepository,
+│                   H3IndexRepository(Impl), RestaurantGeoRepository(Impl),
+│                   CpIdIndexRepository(Impl), DynamicCollectionRepository,
+│                   RestaurantDetailRepository(Impl)
+├── domain/         entity/ (Restaurant, CrawlRawData)
+│                   dto/cp/ (BlueRibbonRawData, SikSinRawData, MichelinRawData)
+├── util/           AddressNormalizer, H3IndexGenerator,
+│                   PlaywrightHelper, StringSimilarityUtil
+└── config/         PlaywrightConfig, BrowserManager, RedisConfig ...
+```
+
+세부 사항: `crawler/CLAUDE.md`, `batch/CLAUDE.md` 참조
 
 ## 크롤링 대상
 
-| 플랫폼 | 컬렉션 | 우선순위 |
-|--------|--------|----------|
-| 블루리본 | blueRibbon | 높음 |
-| 식신 | sikSin | 높음 |
-| 미슐랭 가이드 | michelin | 높음 |
+| 플랫폼 | 컬렉션 | CP 타입 |
+|--------|--------|---------|
+| 블루리본 | blueRibbon | `CpType.BLUE_RIBBON` |
+| 식신 | sikSin | `CpType.SIK_SIN` |
+| 미슐랭 가이드 | michelin | `CpType.MICHELIN` |
 
----
+## 코딩 규칙
 
-## 데이터 처리 파이프라인
-
-```
-1️⃣ Playwright 크롤링 → temp 컬렉션
-    ↓
-2️⃣ CP 동기화 (temp → 본 컬렉션)
-    ↓
-3️⃣ Restaurant 변환 (표준 형식 + H3 인덱스)
-    ↓
-4️⃣ 중복 감지 (3단계)
-    ↓
-5️⃣ 데이터 병합 (Null-fill)
-    ↓
-6️⃣ Redis Geo 갱신
-```
-
----
-
-## 중복 감지 알고리즘
+### 데이터 처리 파이프라인
 
 ```
-Step 1: Redis Geo 반경 100m 검색
-    → 없음: 신규 INSERT
-    ↓
-Step 2: 이름 유사도 (JaroWinkler ≥ 0.75)
-    → 미달: 신규 INSERT
-    ↓
-Step 3: 주소 정규화 + 유사도 (Levenshtein ≥ 0.90)
-    → 미달: 신규 INSERT
-    → 모두 만족: UPDATE (병합)
+Playwright 크롤링 → CrawlRawData (temp 컬렉션)
+    → RestaurantConverter (표준 형식 변환)
+    → DuplicateDetector (3단계 중복 감지)
+    → BulkWriteService (1000개 단위 MongoDB 저장)
+    → Redis Geo 갱신
 ```
 
----
+### 중복 감지 알고리즘
 
-## 주소 정규화
-
-도로명 + 건물번호까지만 추출:
 ```
-"서울 강남구 도산대로72길 16 지하1층"
-    → "서울 강남구 도산대로72길 16"
+Step 1: Redis Geo 반경 100m 검색 → 없으면 신규 INSERT
+Step 2: JaroWinkler 이름 유사도 ≥ 0.75 → 미달이면 신규 INSERT
+Step 3: Levenshtein 주소 유사도 ≥ 0.90 → 미달이면 신규, 충족이면 UPDATE(병합)
 ```
 
----
+### 주의사항
 
-## 데이터 병합 (Null-fill)
-
-| 필드 | 전략 |
-|------|------|
-| cpId, score, menu, site | CP별 개별 저장 |
-| name, address | 먼저 값이 있는 CP 사용 |
-| phone, parkingYn | null이면 다른 CP로 채움 |
-| foodTypes | 모든 CP 합집합 |
-
----
-
-## 배치 스케줄링
-
-| 작업 | 주기 |
-|------|------|
-| 크롤링 | 주 1회 |
-| 데이터 동기화 | 크롤링 후 자동 |
-| Redis Geo 갱신 | 동기화 후 자동 |
-
----
-
-## 주의사항
-
-1. **Spring MVC**: WebFlux가 아닌 동기식
-2. **Playwright**: 브라우저 인스턴스 종료 필수
-3. **크롤링 윤리**: robots.txt 준수, 딜레이 적용
-4. **대용량**: Bulk Write 1000개 단위
-
----
+1. **Spring MVC**: WebFlux 사용 불가 (Playwright 동기 API 충돌)
+2. **BrowserManager**: Playwright 브라우저 인스턴스 사용 후 반드시 `close()` 호출
+3. **크롤링 윤리**: robots.txt 준수, 크롤러별 딜레이 적용
+4. **Bulk Write**: 1000개 단위 처리 (`BulkWriteService`)
+5. **주소 정규화**: 도로명 + 건물번호까지만 추출 (`AddressNormalizer`)
 
 ## 참조 문서
 

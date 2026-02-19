@@ -1,94 +1,82 @@
-# admin-front-service CLAUDE.md
+# admin-front-service
 
-## Quick Reference
+## 빌드 및 실행
+
+```bash
+npm run dev                          # 개발 서버 (포트 3001)
+npm run build                        # 프로덕션 빌드
+npm test                             # Jest 테스트
+npm run lint                         # ESLint
+```
 
 | 항목 | 값 |
 |------|-----|
 | 포트 | 3001 |
 | 아키텍처 | Next.js 16+ (App Router, RSC) |
-| 역할 | 관리자 대시보드 - AI 통계, 사용자/콘텐츠 관리 |
 
----
+## 주요 의존성
 
-## 기술 스택
-
-| 기술 | 용도 |
-|------|------|
+| 의존성 | 용도 |
+|--------|------|
 | Next.js 16+ | 풀스택 프레임워크 |
 | TypeScript | 타입 안정성 |
 | shadcn/ui | UI 컴포넌트 |
 | Recharts / ECharts | 동적 차트 |
-| React Query | 서버 상태 관리 |
+| React Query (TanStack) | 서버 상태 관리 |
 
----
+## 패키지 구조
 
-## 주요 페이지
+```
+src/
+├── app/
+│   ├── login/               OTP 2단계 로그인
+│   ├── (dashboard)/
+│   │   ├── page.tsx         대시보드 홈
+│   │   ├── ai-stats/        AI 자연어 통계 질의
+│   │   ├── users/           사용자 관리
+│   │   ├── restaurants/     음식점 관리
+│   │   ├── reviews/         리뷰 관리
+│   │   └── reports/         신고 처리
+└── components/
+    ├── chart/               DynamicChart (ChartSpec 렌더링)
+    ├── ai-stats/            AI 질의 입력, 결과 표시
+    └── layout/              어드민 레이아웃, 사이드바
+```
 
-| 경로 | 설명 |
-|------|------|
-| `/login` | OTP 2단계 로그인 |
-| `/` | 대시보드 |
-| `/ai-stats` | AI 자연어 통계 질의 |
-| `/users`, `/restaurants`, `/reviews` | 콘텐츠 관리 |
-| `/reports` | 신고 처리 |
+## 코딩 규칙
 
----
+### 관리자 인증 흐름
 
-## AI 통계 질의
+```
+Step 1: 이메일 + 비밀번호 → tempToken
+Step 2: tempToken + OTP 6자리 → Access Token + Refresh Token
+비활성 30분 → 자동 로그아웃 (INACTIVE_TIMEOUT 에러 처리)
+```
+
+### AI 통계 질의 흐름
 
 ```
 입력: "이번달 리뷰가 많은 음식점 10개를 그래프로 보여줘"
-    ↓
-Claude API Tool Use → 데이터 조회 → ChartSpec 생성
-    ↓
-DynamicChart 컴포넌트 렌더링
+    → POST /api/v1/ai-stats/query
+    → ChartSpec 응답 수신
+    → DynamicChart 컴포넌트 렌더링
 ```
 
-### 지원 차트
-- `bar`: 순위, 비교
-- `line`: 시계열 추이
-- `pie`, `doughnut`: 분포
-- `radar`: 다차원 비교
+### 지원 차트 타입
 
----
+| 타입 | 용도 |
+|------|------|
+| `bar` | 순위, 비교 |
+| `line` | 시계열 추이 |
+| `pie`, `doughnut` | 분포 |
+| `radar` | 다차원 비교 |
 
-## 비활성 타임아웃
+### 주의사항
 
-30분 비활동 시 자동 로그아웃:
-```tsx
-if (error.code === 'INACTIVE_TIMEOUT') {
-  toast.error('30분간 활동이 없어 자동 로그아웃되었습니다');
-  router.push('/login');
-}
-```
-
----
-
-## 필수 Skills/MCP
-
-### vercel-react-best-practices
-```
-/vercel-react-best-practices
-```
-
-### web-design-guidelines
-```
-/web-design-guidelines
-```
-
-### Stitch MCP
-대시보드, AI 통계 페이지 디자인 시 활용
-
----
-
-## 주의사항
-
-1. **차트 SSR**: Recharts/ECharts는 `ssr: false`
-2. **데이터 테이블**: 서버사이드 페이지네이션
-3. **OTP 입력**: 숫자만, 자동 포커스 이동
-4. **권한별 UI**: 역할에 따른 요소 표시/숨김
-
----
+1. **차트 SSR**: Recharts/ECharts는 `ssr: false` 필수
+2. **데이터 테이블**: 서버사이드 페이지네이션 적용
+3. **OTP 입력**: 숫자만 허용, 자동 포커스 이동 구현
+4. **권한별 UI**: SUPER_ADMIN, ADMIN, VIEWER 역할별 요소 표시/숨김
 
 ## 참조 문서
 

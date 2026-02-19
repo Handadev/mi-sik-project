@@ -1,72 +1,88 @@
 # CLAUDE.md
 
-Claude Code 프로젝트 가이드 문서
-
----
-
-## Quick Reference
-
-| 항목 | 값 |
-|------|-----|
-| Task 파일 | `./tasks/task_yyyyMMdd_NN_제목.md` |
-| 컴포넌트 Task | `./{서비스}/tasks/task_yyyyMMdd_NN_제목.md` |
-| PRD 문서 | `docs/prd/` |
-| 커밋 형식 | `[type](scope) subject` |
-
-### 작업 흐름
-
-```
-Task 확인 → [ ]→[-] → TDD 구현 → qa-validator → [-]→[x] → 커밋
-```
-
-### 필수 에이전트
-
-| 에이전트 | 용도 |
-|----------|------|
-| **qa-validator** | task 완료 전 품질 검증 (필수) |
-| **librarian** | 의존성/버전 오류 3회 이상 시 공식 문서 조사 |
-
----
-
 ## 프로젝트 개요
 
 **claude-mat-zip** - 마이크로서비스 기반 맛집 추천/리뷰 서비스
 
-| 항목 | 내용 |
+## 기술 스택
+
+| 계층 | 기술 |
 |------|------|
-| 프론트엔드 | Next.js 16+, TypeScript, Tailwind CSS |
-| 백엔드 | Spring Boot 4.0.2, WebFlux, gRPC |
-| 데이터베이스 | MariaDB, MongoDB, Valkey |
-| 인증 | JWT, Google OAuth, OTP (관리자) |
+| 프론트엔드 | Next.js 16+, TypeScript, Tailwind CSS, shadcn/ui |
+| 백엔드 | Spring Boot 4.0.2, WebFlux (Reactive), gRPC |
+| 데이터베이스 | MariaDB (R2DBC), MongoDB (Reactive), Valkey |
+| 인증 | JWT RS256, Google OAuth, OTP/TOTP (관리자) |
 
-### 서비스 구성
-
-```
-Frontend: me-sik-front-service, admin-front-service
-    ↓
-Gateway: gateway-service (JWT, 라우팅, Rate Limiting)
-    ↓
-Backend: user-service, restaurant-service, review-service
-         admin-service, admin-stats-agent, crawling-service
-    ↓
-Storage: MariaDB, MongoDB, Valkey
-```
-
----
-
-## 핵심 규칙
-
-### 1. TDD 필수
+## 저장소 구조
 
 ```
-RED (테스트 작성) → GREEN (최소 구현) → REFACTOR
+claude-mat-zip/
+├── gateway-service/                  포트 8080 - API 게이트웨이
+├── user-service/                     포트 8081/9091 - 사용자/인증
+├── restaurant-service/               포트 8082/9092 - 맛집/위치
+├── review-service/                   포트 8083/9093 - 리뷰/평점
+├── admin-service/                    포트 8084 - 관리자
+├── admin-statistics-agent-service/   포트 8085 - AI 통계
+├── crawling-service/                 포트 8086 - 크롤링
+├── me-sik-front-service/             포트 3000 - 사용자 웹
+├── admin-front-service/              포트 3001 - 관리자 웹
+├── tasks/                            루트 Task 파일
+└── docs/prd/                         PRD 문서
 ```
 
-- 모든 코드는 테스트 먼저 작성
-- TDD 미준수 시 qa-validator 검증 실패
-- 예외: 설정 파일, 단순 DTO, 라이브러리 설정
+## 아키텍처
 
-### 2. Task 상태 관리
+### 서비스 흐름
+
+```
+Frontend (3000, 3001)
+    ↓ HTTP
+Gateway (8080) → JWT 검증, Rate Limiting, 라우팅
+    ↓ HTTP
+Backend Services
+    user-service    (8081) → MariaDB, Valkey
+    restaurant-svc  (8082) → MongoDB, Valkey
+    review-service  (8083) → MariaDB, Valkey
+    admin-service   (8084) → MariaDB
+    ai-stats-agent  (8085) → MariaDB, Claude API
+    crawling-svc    (8086) → MongoDB, Redis
+    ↕ gRPC
+서비스 간 통신 (gRPC Reactor stubs)
+```
+
+### gRPC 통신 패턴
+
+```java
+// gRPC 서버: ReactorXxxServiceGrpc.XxxServiceImplBase 확장
+@GrpcService
+public class XxxGrpcServer extends ReactorXxxServiceGrpc.XxxServiceImplBase {
+    public Mono<Response> method(Mono<Request> request) { ... }
+}
+
+// gRPC 클라이언트: ReactorXxxServiceGrpc.ReactorXxxServiceStub 주입
+stub.method(Mono.just(request)).flatMap(...)
+```
+
+### 인증 흐름
+
+```
+일반 사용자: 이메일/비밀번호 or Google OAuth
+    → Access Token (15분, 메모리) + Refresh Token (7일, httpOnly Cookie)
+
+관리자: 이메일/비밀번호 → tempToken → OTP 6자리
+    → Access Token (30분) + Refresh Token (1일)
+```
+
+## 작업 관리 규칙
+
+### Task 파일 위치
+
+| 구분 | 경로 |
+|------|------|
+| 루트 Task | `./tasks/task_yyyyMMdd_NN_제목.md` |
+| 서비스 Task | `./{서비스}/tasks/task_yyyyMMdd_NN_제목.md` |
+
+### Task 상태
 
 | 상태 | 의미 |
 |------|------|
@@ -74,79 +90,76 @@ RED (테스트 작성) → GREEN (최소 구현) → REFACTOR
 | `[-]` | 진행 중 |
 | `[x]` | 완료 |
 
-### 3. qa-validator 필수 실행
-
-Task 완료 전 반드시 qa-validator 에이전트 실행 필요 (Hooks로 강제됨)
+### 작업 흐름
 
 ```
-코드 완료 → qa-validator 실행 → TaskUpdate(completed) 허용
+Task [ ]→[-] → TDD 구현 → qa-validator → [-]→[x] → doc-worker → 커밋
 ```
 
-### 4. librarian 활용
-
-의존성/버전 오류가 **3회 이상 반복**되면:
-1. librarian 에이전트로 공식 문서 확인
-2. Breaking changes, 마이그레이션 가이드 조사
-3. 최신 버전 변경사항 확인
-
-### 5. Playwright 화면 검증 (프론트엔드)
-
-프론트엔드 작업 완료 후, 화면에 영향을 주는 변경(UI 생성/수정/삭제)이라면 **Playwright MCP**로 실제 화면을 검증한다.
+### TDD 필수
 
 ```
-코드 수정 → 단위 테스트 통과 → Playwright로 화면 검증 → 완료
+RED (테스트 작성) → GREEN (최소 구현) → REFACTOR
 ```
 
-- `browser_navigate`로 해당 페이지 접근
-- `browser_take_screenshot`으로 시각적 확인
-- `browser_console_messages`(level: error)로 런타임 에러 확인
-- 네비게이션 흐름이 있으면 전체 플로우(이동 → 뒤로가기 등) 테스트
-- 스냅샷/스크린샷에서 기대하는 UI 요소가 표시되는지 확인
+예외: 설정 파일, 단순 DTO, 라이브러리 설정
 
----
+## 커밋 컨벤션
 
-## 상세 문서 참조
+```
+[type](scope) subject
+```
 
-| 주제 | 참조 파일 |
-|------|----------|
+| 타입 | 설명 |
+|------|------|
+| `feat` | 새 기능 |
+| `fix` | 버그 수정 |
+| `test` | 테스트 추가 |
+| `refactor` | 리팩토링 |
+| `docs` | 문서 수정 |
+
+커밋 시점: qa-validator 통과 + doc-worker 실행 후
+
+## 에이전트 호출 규칙
+
+| 에이전트 | 호출 시점 | 역할 |
+|----------|----------|------|
+| **qa-validator** | task `[-]` → `[x]` 전 (필수) | 코드 품질 검증 |
+| **doc-worker** | task `[x]` 완료 후, 커밋 전 (필수) | CLAUDE.md 계층 정리 |
+| **librarian** | 의존성/버전 오류 3회 이상 반복 시 | 공식 문서 조사 |
+
+### doc-worker 호출 조건
+
+- 새로운 파일/패키지가 추가되었을 때
+- 아키텍처나 패턴이 변경되었을 때
+- Phase가 완료되었을 때
+
+### Playwright 화면 검증 (프론트엔드)
+
+프론트엔드 UI 변경 시:
+```
+코드 수정 → 단위 테스트 통과 → Playwright MCP 화면 검증 → 완료
+```
+
+- `browser_navigate` → `browser_take_screenshot` → `browser_console_messages` (level: error)
+
+## 참조 문서
+
+| 주제 | 파일 |
+|------|------|
+| 서비스별 세부 사항 | `./{서비스}/CLAUDE.md` |
 | PRD 전체 | `docs/PRD.md` |
 | 기술 스택 | `docs/prd/02-tech-stack.md` |
 | 아키텍처 | `docs/prd/03-architecture.md` |
 | 데이터 모델 | `docs/prd/04-data-model.md` |
 | API 설계 | `docs/prd/05-api.md` |
-| 보안 정책 | `docs/prd/08-requirements.md` |
+| PRD 수정 규칙 | `docs/prd/CLAUDE.md` |
 | Task 관리 | `.claude/skills/task-management/SKILL.md` |
 | Git 커밋 | `.claude/skills/git-commit-convention/SKILL.md` |
-| PRD 수정 규칙 | `docs/prd/CLAUDE.md` |
 
----
+### Stitch MCP (UI 디자인)
 
-## Git Commit
-
-### 형식
-```
-[type](scope) subject
-```
-
-### 타입
-- `feat`: 새 기능
-- `fix`: 버그 수정
-- `test`: 테스트 추가
-- `refactor`: 리팩토링
-- `docs`: 문서 수정
-
-### 커밋 시점
-1. qa-validator 검증 통과 후
-2. 컴포넌트 task `[x]` 표시 후
-
----
-
-## Stitch MCP (UI 디자인)
-
-토큰 만료 오류 (`Unauthenticated`, `401`, `Token expired`) 발생 시:
-
+토큰 만료 오류 발생 시:
 ```bash
 ./scripts/refresh-stitch-token.sh
 ```
-
-스크립트 실행 후 Claude Code 재시작 필요
